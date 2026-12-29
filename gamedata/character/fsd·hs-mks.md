@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/浮士德·黑兽-卯魁首.png" alt="浮士德·黑兽-卯魁首" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/浮士德·黑兽-卯魁首.webp" alt="浮士德·黑兽-卯魁首" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

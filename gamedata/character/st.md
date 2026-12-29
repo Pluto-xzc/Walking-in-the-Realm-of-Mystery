@@ -9,6 +9,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/松桐.png" alt="松桐" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/松桐.webp" alt="松桐" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

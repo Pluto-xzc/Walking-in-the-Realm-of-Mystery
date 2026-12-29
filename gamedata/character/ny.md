@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/泥岩.png" alt="泥岩" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/泥岩.webp" alt="泥岩" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

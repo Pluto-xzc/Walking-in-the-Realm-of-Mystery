@@ -10,6 +10,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/刃.png" alt="刃" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/刃.webp" alt="刃" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

@@ -11,6 +11,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/凑友希那.png" alt="凑友希那" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/凑友希那.webp" alt="凑友希那" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

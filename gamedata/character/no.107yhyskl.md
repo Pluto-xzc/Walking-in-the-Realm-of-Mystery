@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/No.107银河眼时空龙.png" alt="No.107银河眼时空龙" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/No.107 银河眼时空龙.webp" alt="No.107银河眼时空龙" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

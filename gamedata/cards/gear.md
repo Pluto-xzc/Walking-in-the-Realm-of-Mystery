@@ -1,111 +1,107 @@
 <div class="image-grid">
 
   <div class="image-card">
-    <img src="images/cardimages/gea1.png" alt="装备牌">
+    <img src="images/cardimages/八卦阵.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea2.png" alt="装备牌">
+    <img src="images/cardimages/白银狮子.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea3.png" alt="装备牌">
+    <img src="images/cardimages/灿焰长刃.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea4.png" alt="装备牌">
+    <img src="images/cardimages/赤兔.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea5.png" alt="装备牌">
+    <img src="images/cardimages/雌雄双股剑.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea6.png" alt="装备牌">
+    <img src="images/cardimages/古锭刀.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea7.png" alt="装备牌">
+    <img src="images/cardimages/贯石斧.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea8.png" alt="装备牌">
+    <img src="images/cardimages/寒冰剑.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea9.png" alt="装备牌">
+    <img src="images/cardimages/护心镜.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea10.png" alt="装备牌">
+    <img src="images/cardimages/黄金船.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea11.png" alt="装备牌">
+    <img src="images/cardimages/精银甲.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea12.png" alt="装备牌">
+    <img src="images/cardimages/罗辛南特.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea13.png" alt="装备牌">
+    <img src="images/cardimages/米浴.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea14.png" alt="装备牌">
+    <img src="images/cardimages/木牛流马.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea15.png" alt="装备牌">
+    <img src="images/cardimages/凝结的梦.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea16.png" alt="装备牌">
+    <img src="images/cardimages/麒麟弓.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea17.png" alt="装备牌">
+    <img src="images/cardimages/青钢剑.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea18.png" alt="装备牌">
+    <img src="images/cardimages/仁王盾.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea19.png" alt="装备牌">
+    <img src="images/cardimages/藤甲.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea20.png" alt="装备牌">
+    <img src="images/cardimages/天机图.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea21.png" alt="装备牌">
+    <img src="images/cardimages/未声张的怒火.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea22.png" alt="装备牌">
+    <img src="images/cardimages/小栗帽.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea23.png" alt="装备牌">
+    <img src="images/cardimages/倚天剑.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea24.png" alt="装备牌">
+    <img src="images/cardimages/丈八蛇矛.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea25.png" alt="装备牌">
+    <img src="images/cardimages/朱雀羽扇.webp" alt="装备牌">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/gea26.png" alt="装备牌">
-  </div>
-
-  <div class="image-card">
-    <img src="images/cardimages/gea27.png" alt="装备牌">
+    <img src="images/cardimages/诸葛连弩.webp" alt="装备牌">
   </div>
 
 </div>

@@ -11,6 +11,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/绅士精灵.png" alt="绅士精灵" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/绅士精灵.webp" alt="绅士精灵" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

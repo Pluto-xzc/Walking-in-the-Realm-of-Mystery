@@ -8,7 +8,7 @@
     </div>
   </div>
       <div class="char-img">
-      <div class="gallery" data-images="/images/character/奥提斯·蜘蛛巢中指父辈.png, /images/excards/传说之剑·莱瓦汀.png, /images/excards/拆开包装吧.png">
+      <div class="gallery" data-images="/images/character/奥提斯·蜘蛛巢中指父辈.webp, /images/excards/传说之剑·莱瓦汀.webp, /images/excards/拆开包装吧.webp">
       </div>
     </div>
   </div>

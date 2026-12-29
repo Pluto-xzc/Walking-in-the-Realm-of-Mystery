@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/弑君者.png" alt="弑君者" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/弑君者.webp" alt="弑君者" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

@@ -10,6 +10,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/极光.png" alt="极光" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/极光.webp" alt="极光" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

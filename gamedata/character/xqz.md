@@ -12,6 +12,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/宵崎奏.png" alt="宵崎奏" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/宵崎奏.webp" alt="宵崎奏" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

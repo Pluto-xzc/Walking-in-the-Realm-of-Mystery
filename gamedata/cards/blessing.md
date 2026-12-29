@@ -9,51 +9,51 @@
 <div class="image-grid">
 
   <div class="image-card">
-    <img src="images/cardimages/ble1.png" alt="星神赐福">
+    <img src="images/cardimages/IX.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble2.png" alt="星神赐福">
+    <img src="images/cardimages/阿哈.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble3.png" alt="星神赐福">
+    <img src="images/cardimages/奥博洛斯.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble4.png" alt="星神赐福">
+    <img src="images/cardimages/博识尊.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble5.png" alt="星神赐福">
+    <img src="images/cardimages/浮黎.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble6.png" alt="星神赐福">
+    <img src="images/cardimages/克里珀.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble7.png" alt="星神赐福">
+    <img src="images/cardimages/岚.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble8.png" alt="星神赐福">
+    <img src="images/cardimages/迷思.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble9.png" alt="星神赐福">
+    <img src="images/cardimages/纳努克.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble10.png" alt="星神赐福">
+    <img src="images/cardimages/塔伊兹育罗斯.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble11.png" alt="星神赐福">
+    <img src="images/cardimages/希佩.webp" alt="星神赐福">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/ble12.png" alt="星神赐福">
+    <img src="images/cardimages/药师.webp" alt="星神赐福">
   </div>
 
 </div>

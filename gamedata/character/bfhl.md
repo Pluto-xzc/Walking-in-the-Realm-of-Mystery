@@ -10,6 +10,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/八幡海铃.png" alt="八幡海铃" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/八幡海铃.webp" alt="八幡海铃" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

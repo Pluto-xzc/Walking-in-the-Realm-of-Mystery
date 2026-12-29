@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/小封条.png" alt="小封条" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/小封条.webp" alt="小封条" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

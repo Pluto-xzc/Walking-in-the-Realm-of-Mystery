@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/柊舞缇娜.png" alt="柊舞缇娜" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/柊舞缇娜.webp" alt="柊舞缇娜" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

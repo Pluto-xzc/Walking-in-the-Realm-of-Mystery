@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/希斯克里夫·空即是色.png" alt="希斯克里夫·空即是色" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/希斯克里夫·空即是色.webp" alt="希斯克里夫·空即是色" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

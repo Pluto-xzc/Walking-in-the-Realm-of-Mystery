@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/佑天寺若麦.png" alt="佑天寺若麦" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/祐天寺若麦.webp" alt="佑天寺若麦" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

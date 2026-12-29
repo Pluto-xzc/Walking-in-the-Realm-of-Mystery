@@ -7,6 +7,6 @@
     </div>
   </div>
   <div class="char-img">
-    <img src="/images/character/火神.png" alt="火神" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/火神.webp" alt="火神" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

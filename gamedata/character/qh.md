@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/铅踝.png" alt="铅踝" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/铅踝.webp" alt="铅踝" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

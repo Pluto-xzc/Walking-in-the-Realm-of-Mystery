@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/尤利乌斯·凯撒.png" alt="尤利乌斯·凯撒" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/尤利乌斯·凯撒.webp" alt="尤利乌斯·凯撒" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

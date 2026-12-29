@@ -9,6 +9,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/灰烬.png" alt="灰烬" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/灰烬.webp" alt="灰烬" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

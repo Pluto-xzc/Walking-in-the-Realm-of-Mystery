@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/冰川纱夜.png" alt="冰川纱夜" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/冰川纱夜.webp" alt="冰川纱夜" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

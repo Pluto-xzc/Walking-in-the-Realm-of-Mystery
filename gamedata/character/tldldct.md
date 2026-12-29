@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/泰拉大陆调查团.png" alt="泰拉大陆调查团" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/泰拉大陆调查团.webp" alt="泰拉大陆调查团" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

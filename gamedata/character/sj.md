@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/闪击.png" alt="闪击" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/闪击.webp" alt="闪击" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

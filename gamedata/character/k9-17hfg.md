@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/K9-17号饭纲.png" alt="K9-17号饭纲" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/K9-17号 饭纲.webp" alt="K9-17号饭纲" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

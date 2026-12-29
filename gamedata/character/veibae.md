@@ -10,6 +10,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/Veibae.png" alt="Veibae" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/Veibae.webp" alt="Veibae" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

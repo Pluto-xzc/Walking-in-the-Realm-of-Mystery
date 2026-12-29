@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/丰川祥子.png" alt="丰川祥子" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/丰川祥子.webp" alt="丰川祥子" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/波提欧.png" alt="波提欧" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/波提欧.webp" alt="波提欧" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

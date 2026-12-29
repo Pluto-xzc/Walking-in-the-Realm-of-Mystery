@@ -10,7 +10,7 @@
     </div>
   </div>
       <div class="char-img">
-      <div class="gallery" data-images="/images/character/罗佳·蜘蛛巢拇指父辈.png, /images/excards/预知眼.png">
+      <div class="gallery" data-images="/images/character/罗佳·蜘蛛巢拇指父辈.webp, /images/excards/预知眼.webp">
       </div>
     </div>
   </div>

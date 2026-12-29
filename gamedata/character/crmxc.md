@@ -10,6 +10,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/赤刃明霄陈.png" alt="赤刃明霄陈" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/赤刃明霄陈.webp" alt="赤刃明霄陈" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

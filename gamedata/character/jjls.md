@@ -10,6 +10,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/今井莉莎.png" alt="今井莉莎" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/今井莉莎.webp" alt="今井莉莎" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

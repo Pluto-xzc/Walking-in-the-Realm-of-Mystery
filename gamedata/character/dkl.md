@@ -10,6 +10,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/杜卡雷.png" alt="杜卡雷" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/杜卡雷.webp" alt="杜卡雷" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

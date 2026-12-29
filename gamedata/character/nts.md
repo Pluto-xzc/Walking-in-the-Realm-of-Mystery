@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/娜塔莎.png" alt="娜塔莎" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/娜塔莎.webp" alt="娜塔莎" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/焰尾.png" alt="焰尾" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/焰尾.webp" alt="焰尾" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

@@ -9,6 +9,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/珊瑚宫心海.png" alt="珊瑚宫心海" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/珊瑚宫心海.webp" alt="珊瑚宫心海" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

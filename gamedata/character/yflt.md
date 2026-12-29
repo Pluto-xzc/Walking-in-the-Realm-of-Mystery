@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/伊芙利特.png" alt="伊芙利特" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/伊芙利特.webp" alt="伊芙利特" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

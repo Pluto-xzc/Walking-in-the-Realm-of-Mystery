@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/烟绯.png" alt="烟绯" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/烟绯.webp" alt="烟绯" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/巫恋.png" alt="巫恋" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/巫恋.webp" alt="巫恋" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

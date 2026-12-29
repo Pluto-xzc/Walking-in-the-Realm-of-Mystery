@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/锦木千束.png" alt="锦木千束" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/锦木千束.webp" alt="锦木千束" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

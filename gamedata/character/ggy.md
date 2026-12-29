@@ -8,6 +8,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/古关忧.png" alt="古关忧" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/古关忧.webp" alt="古关忧" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

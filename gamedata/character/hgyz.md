@@ -11,6 +11,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/花冈柚子.png" alt="花冈柚子" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/花冈柚子.webp" alt="花冈柚子" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

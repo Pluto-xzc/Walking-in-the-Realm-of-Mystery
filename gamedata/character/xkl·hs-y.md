@@ -9,6 +9,6 @@
     </div>
   </div>
       <div class="char-img">
-      <img src="/images/character/辛克莱·黑兽-酉.png" alt="辛克莱·黑兽-酉" style="width: 100%; max-width: 420px; height: auto;">
+      <img src="/images/character/辛克莱·黑兽-酉.webp" alt="辛克莱·黑兽-酉" style="width: 100%; max-width: 420px; height: auto;">
     </div>
   </div>

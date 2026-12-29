@@ -8,7 +8,7 @@
     </div>
   </div>
       <div class="char-img">
-      <div class="gallery" data-images="/images/character/斑目貘.png, /images/excards/手帕.png">
+      <div class="gallery" data-images="/images/character/斑目貘.webp, /images/excards/手帕.webp">
       </div>
     </div>
   </div>

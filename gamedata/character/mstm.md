@@ -11,6 +11,6 @@
     </div>
   </div>
   <div class="char-img">
-    <img src="/images/character/莫斯提马.png" alt="莫斯提马" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/莫斯提马.webp" alt="莫斯提马" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

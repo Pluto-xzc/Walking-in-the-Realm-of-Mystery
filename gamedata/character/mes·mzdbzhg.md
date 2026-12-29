@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/默尔索·拇指东部指挥官.png" alt="默尔索·拇指东部指挥官" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/默尔索·拇指东部指挥官.webp" alt="默尔索·拇指东部指挥官" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

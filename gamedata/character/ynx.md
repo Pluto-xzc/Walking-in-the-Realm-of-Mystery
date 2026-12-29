@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/柚鸟夏.png" alt="柚鸟夏" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/柚鸟夏.webp" alt="柚鸟夏" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

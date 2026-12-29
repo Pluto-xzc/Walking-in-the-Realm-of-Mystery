@@ -14,7 +14,7 @@
     </div>
   </div>
       <div class="char-img">
-      <div class="gallery" data-images="/images/character/结城理.png, /images/excards/结城理（幻形态）.png, /images/excards/结城理（魔形态）.png">
+      <div class="gallery" data-images="/images/character/结城理.webp, /images/excards/结城理（幻形态）.webp, /images/excards/结城理（魔形态）.webp">
       </div>
     </div>
   </div>

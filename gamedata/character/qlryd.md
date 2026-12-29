@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/麒麟R夜刀.png" alt="麒麟R夜刀" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/麒麟R夜刀.webp" alt="麒麟R夜刀" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

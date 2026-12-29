@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/奎隆，摩诃萨埵权化.png" alt="奎隆，摩诃萨埵权化" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/奎隆，摩诃萨埵权化.webp" alt="奎隆，摩诃萨埵权化" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

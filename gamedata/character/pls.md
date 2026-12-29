@@ -10,6 +10,6 @@
     </div>
   </div>
   <div class="char-img">
-    <img src="/images/character/帕拉斯.png" alt="帕拉斯" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/帕拉斯.webp" alt="帕拉斯" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

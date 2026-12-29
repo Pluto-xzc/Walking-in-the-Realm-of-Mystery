@@ -10,6 +10,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/双月.png" alt="双月" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/双月.webp" alt="双月" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

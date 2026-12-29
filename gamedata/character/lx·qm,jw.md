@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/良秀·轻蔑，敬畏.png" alt="良秀·轻蔑，敬畏" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/良秀·轻蔑，敬畏.webp" alt="良秀·轻蔑，敬畏" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

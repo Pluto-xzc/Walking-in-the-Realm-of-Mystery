@@ -8,6 +8,6 @@
     </div>
   </div>
     <div class="char-img">
-    <img src="/images/character/死芒.png" alt="死芒" style="width: 100%; max-width: 420px; height: auto;">
+    <img src="/images/character/死芒.webp" alt="死芒" style="width: 100%; max-width: 420px; height: auto;">
   </div>
 </div>

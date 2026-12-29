@@ -11,7 +11,7 @@
     </div>
   </div>
       <div class="char-img">
-      <div class="gallery" data-images="/images/character/渡.png, /images/excards/渡（幻形态）.png">
+      <div class="gallery" data-images="/images/character/渡.webp, /images/excards/渡（幻形态）.webp">
       </div>
     </div>
   </div>

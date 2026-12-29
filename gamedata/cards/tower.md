@@ -1,51 +1,51 @@
 <div class="image-grid">
 
   <div class="image-card">
-    <img src="images/cardimages/tow1.png" alt="杀戮尖塔">
+    <img src="images/cardimages/创造性AI.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow2.png" alt="杀戮尖塔">
+    <img src="images/cardimages/吹哨.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow3.png" alt="杀戮尖塔">
+    <img src="images/cardimages/大奖.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow4.png" alt="杀戮尖塔">
+    <img src="images/cardimages/恶魔之焰.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow5.png" alt="杀戮尖塔">
+    <img src="images/cardimages/来生.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow6.png" alt="杀戮尖塔">
+    <img src="images/cardimages/霉运.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow7.png" alt="杀戮尖塔">
+    <img src="images/cardimages/蛇咬.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow8.png" alt="杀戮尖塔">
+    <img src="images/cardimages/未掘宝石.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow9.png" alt="杀戮尖塔">
+    <img src="images/cardimages/愚行.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow10.png" alt="杀戮尖塔">
+    <img src="images/cardimages/战火铸就.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow11.png" alt="杀戮尖塔">
+    <img src="images/cardimages/至亮之焰.webp" alt="杀戮尖塔">
   </div>
 
   <div class="image-card">
-    <img src="images/cardimages/tow12.png" alt="杀戮尖塔">
+    <img src="images/cardimages/诸神之黄昏.webp" alt="杀戮尖塔">
   </div>
 
 </div>
