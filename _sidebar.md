@@ -44,316 +44,325 @@
 
 - **再探泰拉**
   - **赞歌圣咏**
-    - [埃拉托](gamedata/character/alt.md)
-    - [帕拉斯](gamedata/character/pls.md)
-    - [火神](gamedata/character/hs.md)
-    - [断罪者](gamedata/character/dzz.md)
+    - [埃拉托](gamedata/character/埃拉托.md)
+    - [帕拉斯](gamedata/character/帕拉斯.md)
+    - [火神](gamedata/character/火神.md)
+    - [断罪者](gamedata/character/断罪者.md)
   - **凛冬无休**
-    - [折桠](gamedata/character/zy.md)
+    - [折桠](gamedata/character/折桠.md)
   - **圣约铸城**
-    - [莫斯提马](gamedata/character/mstm.md)
-    - [送葬人](gamedata/character/szr.md)
+    - [莫斯提马](gamedata/character/莫斯提马.md)
+    - [送葬人](gamedata/character/送葬人.md)
   - **密林悍将**
-    - [燧石](gamedata/character/ss.md)
-    - [百炼嘉维尔](gamedata/character/bljwe.md)
+    - [燧石](gamedata/character/燧石.md)
+    - [百炼嘉维尔](gamedata/character/百炼嘉维尔.md)
   - **新星科创**
-    - [布丁](gamedata/character/bd.md)
-    - [松果](gamedata/character/sg.md)
-    - [卡夫卡](gamedata/character/kfk.md)
-    - [豆苗](gamedata/character/dm.md)
-    - [罗宾](gamedata/character/lb.md)
+    - [布丁](gamedata/character/布丁.md)
+    - [松果](gamedata/character/松果.md)
+    - [卡夫卡](gamedata/character/卡夫卡.md)
+    - [豆苗](gamedata/character/豆苗.md)
+    - [罗宾](gamedata/character/罗宾.md)
   - **极寒山脉**
-    - [凛御银灰](gamedata/character/lyyh.md)
-    - [极光](gamedata/character/jg.md)
-    - [初雪](gamedata/character/cx.md)
-    - [锏](gamedata/character/j.md)
+    - [凛御银灰](gamedata/character/凛御银灰.md)
+    - [极光](gamedata/character/极光.md)
+    - [初雪](gamedata/character/初雪.md)
+    - [锏](gamedata/character/锏.md)
   - **连绵战火**
-    - [伊内丝](gamedata/character/yns.md)
-    - [隐德来希](gamedata/character/ydlx.md)
+    - [伊内丝](gamedata/character/伊内丝.md)
+    - [隐德来希](gamedata/character/隐德来希.md)
   - **PRTS**
-    - [普瑞赛斯](gamedata/character/prss.md)
+    - [普瑞赛斯](gamedata/character/普瑞赛斯.md)
   - **独行之人**
-    - [杜卡雷](gamedata/character/dkl.md)
-    - [奎隆，摩诃萨埵权化](gamedata/character/klmkscqh.md)
-    - [奎萨图什塔](gamedata/character/kstst.md)
-    - [特雷西斯](gamedata/character/tlxs.md)
-    - [安多恩](gamedata/character/adn.md)
+    - [杜卡雷](gamedata/character/杜卡雷.md)
+    - [奎隆，摩诃萨埵权化](gamedata/character/奎隆，摩诃萨埵权化.md)
+    - [奎萨图什塔](gamedata/character/奎萨图什塔.md)
+    - [特雷西斯](gamedata/character/特雷西斯.md)
+    - [安多恩](gamedata/character/安多恩.md)
   - **深海猎人**
-    - [斯卡蒂](gamedata/character/skd.md)
+    - [斯卡蒂](gamedata/character/斯卡蒂.md)
   - **新城旧法**
-    - [缄默德克萨斯](gamedata/character/jmdkss.md)
-    - [子月](gamedata/character/zy1.md)
-    - [弑君者](gamedata/character/sjz.md)
+    - [缄默德克萨斯](gamedata/character/缄默德克萨斯.md)
+    - [子月](gamedata/character/子月.md)
+    - [弑君者](gamedata/character/弑君者.md)
   - **异乡来客**
-    - [结城理](gamedata/character/jcl.md)
-    - [闪击](gamedata/character/sj.md)
-    - [双月](gamedata/character/sy.md)
-    - [艾拉](gamedata/character/al.md)
-    - [泰拉大陆调查团](gamedata/character/tldldct.md)
-    - [火龙S黑角](gamedata/character/hlshj.md)
-    - [麒麟R夜刀](gamedata/character/qlryd.md)
-    - [战车](gamedata/character/zc.md)
-    - [灰烬](gamedata/character/hj.md)
+    - [结城理](gamedata/character/结城理.md)
+    - [闪击](gamedata/character/闪击.md)
+    - [双月](gamedata/character/双月.md)
+    - [艾拉](gamedata/character/艾拉.md)
+    - [泰拉大陆调查团](gamedata/character/泰拉大陆调查团.md)
+    - [火龙S黑角](gamedata/character/火龙S黑角.md)
+    - [麒麟R夜刀](gamedata/character/麒麟R夜刀.md)
+    - [战车](gamedata/character/战车.md)
+    - [灰烬](gamedata/character/灰烬.md)
   - **恒明灯塔**
-    - [棘刺](gamedata/character/jc.md)
-    - [海沫](gamedata/character/hm.md)
-    - [深靛](gamedata/character/sd.md)
+    - [棘刺](gamedata/character/棘刺.md)
+    - [海沫](gamedata/character/海沫.md)
+    - [深靛](gamedata/character/深靛.md)
   - **无垠花园**
-    - [提丰](gamedata/character/tf.md)
+    - [提丰](gamedata/character/提丰.md)
   - **虹灯闪烁**
-    - [松桐](gamedata/character/st.md)
-    - [嵯峨](gamedata/character/ce.md)
+    - [松桐](gamedata/character/松桐.md)
+    - [嵯峨](gamedata/character/嵯峨.md)
   - **炎律灼灼**
-    - [左乐](gamedata/character/zl1.md)
-    - [孑](gamedata/character/j1.md)
-    - [仇白](gamedata/character/cb.md)
-    - [惊蛰](gamedata/character/jz.md)
-    - [阿](gamedata/character/a.md)
-    - [录武官](gamedata/character/lwg.md)
-    - [老鲤](gamedata/character/ll.md)
-    - [林](gamedata/character/l.md)
-    - [赤刃眀霄陈](gamedata/character/crmxc.md)
+    - [左乐](gamedata/character/左乐.md)
+    - [孑](gamedata/character/孑.md)
+    - [仇白](gamedata/character/仇白.md)
+    - [惊蛰](gamedata/character/惊蛰.md)
+    - [阿](gamedata/character/阿.md)
+    - [录武官](gamedata/character/录武官.md)
+    - [老鲤](gamedata/character/老鲤.md)
+    - [林](gamedata/character/林.md)
+    - [赤刃明霄陈](gamedata/character/赤刃明霄陈.md)
   - **无冕皇室**
-    - [铅踝](gamedata/character/qh.md)
-    - [维娜·维多利亚](gamedata/character/wn·wdly.md)
-    - [死芒](gamedata/character/sm.md)
-    - [苇草](gamedata/character/wc.md)
-    - [戴菲恩](gamedata/character/dfe.md)
-    - [海蒂](gamedata/character/hd.md)
+    - [铅踝](gamedata/character/铅踝.md)
+    - [维娜·维多利亚](gamedata/character/维娜·维多利亚.md)
+    - [死芒](gamedata/character/死芒.md)
+    - [苇草](gamedata/character/苇草.md)
+    - [戴菲恩](gamedata/character/戴菲恩.md)
+    - [海蒂](gamedata/character/海蒂.md)
   - **靡靡之音**
-    - [折光](gamedata/character/zg.md)
-    - [止颂](gamedata/character/zs.md)
+    - [折光](gamedata/character/折光.md)
+    - [止颂](gamedata/character/止颂.md)
   - **无休航行**
-    - [凯尔希](gamedata/character/kex.md)
-    - [伊芙利特](gamedata/character/yflt.md)
-    - [妮芙](gamedata/character/nf.md)
-    - [逻各斯](gamedata/character/lgs.md)
-    - [维什戴尔](gamedata/character/wsde.md)
-    - [桃金娘](gamedata/character/tjn.md)
-    - [九色鹿](gamedata/character/jsl.md)
-    - [尤里卡](gamedata/character/ylk.md)
-    - [阿斯卡纶](gamedata/character/askl.md)
-    - [Mon3tr](gamedata/character/mon3tr.md)
-    - [巫恋](gamedata/character/wl.md)
-    - [泥岩](gamedata/character/ny.md)
-    - [史尔特尔](gamedata/character/sete.md)
-    - [守林人](gamedata/character/slr.md)
-    - [魔王](gamedata/character/mw.md)
-    - [特克诺](gamedata/character/tkn.md)
-    - [地灵](gamedata/character/dl.md)
-    - [卡达](gamedata/character/kd.md)
-    - [格雷伊](gamedata/character/gly.md)
-    - [电弧](gamedata/character/dh.md)
+    - [凯尔希](gamedata/character/凯尔希.md)
+    - [伊芙利特](gamedata/character/伊芙利特.md)
+    - [妮芙](gamedata/character/妮芙.md)
+    - [逻各斯](gamedata/character/逻各斯.md)
+    - [维什戴尔](gamedata/character/维什戴尔.md)
+    - [桃金娘](gamedata/character/桃金娘.md)
+    - [九色鹿](gamedata/character/九色鹿.md)
+    - [尤里卡](gamedata/character/尤里卡.md)
+    - [阿斯卡纶](gamedata/character/阿斯卡纶.md)
+    - [Mon3tr](gamedata/character/Mon3tr.md)
+    - [巫恋](gamedata/character/巫恋.md)
+    - [泥岩](gamedata/character/泥岩.md)
+    - [史尔特尔](gamedata/character/史尔特尔.md)
+    - [守林人](gamedata/character/守林人.md)
+    - [魔王](gamedata/character/魔王.md)
+    - [特克诺](gamedata/character/特克诺.md)
+    - [地灵](gamedata/character/地灵.md)
+    - [卡达](gamedata/character/卡达.md)
+    - [格雷伊](gamedata/character/格雷伊.md)
+    - [电弧](gamedata/character/电弧.md)
+    - [烛煌](gamedata/character/烛煌.md)
+    - [异客](gamedata/character/异客.md)
   - **骑士之志**
-    - [玛恩纳](gamedata/character/men.md)
-    - [焰尾](gamedata/character/yw.md)
-    - [耀骑士临光](gamedata/character/yqslg.md)
+    - [玛恩纳](gamedata/character/玛恩纳.md)
+    - [焰尾](gamedata/character/焰尾.md)
+    - [耀骑士临光](gamedata/character/耀骑士临光.md)
   - **十二惊惶**
-    - [朔](gamedata/character/s.md)
-    - [望](gamedata/character/w.md)
-    - [令](gamedata/character/l1.md)
-    - [黍](gamedata/character/s1.md)
-    - [年](gamedata/character/n.md)
-    - [夕](gamedata/character/x.md)
-    - [余](gamedata/character/y.md)
+    - [朔](gamedata/character/朔.md)
+    - [望](gamedata/character/望.md)
+    - [令](gamedata/character/令.md)
+    - [黍](gamedata/character/黍.md)
+    - [年](gamedata/character/年.md)
+    - [夕](gamedata/character/夕.md)
+    - [余](gamedata/character/余.md)
  
 - **梦想协奏**
   - **Roselia**
-    - [今井莉莎](gamedata/character/jjls.md)
-    - [白金磷子](gamedata/character/bjlz.md)
-    - [凑友希那](gamedata/character/cyxn.md)
-    - [冰川纱夜](gamedata/character/bcsy.md)
-    - [宇川田亚子](gamedata/character/yctyz.md)
+    - [今井莉莎](gamedata/character/今井莉莎.md)
+    - [白金磷子](gamedata/character/白金磷子.md)
+    - [凑友希那](gamedata/character/凑友希那.md)
+    - [冰川纱夜](gamedata/character/冰川纱夜.md)
+    - [宇川田亚子](gamedata/character/宇川田亚子.md)
   - **MyGo!!!!!**
-    - [高松灯](gamedata/character/gsd.md) 
+    - [高松灯](gamedata/character/高松灯.md) 
   - **Ave Mujica**
-    - [三角初华](gamedata/character/sjch.md)
-    - [丰川祥子](gamedata/character/fcxz.md)
-    - [若叶睦](gamedata/character/rym.md)
-    - [佑天寺若麦](gamedata/character/ytsrm.md)
-    - [八幡海铃](gamedata/character/bfhl.md)
+    - [三角初华](gamedata/character/三角初华.md)
+    - [丰川祥子](gamedata/character/丰川祥子.md)
+    - [若叶睦](gamedata/character/若叶睦.md)
+    - [佑天寺若麦](gamedata/character/佑天寺若麦.md)
+    - [八幡海铃](gamedata/character/八幡海铃.md)
   - **Fairy Bouquet**
-    - [薇欧拉](gamedata/character/wol.md)
+    - [薇欧拉](gamedata/character/薇欧拉.md)
 
 - **初行塔卫**
   - **自然**
-    - [萤石](gamedata/character/ys.md)
+    - [萤石](gamedata/character/萤石.md)
 
 - **世界计划**
   - **25时，Nightcord见**
-    - [宵崎奏](gamedata/character/xqz.md)
+    - [宵崎奏](gamedata/character/宵崎奏.md)
 
 - **冠位指定**
   - **caster**
-    - [久远寺有珠](gamedata/character/jysyz.md)
+    - [久远寺有珠](gamedata/character/久远寺有珠.md)
   - **saber**
-    - [理查一世](gamedata/character/lcys.md)
+    - [理查一世](gamedata/character/理查一世.md)
 
 - **星际开拓**
   - **孤寒行星**
-    - [佩拉](gamedata/character/pl.md)
-    - [杰帕德](gamedata/character/jpd.md)
-    - [娜塔莎](gamedata/character/nts.md)
-    - [卢卡](gamedata/character/lk.md)
-    - [希儿](gamedata/character/xe.md)
+    - [佩拉](gamedata/character/佩拉.md)
+    - [杰帕德](gamedata/character/杰帕德.md)
+    - [娜塔莎](gamedata/character/娜塔莎.md)
+    - [卢卡](gamedata/character/卢卡.md)
+    - [希儿](gamedata/character/希儿.md)
+    - [桑博](gamedata/character/桑博.md)
   - **宇宙之客**
-    - [阮·梅](gamedata/character/r·m.md)
-    - [黑塔](gamedata/character/ht.md)
-    - [大黑塔](gamedata/character/dht.md)
+    - [阮·梅](gamedata/character/阮·梅.md)
+    - [黑塔](gamedata/character/黑塔.md)
+    - [大黑塔](gamedata/character/大黑塔.md)
   - **星核猎手**
-    - [流萤](gamedata/character/ly.md)
-    - [刃](gamedata/character/r.md)
-    - [银狼](gamedata/character/yl.md)
+    - [流萤](gamedata/character/流萤.md)
+    - [刃](gamedata/character/刃.md)
+    - [银狼](gamedata/character/银狼.md)
   - **翁法罗斯**
-    - [阿格莱亚](gamedata/character/agly.md)
+    - [阿格莱雅](gamedata/character/阿格莱雅.md)
   - **匹诺康尼**
-    - [星期日](gamedata/character/xqr.md)
-    - [乱破](gamedata/character/lp.md)
-    - [知更鸟](gamedata/character/zgn.md)
+    - [星期日](gamedata/character/星期日.md)
+    - [乱破](gamedata/character/乱破.md)
+    - [知更鸟](gamedata/character/知更鸟.md)
   - **假面愚者**
-    - [花火](gamedata/character/hh.md)
+    - [花火](gamedata/character/花火.md)
   - **长行旅客**
-    - [波提欧](gamedata/character/bto.md)
-    - [黄泉](gamedata/character/hq.md)
-    - [银枝](gamedata/character/yz.md)
-    - [真理医生](gamedata/character/zlys.md)
+    - [波提欧](gamedata/character/波提欧.md)
+    - [黄泉](gamedata/character/黄泉.md)
+    - [银枝](gamedata/character/银枝.md)
+    - [真理医生](gamedata/character/真理医生.md)
   - **星际公司**
-    - [翡翠](gamedata/character/fc.md)
-    - [砂金](gamedata/character/sj1.md)
+    - [翡翠](gamedata/character/翡翠.md)
+    - [砂金](gamedata/character/砂金.md)
   - **曜青仙舟**
-    - [貘泽](gamedata/character/mz.md)
-    - [飞霄](gamedata/character/fx.md)
+    - [貘泽](gamedata/character/貘泽.md)
+    - [飞霄](gamedata/character/飞霄.md)
   - **罗浮仙舟**
-    - [素裳](gamedata/character/ss1.md)
-    - [驭空](gamedata/character/yk.md)
-    - [寒鸦](gamedata/character/hy.md)
-    - [桂乃芬](gamedata/character/gnf.md)
-    - [停云](gamedata/character/ty.md)
-    - [青雀](gamedata/character/qq.md)
-    - [藿藿](gamedata/character/hh1.md)
+    - [素裳](gamedata/character/素裳.md)
+    - [驭空](gamedata/character/驭空.md)
+    - [寒鸦](gamedata/character/寒鸦.md)
+    - [桂乃芬](gamedata/character/桂乃芬.md)
+    - [停云](gamedata/character/停云.md)
+    - [青雀](gamedata/character/青雀.md)
+    - [藿藿](gamedata/character/藿藿.md)
 
 - **空匣之庭**
   - **格黑娜**
-    - [枣伊吕波](gamedata/character/zylb.md)
+    - [枣伊吕波](gamedata/character/枣伊吕波.md)
   - **阿里乌斯**
-    - [锭前纱织](gamedata/character/dqsz.md)
+    - [锭前纱织](gamedata/character/锭前纱织.md)
   - **千年**
-    - [花冈柚子](gamedata/character/hgyz.md)
-    - [生盐诺亚](gamedata/character/syny.md)
+    - [花冈柚子](gamedata/character/花冈柚子.md)
+    - [生盐诺亚](gamedata/character/生盐诺亚.md)
   - **圣三一**
-    - [伊洛玛丽](gamedata/character/ylml.md)
-    - [柚鸟夏](gamedata/character/ynx.md)
-    - [下江小春](gamedata/character/xjxc.md)
-    - [古关忧](gamedata/character/ggy.md)
+    - [伊洛玛丽](gamedata/character/伊洛玛丽.md)
+    - [柚鸟夏](gamedata/character/柚鸟夏.md)
+    - [下江小春](gamedata/character/下江小春.md)
+    - [古关忧](gamedata/character/古关忧.md)
 
 - **东方轶闻**
   - **红魔馆**
-    - [芙兰朵露](gamedata/character/fldl.md)
+    - [芙兰朵露](gamedata/character/芙兰朵露.md)
 
 - **暗影诗篇**
   - **巫师**
-    - [桃乐丝](gamedata/character/tls.md)
+    - [桃乐丝](gamedata/character/桃乐丝.md)
   - **皇家护卫**
-    - [芭芭萝丝](gamedata/character/bbls.md)
+    - [芭芭萝丝](gamedata/character/芭芭萝丝.md)
   - **超越者**
-    - [克里萨尔](gamedata/character/klse.md)
+    - [克里萨尔](gamedata/character/克里萨尔.md)
   - **龙族**
-    - [相枛津](gamedata/character/xzj.md)
-    - [璐米欧儿](gamedata/character/lmoe.md)
-    - [法露特&米莉亚姆](gamedata/character/flt&mlym.md)
-    - [菲琳](gamedata/character/fl.md)
+    - [相枛津](gamedata/character/相枛津.md)
+    - [璐米欧儿](gamedata/character/璐米欧儿.md)
+    - [法露特&米莉亚姆](gamedata/character/法露特&米莉亚姆.md)
+    - [菲琳](gamedata/character/菲琳.md)
 
 - **异邦旅人**
   - **蒙德**
-    - [迪卢克](gamedata/character/dlk.md)
+    - [迪卢克](gamedata/character/迪卢克.md)
   - **璃月**
-    - [烟绯](gamedata/character/yf.md)
-    - [钟离](gamedata/character/zl.md)
+    - [烟绯](gamedata/character/烟绯.md)
+    - [钟离](gamedata/character/钟离.md)
   - **稻妻**
-    - [珊瑚宫心海](gamedata/character/shgxh.md)
-    - [枫原万叶](gamedata/character/fywy.md)
+    - [珊瑚宫心海](gamedata/character/珊瑚宫心海.md)
+    - [枫原万叶](gamedata/character/枫原万叶.md)
   - **枫丹**
-    - [克洛琳德](gamedata/character/klld.md)
+    - [克洛琳德](gamedata/character/克洛琳德.md)
 
 - **罪孽异响**
   - **都市**
-    - [贾丘](gamedata/character/jq.md)
+    - [贾丘](gamedata/character/贾丘.md)
   - **异想体**
-    - [绅士精灵](gamedata/character/ssjl.md)
+    - [绅士精灵](gamedata/character/绅士精灵.md)
   - **罪人**
-    - [罗佳·蜘蛛巢拇指父辈](gamedata/character/lj·zzcmzfb.md)
-    - [奥提斯·蜘蛛巢中指父辈](gamedata/character/ats·zzczzfb.md)
-    - [良秀](gamedata/character/lx.md)
-    - [辛克莱·黑兽-酉](gamedata/character/xkl·hs-y.md)
-    - [希斯克里夫·空即是色](gamedata/character/xsklf·kjss.md)
-    - [辛克莱·污血泣泪](gamedata/character/xkl·wxql.md)
-    - [默尔索·拇指东部指挥官](gamedata/character/mes·mzdbzhg.md)
-    - [良秀·轻蔑，敬畏](gamedata/character/lx·qm,jw.md)
-    - [格里高尔·黑兽-巳](gamedata/character/glge·hs-s.md)
-    - [浮士德·黑兽-卯魁首](gamedata/character/fsd·hs-mks.md)
-    - [李箱·次元撕裂者](gamedata/character/lx·cyslz.md)
-    - [罗佳·泪锋之剑](gamedata/character/lj·lfzj.md)
+    - [罗佳·蜘蛛巢拇指父辈](gamedata/character/罗佳·蜘蛛巢拇指父辈.md)
+    - [奥提斯·蜘蛛巢中指父辈](gamedata/character/奥提斯·蜘蛛巢中指父辈.md)
+    - [良秀](gamedata/character/良秀.md)
+    - [辛克莱·黑兽-酉](gamedata/character/辛克莱·黑兽-酉.md)
+    - [希斯克里夫·空即是色](gamedata/character/希斯克里夫·空即是色.md)
+    - [辛克莱·污血泣泪](gamedata/character/辛克莱·污血泣泪.md)
+    - [默尔索·拇指东部指挥官](gamedata/character/默尔索·拇指东部指挥官.md)
+    - [良秀·轻蔑，敬畏](gamedata/character/良秀·轻蔑，敬畏.md)
+    - [格里高尔·黑兽-巳](gamedata/character/格里高尔·黑兽-巳.md)
+    - [浮士德·黑兽-卯魁首](gamedata/character/浮士德·黑兽-卯魁首.md)
+    - [李箱·次元撕裂者](gamedata/character/李箱·次元撕裂者.md)
+    - [罗佳·泪锋之剑](gamedata/character/罗佳·泪锋之剑.md)
+    - [堂吉诃德·以爱与憎之名](gamedata/character/堂吉诃德·以爱与憎之名.md)
+    - [李箱·蜘蛛巢食指父辈](gamedata/character/李箱·蜘蛛巢食指父辈.md)
 
 - **光启新篇**
-  - [渡](gamedata/character/d.md)
+  - [渡](gamedata/character/渡.md)
 
 - **少女前线**
-  - [RO635](gamedata/character/ro635.md)
+  - [RO635](gamedata/character/RO635.md)
 
 - **莉可莉丝**
-  - [锦木千束](gamedata/character/jmqs.md)
+  - [锦木千束](gamedata/character/锦木千束.md)
 
 - **溯回暴雨**
-  - [柏林以东](gamedata/character/blyd.md)
+  - [柏林以东](gamedata/character/柏林以东.md)
 
 - **宙埃之世**
-  - [小早川时一](gamedata/character/xzcsy.md)
-  - [萨腾努斯](gamedata/character/stns.md)
-  - [威诺希](gamedata/character/wnx.md)
-  - [尤利乌斯·凯撒](gamedata/character/ylws·ks.md)
-  - [普路同](gamedata/character/plt.md)
-  - [埃已](gamedata/character/ay.md)
-  - [阿尔忒弥斯](gamedata/character/aetms.md)
+  - [小早川时一](gamedata/character/小早川时一.md)
+  - [萨腾努斯](gamedata/character/萨腾努斯.md)
+  - [威诺希](gamedata/character/威诺希.md)
+  - [尤利乌斯·凯撒](gamedata/character/尤利乌斯·凯撒.md)
+  - [普路同](gamedata/character/普路同.md)
+  - [埃已](gamedata/character/埃已.md)
+  - [阿尔忒弥斯](gamedata/character/阿尔忒弥斯.md)
+  - [浊令](gamedata/character/浊令.md)
 
 - **决斗之仪**
-  - [屋敷童](gamedata/character/wft.md)
-  - [No.107银河眼时空龙](gamedata/character/no.107yhyskl.md)
-  - [K9-17号饭纲](gamedata/character/k9-17hfg.md)
-  - [维舍斯](gamedata/character/wss.md)
+  - [屋敷童](gamedata/character/屋敷童.md)
+  - [No.107银河眼时空龙](gamedata/character/No.107银河眼时空龙.md)
+  - [K9-17号饭纲](gamedata/character/K9-17号饭纲.md)
+  - [维舍斯](gamedata/character/维舍斯.md)
 
 - **赤眼骇歌**
-  - [铃屋什造](gamedata/character/lwsz.md)
-  - [有马贵将](gamedata/character/ymgj.md)
-  - [米林才子](gamedata/character/mlcz.md)
+  - [铃屋什造](gamedata/character/铃屋什造.md)
+  - [有马贵将](gamedata/character/有马贵将.md)
+  - [米林才子](gamedata/character/米林才子.md)
 
 - **罪恶救赎**
-  - [柊舞缇娜](gamedata/character/zwtn.md)
+  - [柊舞缇娜](gamedata/character/柊舞缇娜.md)
 
 - **反叛无休**
-  - [夏利欧](gamedata/character/xlo.md)
-  - [枢木朱雀](gamedata/character/smzq.md)
-  - [鲁路修](gamedata/character/llx.md)
-  - [C.C.](gamedata/character/c.c..md)
+  - [夏利欧](gamedata/character/夏利欧.md)
+  - [枢木朱雀](gamedata/character/枢木朱雀.md)
+  - [鲁路修](gamedata/character/鲁路修.md)
+  - [C.C.](gamedata/character/C.C..md)
 
 - **旧日审判**
-  - [圆头耄耋](gamedata/character/ytmd.md)
+  - [圆头耄耋](gamedata/character/圆头耄耋.md)
 
 - **宗教救赎**
-  - [Bumbino](gamedata/character/bumbino.md)
+  - [Bumbino](gamedata/character/Bumbino.md)
 
 - **雷索纳斯**
-  - [罗洁尔·定格](gamedata/character/lje·dg.md)
+  - [罗洁尔·定格](gamedata/character/罗洁尔·定格.md)
 
 - **以下犯上**
-  - [斑目貘](gamedata/character/bmm.md)
+  - [斑目貘](gamedata/character/斑目貘.md)
 
 - **失语之声**
-  - [小封条](gamedata/character/xft.md)
+  - [小封条](gamedata/character/小封条.md)
 
 - **魔族精兵**
-  - [山城恋](gamedata/character/scl.md)
+  - [山城恋](gamedata/character/山城恋.md)
 
 - **虚拟现实**
-  - [Veibae](gamedata/character/veibae.md)
-  - [东雪莲](gamedata/character/dxl.md)
-  - [永雏塔菲](gamedata/character/yctf.md)
+  - [Veibae](gamedata/character/Veibae.md)
+  - [东雪莲](gamedata/character/东雪莲.md)
+  - [永雏塔菲](gamedata/character/永雏塔菲.md)
+
+- **地狱契约**
+  - [塞巴斯蒂安·米卡利斯](gamedata/character/塞巴斯蒂安·米卡利斯.md)
