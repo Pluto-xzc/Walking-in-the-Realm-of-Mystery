@@ -2233,6 +2233,10 @@ class Create {
     ui.system2 = ui.create.div("#system2", ui.system);
     ui.replay = ui.create.system("重来", game.reload, true);
     ui.replay.id = "restartbutton";
+    ui.backToWiki = ui.create.system("← 返回图鉴", function() {
+      window.location.href = "../";
+    });
+    ui.backToWiki.id = "xymy-back-wiki";
     ui.config2 = ui.create.system("选项", ui.click.config);
     ui.pause = ui.create.system("暂停", ui.click.pause);
     ui.pause.id = "pausebutton";
@@ -2492,10 +2496,10 @@ class Create {
       true,
       true
     );
+    ui.deckMonitor.style.display = "none";
     lib.arenaReady?.push(function() {
-      if (lib.config.show_deckMonitor && !_status.connectMode) {
-        ui.deckMonitor.style.display = "";
-      } else {
+      // 行于迷域：始终隐藏原版记牌器
+      if (ui.deckMonitor) {
         ui.deckMonitor.style.display = "none";
       }
       document.documentElement.style.setProperty("--tip-display", lib.config.show_tip ? "flex" : "none");

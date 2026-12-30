@@ -401,6 +401,18 @@ function menu(connectMenu) {
       position: cacheMenuContainer,
       bar: 40
     });
+    // 行于迷域：仅保留精简重制的“开始”页签，隐藏其余冗余系统页签
+    try {
+      const tabBar = menux.menu.querySelector(".menu-tab");
+      if (tabBar) {
+        Array.from(tabBar.children).forEach((el, idx) => {
+          if (idx > 0) el.style.display = "none";
+          else el.textContent = "开始游戏 · 模式与对局设置";
+        });
+      }
+      const tabIndicator = menux.menu.querySelector(".menu-tab-bar");
+      if (tabIndicator) tabIndicator.style.display = "none";
+    } catch {}
   } else {
     ui.connectMenuContainer = cacheMenuContainer;
     ui.click.connectMenu = function() {

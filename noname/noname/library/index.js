@@ -13143,7 +13143,12 @@ class Library {
     red: ["diamond", "heart"],
     none: ["none"]
   };
-  group = ["wei", "shu", "wu", "qun", "jin", "shen"];
+  group = [
+    "xymy_g01", "xymy_g02", "xymy_g03", "xymy_g04", "xymy_g05", "xymy_g06", "xymy_g07",
+    "xymy_g08", "xymy_g09", "xymy_g10", "xymy_g11", "xymy_g12", "xymy_g13", "xymy_g14",
+    "xymy_g15", "xymy_g16", "xymy_g17", "xymy_g18", "xymy_g19", "xymy_g20", "xymy_g21",
+    "xymy_g22", "xymy_g23", "xymy_g24", "xymy_g25", "xymy_g26", "xymy_g27", "xymy_g28"
+  ];
   //数值代表各元素在名称中排列的先后顺序
   nature = /* @__PURE__ */ new Map([
     ["fire", 20],
@@ -14255,7 +14260,7 @@ class Library {
     ["brown", [195, 161, 223]],
     ["legend", [233, 131, 255]]
   ]);
-  selectGroup = ["shen", "devil"];
+  selectGroup = [];
   //"western",
   phaseName = ["phaseZhunbei", "phaseJudge", "phaseDraw", "phaseUse", "phaseDiscard", "phaseJieshu"];
   quickVoice = ["我从未见过如此厚颜无耻之人！", "这波不亏", "请收下我的膝盖", "你咋不上天呢", "放开我的队友，冲我来", "你随便杀，闪不了算我输", "见证奇迹的时刻到了", "能不能快一点啊，兵贵神速啊", "主公，别开枪，自己人", "小内再不跳，后面还怎么玩儿啊", "你们忍心，就这么让我酱油了？", "我，我惹你们了吗", "姑娘，你真是条汉子", "三十六计，走为上，容我去去便回", "人心散了，队伍不好带啊", "昏君，昏君啊！", "风吹鸡蛋壳，牌去人安乐", "小内啊，您老悠着点儿", "不好意思，刚才卡了", "你可以打得再烂一点吗", "哥们，给力点儿行嘛", "哥哥，交个朋友吧", "妹子，交个朋友吧"];

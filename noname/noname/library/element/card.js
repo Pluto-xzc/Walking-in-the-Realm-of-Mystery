@@ -644,7 +644,7 @@ class Card extends HTMLDivElement {
         this.node.range.innerHTML += tagstr;
       }
     }
-    // === 行于迷域：纯 CSS 极简文字牌面绘制 ===
+    // === 行于迷域：使用仓库实图 ../images/cardimages/<中文牌名>.webp + 实时花色点数角标 ===
     try {
       if (card[2] && !String(card[2]).startsWith("empty_")) {
         const suitMap = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
@@ -678,21 +678,60 @@ class Card extends HTMLDivElement {
           const nat = get.translation(card[3]) || "";
           if (nat && !displayName.startsWith(nat)) displayName = nat + displayName;
         }
+        if (!Card._xymyArtSet) {
+          Card._xymyArtSet = new Set([
+            "IX","阿哈","奥博洛斯","八卦阵","白棉花","白衣渡江","白银狮子","百业俱兴","百灶盛景","暴雨","兵粮寸断","博识尊","灿焰长刃","趁火打劫","赤兔","出其不意","创造性AI","吹哨","雌雄双股剑","刺杀","大奖","大炎通宝","调兵遣将","洞烛先机","毒","恶魔之焰","浮雷","浮黎","古锭刀","刮骨疗毒","贯石斧","诡异代币","过河拆桥","寒冰剑","寒窗志","旱热","虹霓","护心镜","黄金船","火攻","火热多汁琵琶腿","火杀","火烧连营","借刀杀人","金蝉脱壳","锦盒","精银甲","酒","决斗","克里珀","来生","岚","乐不思蜀","雷杀","罗辛南特","卯足","霉运","梦中的电子羊","迷思","米浴","明镜止水","某种哲学","木牛流马","纳努克","南蛮入侵","凝结的梦","平等","破布","麒麟弓","青钢剑","仁王盾","三首","杀","闪","闪电","闪闪","舌战群儒","蛇咬","树上开花","水淹七军","顺手牵羊","塔伊兹育罗斯","太公阴符","桃","桃园结义","藤甲","天机图","铁蒺藜骨朵","铁索连环","推心置腹","万箭齐发","未掘宝石","未声张的怒火","无懈可击","无中生有","五谷丰登","武人之争","希佩","小栗帽","笑里藏刀","挟令","锈蚀的纪念币","药师","夜视镜","一字落","倚天剑","引蜂甲","永恒的缘分锁链","愚行","遇良弈","远交近攻","增兵减灶","战火铸就","战血流","丈八蛇矛","折戟","争商机","至亮之焰","朱雀羽扇","诸葛连弩","诸神之黄昏","逐近弃远"
+          ]);
+          Card._xymyArtAlias = {
+            "青釭剑": "青钢剑",
+            "无懈可击·国": "无懈可击"
+          };
+        }
+        const artKey = Card._xymyArtSet.has(displayName)
+          ? displayName
+          : (Card._xymyArtAlias[displayName] || "");
+        const artUrl = artKey ? `../images/cardimages/${encodeURIComponent(artKey)}.webp` : "";
+
         if (!this.node.xymyFace) {
           this.node.xymyFace = ui.create.div(".xymy-card-face", this);
         }
         const chars = Array.from(displayName);
         const lenBucket = chars.length <= 4 ? String(chars.length) : "long";
         const titleHtml = chars.map((ch) => `<span class="xymy-ch">${ch}</span>`).join("");
-        this.node.xymyFace.className = "xymy-card-face " + (isRed ? "is-red" : "is-black") + " type-" + (info.type || "other");
+        this.node.xymyFace.className =
+          "xymy-card-face " +
+          (isRed ? "is-red" : "is-black") +
+          " type-" + (info.type || "other") +
+          (artUrl ? " has-art" : " no-art");
         this.node.xymyFace.dataset.slot = slotShort;
-        this.node.xymyFace.innerHTML =
-          `<div class="xymy-card-head">` +
-            (slotShort ? `<span class="xymy-slot-tag">${slotShort}</span>` : "") +
-            `<div class="xymy-card-suitnum"><span class="xymy-suit">${suitChar}</span><span class="xymy-num">${numStr}</span></div>` +
-            `<div class="xymy-card-type">${typeLabel}</div>` +
-          `</div>` +
-          `<div class="xymy-card-title" data-len="${lenBucket}">${titleHtml}</div>`;
+        this.node.xymyFace.dataset.cardTitle = displayName;
+        this.node.xymyFace.dataset.artUrl = artUrl;
+
+        if (artUrl) {
+          this.node.xymyFace.innerHTML =
+            `<img class="xymy-card-art" src="${artUrl}" alt="${displayName}" draggable="false" />` +
+            `<div class="xymy-card-corner">` +
+              `<span class="xymy-num">${numStr}</span>` +
+              `<span class="xymy-suit">${suitChar}</span>` +
+            `</div>` +
+            `<div class="xymy-equip-bar">` +
+              (slotShort ? `<span class="xymy-slot-tag">${slotShort}</span>` : "") +
+              `<span class="xymy-eq-sn">${suitChar}${numStr}</span>` +
+              `<span class="xymy-eq-name">${displayName}</span>` +
+            `</div>`;
+        } else {
+          this.node.xymyFace.innerHTML =
+            `<div class="xymy-card-head">` +
+              `<div class="xymy-card-suitnum"><span class="xymy-suit">${suitChar}</span><span class="xymy-num">${numStr}</span></div>` +
+              `<div class="xymy-card-type">${typeLabel}</div>` +
+            `</div>` +
+            `<div class="xymy-card-title" data-len="${lenBucket}">${titleHtml}</div>` +
+            `<div class="xymy-equip-bar">` +
+              (slotShort ? `<span class="xymy-slot-tag">${slotShort}</span>` : "") +
+              `<span class="xymy-eq-sn">${suitChar}${numStr}</span>` +
+              `<span class="xymy-eq-name">${displayName}</span>` +
+            `</div>`;
+        }
       } else if (this.node.xymyFace) {
         this.node.xymyFace.innerHTML = "";
       }

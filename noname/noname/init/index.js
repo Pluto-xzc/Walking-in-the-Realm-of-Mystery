@@ -826,8 +826,6 @@ async function loadCss() {
     newmenu: lib.init.promises.css(lib.assetURL + "layout/default", "newmenu"),
     default: lib.init.promises.css(lib.assetURL + "layout/default", "layout"),
     layout: lib.init.promises.css(lib.assetURL + "layout/" + game.layout, "layout", void 0, true),
-    theme: lib.init.promises.css(lib.assetURL + "theme/" + get$1("theme"), "style", void 0, true),
-    card_style: lib.init.promises.css(lib.assetURL + "theme/style/card", get$1("card_style"), void 0, true),
     cardback_style: lib.init.promises.css(lib.assetURL + "theme/style/cardback", get$1("cardback_style"), void 0, true),
     hp_style: lib.init.promises.css(lib.assetURL + "theme/style/hp", get$1("hp_style"), void 0, true),
     phone: get.is.phoneLayout() ? lib.init.promises.css(lib.assetURL + "layout/default", "phone", void 0, true) : lib.init.css(),
@@ -835,6 +833,9 @@ async function loadCss() {
     _skill: lib.init.promises.css(lib.assetURL + "layout/others", "skill", void 0, true)
   };
   await Promise.allSettled(Object.keys(stylesLoading).map(async (i) => ui.css[i] = await stylesLoading[i]));
+  // Load custom clean theme LAST so it sits at the very end of the cascade with zero dark-theme leaks
+  ui.css.theme = await lib.init.promises.css(lib.assetURL || ".", "xymy-theme", void 0, true);
+  ui.css.card_style = lib.init.css();
 }
 function setBackground() {
   let htmlbg = localStorage.getItem(lib.configprefix + "background");

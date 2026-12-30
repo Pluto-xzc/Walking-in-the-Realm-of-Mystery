@@ -24,7 +24,7 @@ window.noname_package = {
 		},
 	},
 	background: {
-		xymy_dark: "静谧暗灰",
+		default: "默认牌桌",
 	},
 	music: {
 		music_off: "关闭",

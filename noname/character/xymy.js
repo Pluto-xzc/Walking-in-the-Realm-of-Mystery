@@ -3,7 +3,7 @@ import { lib, game, ui, get, ai, _status } from "noname";
 const characters = {
   "xymy_c001": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -14,7 +14,7 @@ const characters = {
   },
   "xymy_c002": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -24,7 +24,7 @@ const characters = {
   },
   "xymy_c003": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 5,
     "maxHp": 5,
     "skills": [
@@ -34,7 +34,7 @@ const characters = {
   },
   "xymy_c004": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 5,
     "skills": [
@@ -44,7 +44,7 @@ const characters = {
   },
   "xymy_c005": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -54,7 +54,7 @@ const characters = {
   },
   "xymy_c006": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 2,
     "maxHp": 2,
     "skills": [
@@ -64,7 +64,7 @@ const characters = {
   },
   "xymy_c007": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -74,7 +74,7 @@ const characters = {
   },
   "xymy_c008": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -85,7 +85,7 @@ const characters = {
   },
   "xymy_c009": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -95,7 +95,7 @@ const characters = {
   },
   "xymy_c010": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -105,7 +105,7 @@ const characters = {
   },
   "xymy_c011": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -115,7 +115,7 @@ const characters = {
   },
   "xymy_c012": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -125,7 +125,7 @@ const characters = {
   },
   "xymy_c013": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -136,7 +136,7 @@ const characters = {
   },
   "xymy_c014": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -146,7 +146,7 @@ const characters = {
   },
   "xymy_c015": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -156,7 +156,7 @@ const characters = {
   },
   "xymy_c016": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -167,7 +167,7 @@ const characters = {
   },
   "xymy_c017": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -178,7 +178,7 @@ const characters = {
   },
   "xymy_c018": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 6,
     "maxHp": 6,
     "skills": [
@@ -188,7 +188,7 @@ const characters = {
   },
   "xymy_c019": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -198,7 +198,7 @@ const characters = {
   },
   "xymy_c020": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -209,7 +209,7 @@ const characters = {
   },
   "xymy_c021": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -219,7 +219,7 @@ const characters = {
   },
   "xymy_c022": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 6,
     "skills": [
@@ -229,7 +229,7 @@ const characters = {
   },
   "xymy_c023": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 5,
     "skills": [
@@ -239,7 +239,7 @@ const characters = {
   },
   "xymy_c024": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 5,
     "skills": [
@@ -249,7 +249,7 @@ const characters = {
   },
   "xymy_c025": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 6,
     "maxHp": 6,
     "skills": [
@@ -259,7 +259,7 @@ const characters = {
   },
   "xymy_c026": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -269,7 +269,7 @@ const characters = {
   },
   "xymy_c027": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 5,
     "maxHp": 5,
     "skills": [
@@ -279,7 +279,7 @@ const characters = {
   },
   "xymy_c028": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -289,7 +289,7 @@ const characters = {
   },
   "xymy_c029": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -299,7 +299,7 @@ const characters = {
   },
   "xymy_c030": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -309,7 +309,7 @@ const characters = {
   },
   "xymy_c031": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 2,
     "maxHp": 2,
     "skills": [
@@ -319,7 +319,7 @@ const characters = {
   },
   "xymy_c032": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -329,7 +329,7 @@ const characters = {
   },
   "xymy_c033": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 2,
     "maxHp": 2,
     "skills": [
@@ -340,7 +340,7 @@ const characters = {
   },
   "xymy_c034": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -350,7 +350,7 @@ const characters = {
   },
   "xymy_c035": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -360,7 +360,7 @@ const characters = {
   },
   "xymy_c036": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -370,7 +370,7 @@ const characters = {
   },
   "xymy_c037": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -380,7 +380,7 @@ const characters = {
   },
   "xymy_c038": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 5,
     "maxHp": 5,
     "skills": [
@@ -390,7 +390,7 @@ const characters = {
   },
   "xymy_c039": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -401,7 +401,7 @@ const characters = {
   },
   "xymy_c040": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -411,7 +411,7 @@ const characters = {
   },
   "xymy_c041": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 5,
     "skills": [
@@ -421,7 +421,7 @@ const characters = {
   },
   "xymy_c042": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -431,7 +431,7 @@ const characters = {
   },
   "xymy_c043": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -441,7 +441,7 @@ const characters = {
   },
   "xymy_c044": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -451,7 +451,7 @@ const characters = {
   },
   "xymy_c045": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -461,7 +461,7 @@ const characters = {
   },
   "xymy_c046": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -472,7 +472,7 @@ const characters = {
   },
   "xymy_c047": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -482,7 +482,7 @@ const characters = {
   },
   "xymy_c048": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -492,7 +492,7 @@ const characters = {
   },
   "xymy_c049": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -502,7 +502,7 @@ const characters = {
   },
   "xymy_c050": {
     "sex": "male",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -513,7 +513,7 @@ const characters = {
   },
   "xymy_c051": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -523,7 +523,7 @@ const characters = {
   },
   "xymy_c052": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -533,7 +533,7 @@ const characters = {
   },
   "xymy_c053": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -543,7 +543,7 @@ const characters = {
   },
   "xymy_c054": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -553,7 +553,7 @@ const characters = {
   },
   "xymy_c055": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -563,7 +563,7 @@ const characters = {
   },
   "xymy_c056": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -574,7 +574,7 @@ const characters = {
   },
   "xymy_c057": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -585,7 +585,7 @@ const characters = {
   },
   "xymy_c058": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -595,7 +595,7 @@ const characters = {
   },
   "xymy_c059": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -605,7 +605,7 @@ const characters = {
   },
   "xymy_c060": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -615,7 +615,7 @@ const characters = {
   },
   "xymy_c061": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -625,7 +625,7 @@ const characters = {
   },
   "xymy_c062": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -635,7 +635,7 @@ const characters = {
   },
   "xymy_c063": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -645,7 +645,7 @@ const characters = {
   },
   "xymy_c064": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -656,7 +656,7 @@ const characters = {
   },
   "xymy_c065": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -666,7 +666,7 @@ const characters = {
   },
   "xymy_c066": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -676,7 +676,7 @@ const characters = {
   },
   "xymy_c067": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -686,7 +686,7 @@ const characters = {
   },
   "xymy_c068": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -696,7 +696,7 @@ const characters = {
   },
   "xymy_c069": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -706,7 +706,7 @@ const characters = {
   },
   "xymy_c070": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -717,7 +717,7 @@ const characters = {
   },
   "xymy_c071": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -727,7 +727,7 @@ const characters = {
   },
   "xymy_c072": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -737,7 +737,7 @@ const characters = {
   },
   "xymy_c073": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -748,7 +748,7 @@ const characters = {
   },
   "xymy_c074": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -759,7 +759,7 @@ const characters = {
   },
   "xymy_c075": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -769,7 +769,7 @@ const characters = {
   },
   "xymy_c076": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -779,7 +779,7 @@ const characters = {
   },
   "xymy_c077": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -789,7 +789,7 @@ const characters = {
   },
   "xymy_c078": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -799,7 +799,7 @@ const characters = {
   },
   "xymy_c079": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -810,7 +810,7 @@ const characters = {
   },
   "xymy_c080": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -820,7 +820,7 @@ const characters = {
   },
   "xymy_c081": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -830,7 +830,7 @@ const characters = {
   },
   "xymy_c082": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -840,7 +840,7 @@ const characters = {
   },
   "xymy_c083": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -852,7 +852,7 @@ const characters = {
   },
   "xymy_c084": {
     "sex": "male",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -863,7 +863,7 @@ const characters = {
   },
   "xymy_c085": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 5,
     "maxHp": 5,
     "skills": [
@@ -873,7 +873,7 @@ const characters = {
   },
   "xymy_c086": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -883,7 +883,7 @@ const characters = {
   },
   "xymy_c087": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -893,7 +893,7 @@ const characters = {
   },
   "xymy_c088": {
     "sex": "male",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -905,7 +905,7 @@ const characters = {
   },
   "xymy_c089": {
     "sex": "male",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -916,7 +916,7 @@ const characters = {
   },
   "xymy_c090": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -928,7 +928,7 @@ const characters = {
   },
   "xymy_c091": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -939,7 +939,7 @@ const characters = {
   },
   "xymy_c092": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -950,7 +950,7 @@ const characters = {
   },
   "xymy_c093": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -961,7 +961,7 @@ const characters = {
   },
   "xymy_c094": {
     "sex": "male",
-    "group": "wei",
+    "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -973,7 +973,7 @@ const characters = {
   },
   "xymy_c095": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -983,7 +983,7 @@ const characters = {
   },
   "xymy_c096": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -994,7 +994,7 @@ const characters = {
   },
   "xymy_c097": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1004,7 +1004,7 @@ const characters = {
   },
   "xymy_c098": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1014,7 +1014,7 @@ const characters = {
   },
   "xymy_c099": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1024,7 +1024,7 @@ const characters = {
   },
   "xymy_c100": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1035,7 +1035,7 @@ const characters = {
   },
   "xymy_c101": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1045,7 +1045,7 @@ const characters = {
   },
   "xymy_c102": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1057,7 +1057,7 @@ const characters = {
   },
   "xymy_c103": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1067,7 +1067,7 @@ const characters = {
   },
   "xymy_c104": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1077,7 +1077,7 @@ const characters = {
   },
   "xymy_c105": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1087,7 +1087,7 @@ const characters = {
   },
   "xymy_c106": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g02",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1097,7 +1097,7 @@ const characters = {
   },
   "xymy_c107": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g03",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1107,7 +1107,7 @@ const characters = {
   },
   "xymy_c108": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g04",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1118,7 +1118,7 @@ const characters = {
   },
   "xymy_c109": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g05",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1128,7 +1128,7 @@ const characters = {
   },
   "xymy_c110": {
     "sex": "male",
-    "group": "qun",
+    "group": "xymy_g05",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1140,7 +1140,7 @@ const characters = {
   },
   "xymy_c111": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1150,7 +1150,7 @@ const characters = {
   },
   "xymy_c112": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1161,7 +1161,7 @@ const characters = {
   },
   "xymy_c113": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1172,7 +1172,7 @@ const characters = {
   },
   "xymy_c114": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1183,7 +1183,7 @@ const characters = {
   },
   "xymy_c115": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1193,7 +1193,7 @@ const characters = {
   },
   "xymy_c116": {
     "sex": "male",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1204,7 +1204,7 @@ const characters = {
   },
   "xymy_c117": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 5,
     "skills": [
@@ -1214,7 +1214,7 @@ const characters = {
   },
   "xymy_c118": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1224,7 +1224,7 @@ const characters = {
   },
   "xymy_c119": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1234,7 +1234,7 @@ const characters = {
   },
   "xymy_c120": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 9,
     "maxHp": 9,
     "skills": [
@@ -1245,7 +1245,7 @@ const characters = {
   },
   "xymy_c121": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1255,7 +1255,7 @@ const characters = {
   },
   "xymy_c122": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1265,7 +1265,7 @@ const characters = {
   },
   "xymy_c123": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1275,7 +1275,7 @@ const characters = {
   },
   "xymy_c124": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1286,7 +1286,7 @@ const characters = {
   },
   "xymy_c125": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1296,7 +1296,7 @@ const characters = {
   },
   "xymy_c126": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1307,7 +1307,7 @@ const characters = {
   },
   "xymy_c127": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1317,7 +1317,7 @@ const characters = {
   },
   "xymy_c128": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 5,
     "maxHp": 5,
     "skills": [
@@ -1327,7 +1327,7 @@ const characters = {
   },
   "xymy_c129": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1337,7 +1337,7 @@ const characters = {
   },
   "xymy_c130": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1348,7 +1348,7 @@ const characters = {
   },
   "xymy_c131": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1358,7 +1358,7 @@ const characters = {
   },
   "xymy_c132": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1368,7 +1368,7 @@ const characters = {
   },
   "xymy_c133": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1379,7 +1379,7 @@ const characters = {
   },
   "xymy_c134": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1390,7 +1390,7 @@ const characters = {
   },
   "xymy_c135": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1401,7 +1401,7 @@ const characters = {
   },
   "xymy_c136": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1411,7 +1411,7 @@ const characters = {
   },
   "xymy_c137": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1421,7 +1421,7 @@ const characters = {
   },
   "xymy_c138": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1432,7 +1432,7 @@ const characters = {
   },
   "xymy_c139": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1442,7 +1442,7 @@ const characters = {
   },
   "xymy_c140": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1452,7 +1452,7 @@ const characters = {
   },
   "xymy_c141": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1462,7 +1462,7 @@ const characters = {
   },
   "xymy_c142": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g06",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1472,7 +1472,7 @@ const characters = {
   },
   "xymy_c143": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1482,7 +1482,7 @@ const characters = {
   },
   "xymy_c144": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1492,7 +1492,7 @@ const characters = {
   },
   "xymy_c145": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1502,7 +1502,7 @@ const characters = {
   },
   "xymy_c146": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1512,7 +1512,7 @@ const characters = {
   },
   "xymy_c147": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1522,7 +1522,7 @@ const characters = {
   },
   "xymy_c148": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1532,7 +1532,7 @@ const characters = {
   },
   "xymy_c149": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1542,7 +1542,7 @@ const characters = {
   },
   "xymy_c150": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g07",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1552,7 +1552,7 @@ const characters = {
   },
   "xymy_c151": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g08",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1562,7 +1562,7 @@ const characters = {
   },
   "xymy_c152": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1572,7 +1572,7 @@ const characters = {
   },
   "xymy_c153": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1582,7 +1582,7 @@ const characters = {
   },
   "xymy_c154": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1592,7 +1592,7 @@ const characters = {
   },
   "xymy_c155": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1602,7 +1602,7 @@ const characters = {
   },
   "xymy_c156": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1613,7 +1613,7 @@ const characters = {
   },
   "xymy_c157": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1623,7 +1623,7 @@ const characters = {
   },
   "xymy_c158": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g09",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1633,7 +1633,7 @@ const characters = {
   },
   "xymy_c159": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g10",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1643,7 +1643,7 @@ const characters = {
   },
   "xymy_c160": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g10",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1653,7 +1653,7 @@ const characters = {
   },
   "xymy_c161": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g10",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1663,7 +1663,7 @@ const characters = {
   },
   "xymy_c162": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g10",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1673,7 +1673,7 @@ const characters = {
   },
   "xymy_c163": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g10",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1683,7 +1683,7 @@ const characters = {
   },
   "xymy_c164": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g10",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1693,7 +1693,7 @@ const characters = {
   },
   "xymy_c165": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 4,
     "maxHp": 5,
     "skills": [
@@ -1703,7 +1703,7 @@ const characters = {
   },
   "xymy_c166": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1713,7 +1713,7 @@ const characters = {
   },
   "xymy_c167": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1723,7 +1723,7 @@ const characters = {
   },
   "xymy_c168": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1734,7 +1734,7 @@ const characters = {
   },
   "xymy_c169": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1744,7 +1744,7 @@ const characters = {
   },
   "xymy_c170": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 6,
     "skills": [
@@ -1754,7 +1754,7 @@ const characters = {
   },
   "xymy_c171": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1764,7 +1764,7 @@ const characters = {
   },
   "xymy_c172": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1774,7 +1774,7 @@ const characters = {
   },
   "xymy_c173": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1784,7 +1784,7 @@ const characters = {
   },
   "xymy_c174": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1795,7 +1795,7 @@ const characters = {
   },
   "xymy_c175": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1806,7 +1806,7 @@ const characters = {
   },
   "xymy_c176": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1816,7 +1816,7 @@ const characters = {
   },
   "xymy_c177": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1826,7 +1826,7 @@ const characters = {
   },
   "xymy_c178": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1836,7 +1836,7 @@ const characters = {
   },
   "xymy_c179": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 1,
     "maxHp": 4,
     "skills": [
@@ -1848,7 +1848,7 @@ const characters = {
   },
   "xymy_c180": {
     "sex": "male",
-    "group": "qun",
+    "group": "xymy_g11",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -1860,7 +1860,7 @@ const characters = {
   },
   "xymy_c181": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g12",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1871,7 +1871,7 @@ const characters = {
   },
   "xymy_c182": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g13",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1881,7 +1881,7 @@ const characters = {
   },
   "xymy_c183": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g14",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1891,7 +1891,7 @@ const characters = {
   },
   "xymy_c184": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g15",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1901,7 +1901,7 @@ const characters = {
   },
   "xymy_xiaozaochuanshiyi": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1914,7 +1914,7 @@ const characters = {
   },
   "xymy_c185": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 3,
     "maxHp": 5,
     "skills": [
@@ -1925,7 +1925,7 @@ const characters = {
   },
   "xymy_c186": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 3,
     "maxHp": 5,
     "skills": [
@@ -1935,7 +1935,7 @@ const characters = {
   },
   "xymy_c187": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1945,7 +1945,7 @@ const characters = {
   },
   "xymy_c188": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1955,7 +1955,7 @@ const characters = {
   },
   "xymy_c189": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -1965,7 +1965,7 @@ const characters = {
   },
   "xymy_c190": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1975,7 +1975,7 @@ const characters = {
   },
   "xymy_c191": {
     "sex": "female",
-    "group": "shen",
+    "group": "xymy_g16",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1987,7 +1987,7 @@ const characters = {
   },
   "xymy_c192": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g17",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -1997,7 +1997,7 @@ const characters = {
   },
   "xymy_c193": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g17",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2007,7 +2007,7 @@ const characters = {
   },
   "xymy_c194": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g17",
     "hp": 3,
     "maxHp": 4,
     "skills": [
@@ -2017,7 +2017,7 @@ const characters = {
   },
   "xymy_c195": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g17",
     "hp": 4,
     "maxHp": 6,
     "skills": [
@@ -2027,7 +2027,7 @@ const characters = {
   },
   "xymy_c196": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g18",
     "hp": 6,
     "maxHp": 6,
     "skills": [
@@ -2037,7 +2037,7 @@ const characters = {
   },
   "xymy_c197": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g18",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2047,7 +2047,7 @@ const characters = {
   },
   "xymy_c198": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g18",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -2057,7 +2057,7 @@ const characters = {
   },
   "xymy_c199": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g19",
     "hp": 5,
     "maxHp": 5,
     "skills": [
@@ -2067,7 +2067,7 @@ const characters = {
   },
   "xymy_c200": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g20",
     "hp": 3,
     "maxHp": 6,
     "skills": [
@@ -2078,7 +2078,7 @@ const characters = {
   },
   "xymy_c201": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g20",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2088,7 +2088,7 @@ const characters = {
   },
   "xymy_c202": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g20",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2098,7 +2098,7 @@ const characters = {
   },
   "xymy_c203": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g20",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2108,7 +2108,7 @@ const characters = {
   },
   "xymy_c204": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g21",
     "hp": 6,
     "maxHp": 6,
     "skills": [
@@ -2118,7 +2118,7 @@ const characters = {
   },
   "xymy_c205": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g22",
     "hp": 4,
     "maxHp": 5,
     "skills": [
@@ -2128,7 +2128,7 @@ const characters = {
   },
   "xymy_c206": {
     "sex": "female",
-    "group": "wei",
+    "group": "xymy_g23",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2138,7 +2138,7 @@ const characters = {
   },
   "xymy_c207": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g24",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -2149,7 +2149,7 @@ const characters = {
   },
   "xymy_c208": {
     "sex": "female",
-    "group": "qun",
+    "group": "xymy_g25",
     "hp": 3,
     "maxHp": 3,
     "skills": [
@@ -2159,7 +2159,7 @@ const characters = {
   },
   "xymy_c209": {
     "sex": "female",
-    "group": "shu",
+    "group": "xymy_g26",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2171,7 +2171,7 @@ const characters = {
   },
   "xymy_c210": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g27",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2181,7 +2181,7 @@ const characters = {
   },
   "xymy_c211": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g27",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2191,7 +2191,7 @@ const characters = {
   },
   "xymy_c212": {
     "sex": "female",
-    "group": "wu",
+    "group": "xymy_g27",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -2201,7 +2201,7 @@ const characters = {
   },
   "xymy_c213": {
     "sex": "male",
-    "group": "qun",
+    "group": "xymy_g28",
     "hp": 4,
     "maxHp": 4,
     "skills": [
@@ -3074,8 +3074,219 @@ const translates = {
   "xymy_qiju": "棋局",
   "xymy_qiju_info": "准备阶段，你观看牌堆顶三张牌并摸一张牌。",
   "xymy_luozi": "落子",
-  "xymy_luozi_info": "其他角色回合结束时，若你的手牌数小于3，你摸一张牌。"
+  "xymy_luozi_info": "其他角色回合结束时，若你的手牌数小于3，你摸一张牌。",
+  "xymy_g01": "再探泰拉",
+  "xymy_g012": "再探泰拉",
+  "xymy_g02": "梦想协奏",
+  "xymy_g022": "梦想协奏",
+  "xymy_g03": "初行塔卫",
+  "xymy_g032": "初行塔卫",
+  "xymy_g04": "世界计划",
+  "xymy_g042": "世界计划",
+  "xymy_g05": "冠位指定",
+  "xymy_g052": "冠位指定",
+  "xymy_g06": "星际开拓",
+  "xymy_g062": "星际开拓",
+  "xymy_g07": "空匣之庭",
+  "xymy_g072": "空匣之庭",
+  "xymy_g08": "东方轶闻",
+  "xymy_g082": "东方轶闻",
+  "xymy_g09": "暗影诗篇",
+  "xymy_g092": "暗影诗篇",
+  "xymy_g10": "异邦旅人",
+  "xymy_g102": "异邦旅人",
+  "xymy_g11": "罪孽异响",
+  "xymy_g112": "罪孽异响",
+  "xymy_g12": "光启新篇",
+  "xymy_g122": "光启新篇",
+  "xymy_g13": "少女前线",
+  "xymy_g132": "少女前线",
+  "xymy_g14": "莉可莉丝",
+  "xymy_g142": "莉可莉丝",
+  "xymy_g15": "溯回暴雨",
+  "xymy_g152": "溯回暴雨",
+  "xymy_g16": "宙埃之世",
+  "xymy_g162": "宙埃之世",
+  "xymy_g17": "决斗之仪",
+  "xymy_g172": "决斗之仪",
+  "xymy_g18": "赤眼骇歌",
+  "xymy_g182": "赤眼骇歌",
+  "xymy_g19": "罪恶救赎",
+  "xymy_g192": "罪恶救赎",
+  "xymy_g20": "反叛无休",
+  "xymy_g202": "反叛无休",
+  "xymy_g21": "旧日审判",
+  "xymy_g212": "旧日审判",
+  "xymy_g22": "宗教救赎",
+  "xymy_g222": "宗教救赎",
+  "xymy_g23": "雷索纳斯",
+  "xymy_g232": "雷索纳斯",
+  "xymy_g24": "以下犯上",
+  "xymy_g242": "以下犯上",
+  "xymy_g25": "失语之声",
+  "xymy_g252": "失语之声",
+  "xymy_g26": "魔族精兵",
+  "xymy_g262": "魔族精兵",
+  "xymy_g27": "虚拟现实",
+  "xymy_g272": "虚拟现实",
+  "xymy_g28": "地狱契约",
+  "xymy_g282": "地狱契约"
 };
+
+
+const XYMY_GROUPS = [
+  {
+    "id": "xymy_g01",
+    "name": "再探泰拉",
+    "color": "#2563eb"
+  },
+  {
+    "id": "xymy_g02",
+    "name": "梦想协奏",
+    "color": "#7c3aed"
+  },
+  {
+    "id": "xymy_g03",
+    "name": "初行塔卫",
+    "color": "#059669"
+  },
+  {
+    "id": "xymy_g04",
+    "name": "世界计划",
+    "color": "#db2777"
+  },
+  {
+    "id": "xymy_g05",
+    "name": "冠位指定",
+    "color": "#d97706"
+  },
+  {
+    "id": "xymy_g06",
+    "name": "星际开拓",
+    "color": "#0284c7"
+  },
+  {
+    "id": "xymy_g07",
+    "name": "空匣之庭",
+    "color": "#4f46e5"
+  },
+  {
+    "id": "xymy_g08",
+    "name": "东方轶闻",
+    "color": "#dc2626"
+  },
+  {
+    "id": "xymy_g09",
+    "name": "暗影诗篇",
+    "color": "#0d9488"
+  },
+  {
+    "id": "xymy_g10",
+    "name": "异邦旅人",
+    "color": "#9333ea"
+  },
+  {
+    "id": "xymy_g11",
+    "name": "罪孽异响",
+    "color": "#b91c1c"
+  },
+  {
+    "id": "xymy_g12",
+    "name": "光启新篇",
+    "color": "#0891b2"
+  },
+  {
+    "id": "xymy_g13",
+    "name": "少女前线",
+    "color": "#475569"
+  },
+  {
+    "id": "xymy_g14",
+    "name": "莉可莉丝",
+    "color": "#e11d48"
+  },
+  {
+    "id": "xymy_g15",
+    "name": "溯回暴雨",
+    "color": "#6d28d9"
+  },
+  {
+    "id": "xymy_g16",
+    "name": "宙埃之世",
+    "color": "#1d4ed8"
+  },
+  {
+    "id": "xymy_g17",
+    "name": "决斗之仪",
+    "color": "#c2410c"
+  },
+  {
+    "id": "xymy_g18",
+    "name": "赤眼骇歌",
+    "color": "#991b1b"
+  },
+  {
+    "id": "xymy_g19",
+    "name": "罪恶救赎",
+    "color": "#a21caf"
+  },
+  {
+    "id": "xymy_g20",
+    "name": "反叛无休",
+    "color": "#4338ca"
+  },
+  {
+    "id": "xymy_g21",
+    "name": "旧日审判",
+    "color": "#64748b"
+  },
+  {
+    "id": "xymy_g22",
+    "name": "宗教救赎",
+    "color": "#b45309"
+  },
+  {
+    "id": "xymy_g23",
+    "name": "雷索纳斯",
+    "color": "#0f766e"
+  },
+  {
+    "id": "xymy_g24",
+    "name": "以下犯上",
+    "color": "#374151"
+  },
+  {
+    "id": "xymy_g25",
+    "name": "失语之声",
+    "color": "#6b21a8"
+  },
+  {
+    "id": "xymy_g26",
+    "name": "魔族精兵",
+    "color": "#be123c"
+  },
+  {
+    "id": "xymy_g27",
+    "name": "虚拟现实",
+    "color": "#ec4899"
+  },
+  {
+    "id": "xymy_g28",
+    "name": "地狱契约",
+    "color": "#1e293b"
+  }
+];
+if (typeof lib !== "undefined") {
+  lib.group = ["xymy_g01","xymy_g02","xymy_g03","xymy_g04","xymy_g05","xymy_g06","xymy_g07","xymy_g08","xymy_g09","xymy_g10","xymy_g11","xymy_g12","xymy_g13","xymy_g14","xymy_g15","xymy_g16","xymy_g17","xymy_g18","xymy_g19","xymy_g20","xymy_g21","xymy_g22","xymy_g23","xymy_g24","xymy_g25","xymy_g26","xymy_g27","xymy_g28"];
+  lib.selectGroup = [];
+  lib.groupnature = {};
+  for (const g of XYMY_GROUPS) {
+    lib.groupnature[g.id] = g.id;
+    lib.translate[g.id] = g.name;
+    lib.translate[g.id + "2"] = g.name;
+  }
+  lib.xymyGroupColors = {"xymy_g01":"#2563eb","xymy_g02":"#7c3aed","xymy_g03":"#059669","xymy_g04":"#db2777","xymy_g05":"#d97706","xymy_g06":"#0284c7","xymy_g07":"#4f46e5","xymy_g08":"#dc2626","xymy_g09":"#0d9488","xymy_g10":"#9333ea","xymy_g11":"#b91c1c","xymy_g12":"#0891b2","xymy_g13":"#475569","xymy_g14":"#e11d48","xymy_g15":"#6d28d9","xymy_g16":"#1d4ed8","xymy_g17":"#c2410c","xymy_g18":"#991b1b","xymy_g19":"#a21caf","xymy_g20":"#4338ca","xymy_g21":"#64748b","xymy_g22":"#b45309","xymy_g23":"#0f766e","xymy_g24":"#374151","xymy_g25":"#6b21a8","xymy_g26":"#be123c","xymy_g27":"#ec4899","xymy_g28":"#1e293b"};
+}
 
 game.import("character", function () {
   return {

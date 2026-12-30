@@ -1,6 +1,7 @@
 /**
  * 行于迷域 · Apple HIG 实用交互增强层 (ES Module)
- * 提供：中央区、弃牌堆、实时对局日志抽屉、右键查看武将/卡牌详细信息
+ * 提供：中央区、弃牌堆、实时对局日志抽屉、右键查看武将/卡牌详细信息、
+ * 扩展势力标签颜色注入与“开始”菜单精简优化
  */
 import { lib, game, ui, get, _status } from "./noname.js";
 
@@ -12,11 +13,11 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
   const SUIT_MAP = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
   const TYPE_MAP = { basic: "基本", trick: "锦囊", delay: "延时锦囊", equip: "装备" };
   const SUB_MAP = {
-    equip1: "装备·武器",
-    equip2: "装备·防具",
-    equip5: "装备·宝物",
-    equip4: "装备·-1马",
-    equip3: "装备·+1马",
+    equip1: "装备 · 武器",
+    equip2: "装备 · 防具",
+    equip5: "装备 · 宝物",
+    equip4: "装备 · -1马",
+    equip3: "装备 · +1马",
   };
   const EQUIP_ORDER = ["equip1", "equip2", "equip5", "equip4", "equip3"];
 
@@ -51,11 +52,13 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const typeLabel = SUB_MAP[info.subtype] || TYPE_MAP[info.type] || "卡牌";
     const desc = (lib && lib.translate && (lib.translate[name + "_info"] || lib.translate[name + "_bg"])) || "暂无效果说明";
     const isRed = suit === "heart" || suit === "diamond";
-    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed };
+    const artUrl = card?.node?.xymyFace?.dataset?.artUrl || "";
+    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed, artUrl };
   }
 
   /* ========================================================================
-   * 1. 顶部工具栏 + 日志抽屉 + 牌堆弹窗 DOM
+   * 1. 顶部功能栏（中央区 / 弃牌堆 / 日志）+ 日志抽屉 + 牌堆弹窗
+   *    注：“← 返回图鉴”已原生置于顶部“选项”按钮左侧
    * ======================================================================== */
   function buildShell() {
     if (document.getElementById("xymy-toolbar")) return;
@@ -65,9 +68,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     tb.innerHTML =
       '<button type="button" class="xymy-tb-btn" id="xymy-btn-center">中央区 <span class="xymy-tb-badge" id="xymy-cnt-center">0</span></button>' +
       '<button type="button" class="xymy-tb-btn" id="xymy-btn-discard">弃牌堆 <span class="xymy-tb-badge" id="xymy-cnt-discard">0</span></button>' +
-      '<button type="button" class="xymy-tb-btn" id="xymy-btn-log">日志</button>' +
-      '<span class="xymy-tb-sep"></span>' +
-      '<a class="xymy-tb-btn" href="../">← 返回图鉴</a>';
+      '<button type="button" class="xymy-tb-btn" id="xymy-btn-log">日志</button>';
     document.body.appendChild(tb);
 
     const drawer = document.createElement("aside");
@@ -143,10 +144,17 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       cards.forEach((c) => {
         const m = cardMeta(c);
         const tile = document.createElement("div");
-        tile.className = "xymy-mini-card " + (m.isRed ? "is-red" : "is-black");
-        tile.innerHTML =
-          `<div><div class="mc-top">${esc(m.suitChar)}${esc(m.numStr)}</div><div class="mc-type">${esc(m.typeLabel)}</div></div>` +
-          `<div class="mc-name">${esc(m.title)}</div>`;
+        tile.className = "xymy-mini-card " + (m.isRed ? "is-red" : "is-black") + (m.artUrl ? " has-art" : "");
+        if (m.artUrl) {
+          tile.innerHTML =
+            `<img class="mc-art" src="${esc(m.artUrl)}" alt="${esc(m.title)}" draggable="false" />` +
+            `<div class="mc-corner">${esc(m.numStr)}${esc(m.suitChar)}</div>` +
+            `<div class="mc-caption">${esc(m.title)}</div>`;
+        } else {
+          tile.innerHTML =
+            `<div class="mc-head"><div class="mc-top">${esc(m.suitChar)}${esc(m.numStr)}</div><div class="mc-type">${esc(m.typeLabel)}</div></div>` +
+            `<div class="mc-name">${esc(m.title)}</div>`;
+        }
         tile.addEventListener("contextmenu", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -160,8 +168,25 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
   }
 
   /* ========================================================================
-   * 2. 追踪中央区、弃牌堆数量与实时日志
+   * 2. 动态注入 28 个大扩展势力色表 + 追踪中央区/弃牌堆/日志
    * ======================================================================== */
+  function injectGroupStyles() {
+    if (document.getElementById("xymy-group-colors") || !lib || !lib.xymyGroupColors) return;
+    const style = document.createElement("style");
+    style.id = "xymy-group-colors";
+    const lines = [];
+    for (const [gid, color] of Object.entries(lib.xymyGroupColors)) {
+      lines.push(
+        `.button.character > .identity[data-nature="${gid}"], ` +
+        `.button.character > .group[data-nature="${gid}"], ` +
+        `.player > .name[data-nature="${gid}"] .xymy-group-dot, ` +
+        `.xymy-ins-pill[data-group="${gid}"] { background-color: ${color} !important; color: #ffffff !important; border-color: ${color} !important; }`
+      );
+    }
+    style.textContent = lines.join("\n");
+    document.head.appendChild(style);
+  }
+
   function appendLog(text, kind) {
     const clean = stripHtml(text);
     if (!clean) return;
@@ -185,8 +210,18 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     body.scrollTop = body.scrollHeight;
   }
 
+  function polishStartMenu() {
+    // 把原版单字“启”按钮优化为清晰的“开始游戏”
+    const startBtn = document.querySelector(".menu-container .menu-content > div > .menubutton.round.highlight");
+    if (startBtn && startBtn.textContent.trim() === "启") {
+      startBtn.textContent = "开始游戏";
+    }
+  }
+
   function hookGameRuntime() {
     if (!game || !ui || !lib) return false;
+    injectGroupStyles();
+    polishStartMenu();
 
     if (!game.__xymyLogHooked && typeof game.log === "function") {
       game.__xymyLogHooked = true;
@@ -207,10 +242,16 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       };
     }
 
-    // 定期同步中央区、弃牌堆计数与回合切换
     if (!window.__xymySyncTimer) {
       window.__xymySyncTimer = setInterval(() => {
         try {
+          injectGroupStyles();
+          polishStartMenu();
+          // 始终保持记牌器隐藏
+          if (ui.deckMonitor && ui.deckMonitor.style.display !== "none") {
+            ui.deckMonitor.style.display = "none";
+          }
+
           const curPhase = _status && _status.currentPhase;
           const curNum = curPhase ? curPhase.phaseNumber : -1;
           if (curPhase && (curPhase !== lastPhasePlayer || curNum !== lastPhaseNumber)) {
@@ -229,7 +270,6 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
                 centralZoneCards.push(c);
               }
             }
-            // 移除已离开弃牌堆的牌
             for (let i = centralZoneCards.length - 1; i >= 0; i--) {
               if (!curSet.has(centralZoneCards[i])) {
                 centralZoneCards.splice(i, 1);
@@ -267,8 +307,8 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const r = pop.getBoundingClientRect();
     let x = (ev?.clientX || window.innerWidth / 2) + 14;
     let y = (ev?.clientY || window.innerHeight / 2) + 14;
-    if (x + r.width > window.innerWidth - 12) x = Math.max(12, window.innerWidth - r.width - 12);
-    if (y + r.height > window.innerHeight - 12) y = Math.max(12, window.innerHeight - r.height - 12);
+    if (x + r.width > window.innerWidth - 14) x = Math.max(14, window.innerWidth - r.width - 14);
+    if (y + r.height > window.innerHeight - 14) y = Math.max(14, window.innerHeight - r.height - 14);
     pop.style.left = x + "px";
     pop.style.top = y + "px";
   }
@@ -276,16 +316,20 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
   function showCardInspector(cardEl, ev) {
     const m = cardMeta(cardEl);
     if (!m.name && !m.title) return;
+    const thumbHtml = m.artUrl
+      ? `<img class="xymy-ins-card-thumb" src="${esc(m.artUrl)}" alt="${esc(m.title)}" draggable="false" />`
+      : "";
     const html =
-      `<div class="xymy-ins-head" style="align-items:center;">` +
-        `<div>` +
+      `<div class="xymy-ins-head">` +
+        thumbHtml +
+        `<div class="xymy-ins-head-body">` +
           `<div class="xymy-ins-title" style="color:${m.isRed ? '#d93025' : '#1d1d1f'}">${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div>` +
           `<div class="xymy-ins-meta"><span class="xymy-ins-pill">${esc(m.typeLabel)}</span></div>` +
         `</div>` +
       `</div>` +
       `<div class="xymy-ins-sec">` +
         `<div class="xymy-ins-sec-title">卡牌效果</div>` +
-        `<div class="xymy-ins-skill">${esc(m.desc)}</div>` +
+        `<div class="xymy-ins-card-desc">${esc(m.desc)}</div>` +
       `</div>`;
     openInspector(html, ev);
   }
@@ -304,6 +348,9 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const maxHp = isPlayer ? playerOrBtn.maxHp : (cinfo ? (cinfo.maxHp ?? cinfo.hp ?? cinfo[2]) : "?");
     const armor = isPlayer ? (Number(playerOrBtn.hujia) || 0) : (cinfo && cinfo.hujia ? Number(cinfo.hujia) : 0);
     const handCount = isPlayer && typeof playerOrBtn.countCards === "function" ? playerOrBtn.countCards("h") : null;
+    const groupId = isPlayer ? (playerOrBtn.group || (cinfo && cinfo.group)) : (cinfo && (cinfo.group ?? cinfo[1]));
+    const groupName = groupId && lib.translate[groupId] ? lib.translate[groupId] : "";
+    const groupColor = (groupId && lib.xymyGroupColors && lib.xymyGroupColors[groupId]) || "#0071e3";
 
     let skills = [];
     if (isPlayer && typeof playerOrBtn.getSkills === "function") {
@@ -327,7 +374,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
           `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">当前装备</div>` +
           eqs.map((c) => {
             const m = cardMeta(c);
-            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.typeLabel)} · ${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div><div>${esc(m.desc)}</div></div>`;
+            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.typeLabel)} · ${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div><div class="xymy-ins-skill-body">${esc(m.desc)}</div></div>`;
           }).join("") +
           `</div>`;
       }
@@ -337,10 +384,13 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       ? skills.map((s) => {
           const sname = lib.translate[s] || s;
           const sdesc = stripHtml(lib.translate[s + "_info"] || "暂无说明");
-          return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(sname)}</div><div>${esc(sdesc)}</div></div>`;
+          return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(sname)}</div><div class="xymy-ins-skill-body">${esc(sdesc)}</div></div>`;
         }).join("")
-      : '<div class="xymy-ins-skill">暂无技能信息</div>';
+      : '<div class="xymy-ins-card-desc">暂无技能信息</div>';
 
+    const groupPill = groupName
+      ? `<span class="xymy-ins-pill is-group" data-group="${esc(groupId)}" style="background:${esc(groupColor)};color:#fff;">${esc(groupName)}</span>`
+      : "";
     const armorPill = armor > 0
       ? `<span class="xymy-ins-pill is-armor">🛡 ${armor} 护甲</span>`
       : "";
@@ -351,9 +401,10 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const html =
       `<div class="xymy-ins-head">` +
         `<img class="xymy-ins-portrait" src="${esc(imgSrc)}" alt="${esc(displayName)}" onerror="this.style.display='none'">` +
-        `<div>` +
+        `<div class="xymy-ins-head-body">` +
           `<div class="xymy-ins-title">${esc(displayName)}</div>` +
           `<div class="xymy-ins-meta">` +
+            groupPill +
             `<span class="xymy-ins-pill">体力 ${esc(hp)} / ${esc(maxHp)}</span>` +
             armorPill + handPill +
           `</div>` +
