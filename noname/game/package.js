@@ -1,0 +1,43 @@
+window.noname_package = {
+	character: {
+		xymy: "行于迷域",
+	},
+	card: {
+		standard: "标准",
+		extra: "军争",
+	},
+	play: {},
+	mode: {
+		identity: "身份",
+		versus: "对决(2v2)",
+		doudizhu: "斗地主",
+		connect: "联机",
+	},
+	submode: {
+		identity: {
+			normal: "身份模式",
+			zhong: "忠胆英杰",
+		},
+		versus: {
+			two: "欢乐成双(2v2)",
+			standard: "自由对决",
+		},
+	},
+	background: {
+		xymy_dark: "静谧暗灰",
+	},
+	music: {
+		music_off: "关闭",
+	},
+	font: {
+		xiaozhuan: "系统字体",
+		huangcao: "系统字体",
+		caoshu: "系统字体",
+		xingshu: "系统字体",
+	},
+	theme: {
+		simple: "简约",
+		woodden: "木纹",
+		music: "音乐",
+	},
+};
