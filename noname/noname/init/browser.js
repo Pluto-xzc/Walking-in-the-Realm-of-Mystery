@@ -1,10 +1,10 @@
-import { __vitePreload } from "../../_virtual/preload-helper.js";
+import { __vitePreload } from "../../vmod/preload-helper.js";
 import { FileSystem } from "../library/fs/index.js";
 import { installLegacyFileSystemAPI } from "../library/fs/legacy.js";
 import { FileSystemErrorCode, FileSystemError } from "../library/fs/errors.js";
 async function browserReady({ lib, game }) {
   lib.path = (await __vitePreload(async () => {
-    const { default: __vite_default__ } = await import("../../node_modules/.pnpm/path-browserify-esm@1.0.6/node_modules/path-browserify-esm/index.esm.js");
+    const { default: __vite_default__ } = await import("../../mods/pnpm/path-browserify-esm@1.0.6/mods/path-browserify-esm/index.esm.js");
     return { default: __vite_default__ };
   }, true ? [] : void 0, import.meta.url)).default;
   // Static web (Cloudflare Pages) read-only FS fallback (no /checkFile backend needed)

@@ -1,4 +1,4 @@
-import dedent from "../../../node_modules/.pnpm/dedent@1.7.1/node_modules/dedent/dist/dedent.js";
+import dedent from "../../../mods/pnpm/dedent@1.7.1/mods/dedent/dist/dedent.js";
 const gameApi = dedent`
 	<div style="margin:10px">变量名</div>
 	<ul style="margin-top:0">

@@ -1,4 +1,4 @@
-import { c as cryptoJsExports } from "../../../_virtual/index4.js";
+import { c as cryptoJsExports } from "../../../vmod/index4.js";
 let cacheEnvironment = false;
 let cacheContext = void 0;
 let proxyed = {};

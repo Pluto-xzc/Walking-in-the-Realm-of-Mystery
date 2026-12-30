@@ -1,6 +1,6 @@
-import StackFrame from "../../_virtual/stackframe.js";
-import ErrorStackParser from "../../_virtual/error-stack-parser.js";
-import StackTraceGPS from "../../_virtual/stacktrace-gps.js";
+import StackFrame from "../../vmod/stackframe.js";
+import ErrorStackParser from "../../vmod/error-stack-parser.js";
+import StackTraceGPS from "../../vmod/stacktrace-gps.js";
 import "./sandbox.js";
 import { ErrorManager } from "./sandbox/error.js";
 function getStatusInfo({ lib, get, _status }) {

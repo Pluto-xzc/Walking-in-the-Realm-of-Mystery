@@ -1,5 +1,5 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["../../../_virtual/index3.js","../../../_virtual/_commonjsHelpers.js","../../../node_modules/.pnpm/nosleep.js@0.12.0/node_modules/nosleep.js/src/index.js","../../../node_modules/.pnpm/nosleep.js@0.12.0/node_modules/nosleep.js/src/media.js"])))=>i.map(i=>d[i]);
-import { __vitePreload } from "../../../_virtual/preload-helper.js";
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["../../../vmod/index3.js","../../../vmod/commonjsHelpers.js","../../../mods/pnpm/nosleep.js@0.12.0/mods/nosleep.js/src/index.js","../../../mods/pnpm/nosleep.js@0.12.0/mods/nosleep.js/src/media.js"])))=>i.map(i=>d[i]);
+import { __vitePreload } from "../../../vmod/preload-helper.js";
 import "../../../noname.js";
 import { menu } from "./menu/index.js";
 import { cardPackMenu } from "./menu/pages/cardPackMenu.js";
@@ -2024,7 +2024,7 @@ class Create {
         window.plugins.insomnia.keepAwake();
       } else {
         __vitePreload(async () => {
-          const { default: NoSleep } = await import("../../../_virtual/index3.js").then((n) => n.i);
+          const { default: NoSleep } = await import("../../../vmod/index3.js").then((n) => n.i);
           return { default: NoSleep };
         }, true ? __vite__mapDeps([0,1,2,3]) : void 0, import.meta.url).then(function({ default: NoSleep }) {
           var noSleep = new NoSleep();

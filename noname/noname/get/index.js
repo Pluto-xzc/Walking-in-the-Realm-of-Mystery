@@ -1,12 +1,12 @@
 import { Is } from "./is.js";
 import { Promises } from "./promises.js";
 import { rootURL } from "../../noname.js";
-import { pinyin, convert, addDict } from "../../node_modules/.pnpm/pinyin-pro@3.28.0/node_modules/pinyin-pro/dist/index.js";
+import { pinyin, convert, addDict } from "../../mods/pnpm/pinyin-pro@3.28.0/mods/pinyin-pro/dist/index.js";
 import dictionary from "./pinyins/noname-dict.js";
 import { Audio } from "./audio.js";
 import { AsyncGeneratorFunction, GeneratorFunction, AsyncFunction, userAgentLowerCase } from "../util/index.js";
 import "../util/sandbox.js";
-import JSZip from "../../_virtual/index2.js";
+import JSZip from "../../vmod/index2.js";
 import { HTMLPoptipElement } from "../library/poptip.js";
 import { CacheContext } from "../library/cache/cacheContext.js";
 import { lib } from "../library/index.js";
