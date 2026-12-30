@@ -664,7 +664,15 @@ class Card extends HTMLDivElement {
           equip4: "装备·-1马",
           equip5: "装备·宝物",
         };
+        const slotShortMap = {
+          equip1: "武",
+          equip2: "防",
+          equip5: "宝",
+          equip4: "-1",
+          equip3: "+1",
+        };
         const typeLabel = subMap[info.subtype] || typeMap[info.type] || "卡牌";
+        const slotShort = slotShortMap[info.subtype] || "";
         let displayName = get.translation(card[2]) || card[2] || "";
         if (card[2] === "sha" && card[3]) {
           const nat = get.translation(card[3]) || "";
@@ -677,8 +685,10 @@ class Card extends HTMLDivElement {
         const lenBucket = chars.length <= 4 ? String(chars.length) : "long";
         const titleHtml = chars.map((ch) => `<span class="xymy-ch">${ch}</span>`).join("");
         this.node.xymyFace.className = "xymy-card-face " + (isRed ? "is-red" : "is-black") + " type-" + (info.type || "other");
+        this.node.xymyFace.dataset.slot = slotShort;
         this.node.xymyFace.innerHTML =
           `<div class="xymy-card-head">` +
+            (slotShort ? `<span class="xymy-slot-tag">${slotShort}</span>` : "") +
             `<div class="xymy-card-suitnum"><span class="xymy-suit">${suitChar}</span><span class="xymy-num">${numStr}</span></div>` +
             `<div class="xymy-card-type">${typeLabel}</div>` +
           `</div>` +

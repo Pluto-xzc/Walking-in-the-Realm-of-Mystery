@@ -1,0 +1,419 @@
+/**
+ * 行于迷域 · Apple HIG 实用交互增强层 (ES Module)
+ * 提供：中央区、弃牌堆、实时对局日志抽屉、右键查看武将/卡牌详细信息
+ */
+import { lib, game, ui, get, _status } from "./noname.js";
+
+window.__XYMY_API__ = { lib, game, ui, get, _status };
+
+(function () {
+  "use strict";
+
+  const SUIT_MAP = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
+  const TYPE_MAP = { basic: "基本", trick: "锦囊", delay: "延时锦囊", equip: "装备" };
+  const SUB_MAP = {
+    equip1: "装备·武器",
+    equip2: "装备·防具",
+    equip5: "装备·宝物",
+    equip4: "装备·-1马",
+    equip3: "装备·+1马",
+  };
+  const EQUIP_ORDER = ["equip1", "equip2", "equip5", "equip4", "equip3"];
+
+  const centralZoneCards = []; // 本回合进入弃牌堆的牌
+  const logEntries = [];
+  let lastDiscardSnapshot = new Set();
+  let lastPhasePlayer = null;
+  let lastPhaseNumber = -1;
+  let activePileTab = null; // "center" | "discard" | null
+
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function stripHtml(html) {
+    const d = document.createElement("div");
+    d.innerHTML = String(html || "");
+    return (d.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function cardMeta(card) {
+    const name = card?.name || card?.dataset?.cardName || "";
+    const suit = card?.suit || "";
+    const num = card?.number || "";
+    const info = (lib && lib.card && lib.card[name]) || {};
+    const numStr = (get && typeof get.strNumber === "function" && num) ? get.strNumber(num, true) : (num || "");
+    let title = (get && typeof get.translation === "function" && name) ? get.translation(name) : name;
+    if (name === "sha" && card?.nature && get) {
+      const nat = get.translation(card.nature);
+      if (nat && !title.startsWith(nat)) title = nat + title;
+    }
+    const typeLabel = SUB_MAP[info.subtype] || TYPE_MAP[info.type] || "卡牌";
+    const desc = (lib && lib.translate && (lib.translate[name + "_info"] || lib.translate[name + "_bg"])) || "暂无效果说明";
+    const isRed = suit === "heart" || suit === "diamond";
+    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed };
+  }
+
+  /* ========================================================================
+   * 1. 顶部工具栏 + 日志抽屉 + 牌堆弹窗 DOM
+   * ======================================================================== */
+  function buildShell() {
+    if (document.getElementById("xymy-toolbar")) return;
+
+    const tb = document.createElement("div");
+    tb.id = "xymy-toolbar";
+    tb.innerHTML =
+      '<button type="button" class="xymy-tb-btn" id="xymy-btn-center">中央区 <span class="xymy-tb-badge" id="xymy-cnt-center">0</span></button>' +
+      '<button type="button" class="xymy-tb-btn" id="xymy-btn-discard">弃牌堆 <span class="xymy-tb-badge" id="xymy-cnt-discard">0</span></button>' +
+      '<button type="button" class="xymy-tb-btn" id="xymy-btn-log">日志</button>' +
+      '<span class="xymy-tb-sep"></span>' +
+      '<a class="xymy-tb-btn" href="../">← 返回图鉴</a>';
+    document.body.appendChild(tb);
+
+    const drawer = document.createElement("aside");
+    drawer.id = "xymy-log-drawer";
+    drawer.innerHTML =
+      '<div class="xymy-drawer-head">' +
+        '<span>对局日志</span>' +
+        '<button type="button" class="xymy-drawer-close" id="xymy-log-close" aria-label="关闭">✕</button>' +
+      '</div>' +
+      '<div id="xymy-log-body"></div>';
+    document.body.appendChild(drawer);
+
+    const modal = document.createElement("div");
+    modal.id = "xymy-pile-modal";
+    modal.innerHTML =
+      '<div class="xymy-pile-sheet">' +
+        '<div class="xymy-drawer-head">' +
+          '<span id="xymy-pile-title">弃牌堆</span>' +
+          '<button type="button" class="xymy-drawer-close" id="xymy-pile-close" aria-label="关闭">✕</button>' +
+        '</div>' +
+        '<div class="xymy-pile-grid" id="xymy-pile-grid"></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    document.getElementById("xymy-btn-center").addEventListener("click", () => openPileModal("center"));
+    document.getElementById("xymy-btn-discard").addEventListener("click", () => openPileModal("discard"));
+    document.getElementById("xymy-btn-log").addEventListener("click", () => {
+      const open = drawer.classList.toggle("open");
+      document.getElementById("xymy-btn-log").classList.toggle("is-active", open);
+      if (open) renderLog();
+    });
+    document.getElementById("xymy-log-close").addEventListener("click", () => {
+      drawer.classList.remove("open");
+      document.getElementById("xymy-btn-log").classList.remove("is-active");
+    });
+    document.getElementById("xymy-pile-close").addEventListener("click", closePileModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closePileModal();
+    });
+  }
+
+  function closePileModal() {
+    activePileTab = null;
+    const modal = document.getElementById("xymy-pile-modal");
+    if (modal) modal.classList.remove("open");
+    document.getElementById("xymy-btn-center")?.classList.remove("is-active");
+    document.getElementById("xymy-btn-discard")?.classList.remove("is-active");
+  }
+
+  function openPileModal(kind) {
+    activePileTab = kind;
+    const modal = document.getElementById("xymy-pile-modal");
+    const titleEl = document.getElementById("xymy-pile-title");
+    const grid = document.getElementById("xymy-pile-grid");
+    if (!modal || !grid) return;
+
+    document.getElementById("xymy-btn-center")?.classList.toggle("is-active", kind === "center");
+    document.getElementById("xymy-btn-discard")?.classList.toggle("is-active", kind === "discard");
+
+    let cards = [];
+    if (kind === "center") {
+      cards = centralZoneCards.slice().reverse();
+      titleEl.textContent = `中央区（本回合进入弃牌堆 · 共 ${cards.length} 张）`;
+    } else {
+      cards = (ui && ui.discardPile) ? Array.from(ui.discardPile.childNodes).reverse() : [];
+      titleEl.textContent = `弃牌堆（最新在前 · 共 ${cards.length} 张）`;
+    }
+
+    if (!cards.length) {
+      grid.innerHTML = '<div class="xymy-pile-empty">当前暂无卡牌</div>';
+    } else {
+      grid.innerHTML = "";
+      cards.forEach((c) => {
+        const m = cardMeta(c);
+        const tile = document.createElement("div");
+        tile.className = "xymy-mini-card " + (m.isRed ? "is-red" : "is-black");
+        tile.innerHTML =
+          `<div><div class="mc-top">${esc(m.suitChar)}${esc(m.numStr)}</div><div class="mc-type">${esc(m.typeLabel)}</div></div>` +
+          `<div class="mc-name">${esc(m.title)}</div>`;
+        tile.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          showCardInspector(c, ev);
+        });
+        tile.addEventListener("click", (ev) => showCardInspector(c, ev));
+        grid.appendChild(tile);
+      });
+    }
+    modal.classList.add("open");
+  }
+
+  /* ========================================================================
+   * 2. 追踪中央区、弃牌堆数量与实时日志
+   * ======================================================================== */
+  function appendLog(text, kind) {
+    const clean = stripHtml(text);
+    if (!clean) return;
+    logEntries.push({ text: clean, kind: kind || "" });
+    if (logEntries.length > 260) logEntries.shift();
+    const drawer = document.getElementById("xymy-log-drawer");
+    if (drawer && drawer.classList.contains("open")) renderLog();
+  }
+
+  function renderLog() {
+    const body = document.getElementById("xymy-log-body");
+    if (!body) return;
+    if (!logEntries.length) {
+      body.innerHTML = '<div class="xymy-pile-empty">对局开始后将实时记录战报</div>';
+      return;
+    }
+    body.innerHTML = logEntries.map((item) => {
+      const cls = item.kind ? " " + item.kind : "";
+      return `<div class="xymy-log-line${cls}">${esc(item.text)}</div>`;
+    }).join("");
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function hookGameRuntime() {
+    if (!game || !ui || !lib) return false;
+
+    if (!game.__xymyLogHooked && typeof game.log === "function") {
+      game.__xymyLogHooked = true;
+      const origLog = game.log.bind(game);
+      game.log = function (...args) {
+        try {
+          const parts = args.map((a) => {
+            if (a == null) return "";
+            if (typeof a === "string" || typeof a === "number") return String(a);
+            if (get && typeof get.translation === "function") return get.translation(a);
+            return String(a);
+          });
+          const text = parts.join(" ");
+          const kind = /伤害|死亡|濒死|失去.*体力/.test(text) ? "is-dmg" : "";
+          appendLog(text, kind);
+        } catch {}
+        return origLog(...args);
+      };
+    }
+
+    // 定期同步中央区、弃牌堆计数与回合切换
+    if (!window.__xymySyncTimer) {
+      window.__xymySyncTimer = setInterval(() => {
+        try {
+          const curPhase = _status && _status.currentPhase;
+          const curNum = curPhase ? curPhase.phaseNumber : -1;
+          if (curPhase && (curPhase !== lastPhasePlayer || curNum !== lastPhaseNumber)) {
+            lastPhasePlayer = curPhase;
+            lastPhaseNumber = curNum;
+            centralZoneCards.length = 0;
+            const pname = get ? get.translation(curPhase) : "";
+            if (pname) appendLog(`── ${pname} 的回合开始 ──`, "is-turn");
+          }
+
+          if (ui.discardPile) {
+            const curCards = Array.from(ui.discardPile.childNodes);
+            const curSet = new Set(curCards);
+            for (const c of curCards) {
+              if (!lastDiscardSnapshot.has(c)) {
+                centralZoneCards.push(c);
+              }
+            }
+            // 移除已离开弃牌堆的牌
+            for (let i = centralZoneCards.length - 1; i >= 0; i--) {
+              if (!curSet.has(centralZoneCards[i])) {
+                centralZoneCards.splice(i, 1);
+              }
+            }
+            lastDiscardSnapshot = curSet;
+
+            const cEl = document.getElementById("xymy-cnt-center");
+            const dEl = document.getElementById("xymy-cnt-discard");
+            if (cEl) cEl.textContent = String(centralZoneCards.length);
+            if (dEl) dEl.textContent = String(curCards.length);
+            if (activePileTab) openPileModal(activePileTab);
+          }
+        } catch {}
+      }, 400);
+    }
+    return true;
+  }
+
+  /* ========================================================================
+   * 3. 右击查看详细信息（武将 / 选将卡片 / 任意卡牌与装备）
+   * ======================================================================== */
+  function closeInspector() {
+    const old = document.getElementById("xymy-inspector");
+    if (old) old.remove();
+  }
+
+  function openInspector(html, ev) {
+    closeInspector();
+    const pop = document.createElement("div");
+    pop.id = "xymy-inspector";
+    pop.innerHTML = html + '<div class="xymy-ins-hint">点击空白处或按 Esc 关闭</div>';
+    document.body.appendChild(pop);
+
+    const r = pop.getBoundingClientRect();
+    let x = (ev?.clientX || window.innerWidth / 2) + 14;
+    let y = (ev?.clientY || window.innerHeight / 2) + 14;
+    if (x + r.width > window.innerWidth - 12) x = Math.max(12, window.innerWidth - r.width - 12);
+    if (y + r.height > window.innerHeight - 12) y = Math.max(12, window.innerHeight - r.height - 12);
+    pop.style.left = x + "px";
+    pop.style.top = y + "px";
+  }
+
+  function showCardInspector(cardEl, ev) {
+    const m = cardMeta(cardEl);
+    if (!m.name && !m.title) return;
+    const html =
+      `<div class="xymy-ins-head" style="align-items:center;">` +
+        `<div>` +
+          `<div class="xymy-ins-title" style="color:${m.isRed ? '#d93025' : '#1d1d1f'}">${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div>` +
+          `<div class="xymy-ins-meta"><span class="xymy-ins-pill">${esc(m.typeLabel)}</span></div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="xymy-ins-sec">` +
+        `<div class="xymy-ins-sec-title">卡牌效果</div>` +
+        `<div class="xymy-ins-skill">${esc(m.desc)}</div>` +
+      `</div>`;
+    openInspector(html, ev);
+  }
+
+  function showCharacterInspector(playerOrBtn, ev) {
+    if (!lib) return;
+
+    const isPlayer = playerOrBtn.classList && playerOrBtn.classList.contains("player");
+    const charId = isPlayer ? (playerOrBtn.name || playerOrBtn.name1) : (playerOrBtn.link || playerOrBtn.name);
+    if (!charId) return;
+
+    const cinfo = lib.character && lib.character[charId];
+    const displayName = (get && get.translation(charId)) || charId;
+    const imgSrc = (cinfo && cinfo.img) || `../images/character/${encodeURIComponent(displayName)}.webp`;
+    const hp = isPlayer ? playerOrBtn.hp : (cinfo ? (cinfo.hp ?? cinfo[2]) : "?");
+    const maxHp = isPlayer ? playerOrBtn.maxHp : (cinfo ? (cinfo.maxHp ?? cinfo.hp ?? cinfo[2]) : "?");
+    const armor = isPlayer ? (Number(playerOrBtn.hujia) || 0) : (cinfo && cinfo.hujia ? Number(cinfo.hujia) : 0);
+    const handCount = isPlayer && typeof playerOrBtn.countCards === "function" ? playerOrBtn.countCards("h") : null;
+
+    let skills = [];
+    if (isPlayer && typeof playerOrBtn.getSkills === "function") {
+      skills = playerOrBtn.getSkills(null, false, false) || [];
+    }
+    if (!skills.length && cinfo) {
+      skills = Array.isArray(cinfo.skills) ? cinfo.skills : (Array.isArray(cinfo[3]) ? cinfo[3] : []);
+    }
+    skills = [...new Set(skills)].filter((s) => s && !s.startsWith("_") && lib.translate[s]);
+
+    let equipsHtml = "";
+    if (isPlayer && typeof playerOrBtn.getCards === "function") {
+      const eqs = playerOrBtn.getCards("e") || [];
+      if (eqs.length) {
+        eqs.sort((a, b) => {
+          const sa = (lib.card[a.name] && lib.card[a.name].subtype) || "";
+          const sb = (lib.card[b.name] && lib.card[b.name].subtype) || "";
+          return (EQUIP_ORDER.indexOf(sa) + 1 || 99) - (EQUIP_ORDER.indexOf(sb) + 1 || 99);
+        });
+        equipsHtml =
+          `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">当前装备</div>` +
+          eqs.map((c) => {
+            const m = cardMeta(c);
+            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.typeLabel)} · ${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div><div>${esc(m.desc)}</div></div>`;
+          }).join("") +
+          `</div>`;
+      }
+    }
+
+    const skillsHtml = skills.length
+      ? skills.map((s) => {
+          const sname = lib.translate[s] || s;
+          const sdesc = stripHtml(lib.translate[s + "_info"] || "暂无说明");
+          return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(sname)}</div><div>${esc(sdesc)}</div></div>`;
+        }).join("")
+      : '<div class="xymy-ins-skill">暂无技能信息</div>';
+
+    const armorPill = armor > 0
+      ? `<span class="xymy-ins-pill is-armor">🛡 ${armor} 护甲</span>`
+      : "";
+    const handPill = handCount !== null
+      ? `<span class="xymy-ins-pill">手牌 ${handCount}</span>`
+      : "";
+
+    const html =
+      `<div class="xymy-ins-head">` +
+        `<img class="xymy-ins-portrait" src="${esc(imgSrc)}" alt="${esc(displayName)}" onerror="this.style.display='none'">` +
+        `<div>` +
+          `<div class="xymy-ins-title">${esc(displayName)}</div>` +
+          `<div class="xymy-ins-meta">` +
+            `<span class="xymy-ins-pill">体力 ${esc(hp)} / ${esc(maxHp)}</span>` +
+            armorPill + handPill +
+          `</div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">武将技能</div>${skillsHtml}</div>` +
+      equipsHtml;
+
+    openInspector(html, ev);
+  }
+
+  function bindGlobalListeners() {
+    document.addEventListener("contextmenu", (ev) => {
+      const cardEl = ev.target.closest && ev.target.closest(".card");
+      if (cardEl && !cardEl.classList.contains("infohidden") && !cardEl.classList.contains("emptyequip")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        showCardInspector(cardEl, ev);
+        return;
+      }
+      const charBtn = ev.target.closest && ev.target.closest(".button.character");
+      if (charBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        showCharacterInspector(charBtn, ev);
+        return;
+      }
+      const playerEl = ev.target.closest && ev.target.closest(".player");
+      if (playerEl) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        showCharacterInspector(playerEl, ev);
+        return;
+      }
+    }, true);
+
+    document.addEventListener("mousedown", (ev) => {
+      const ins = document.getElementById("xymy-inspector");
+      if (ins && !ins.contains(ev.target)) closeInspector();
+    }, true);
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        closeInspector();
+        closePileModal();
+      }
+    });
+  }
+
+  function startUi() {
+    buildShell();
+    bindGlobalListeners();
+    const wait = setInterval(() => {
+      if (hookGameRuntime()) clearInterval(wait);
+    }, 300);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startUi);
+  } else {
+    startUi();
+  }
+})();

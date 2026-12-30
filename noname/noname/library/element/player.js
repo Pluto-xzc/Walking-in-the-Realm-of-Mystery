@@ -4511,6 +4511,25 @@ ${body}
         this.unmarkSkill("ghujia");
       }
     }
+    // === 行于迷域：血条上方护甲盾牌徽标 ===
+    try {
+      if (this.marks && this.marks.ghujia) {
+        this.marks.ghujia.style.display = "none";
+      }
+      if (!this.node.xymyArmor) {
+        this.node.xymyArmor = ui.create.div(".xymy-armor-badge", this);
+      }
+      const armorVal = Number(this.hujia) || 0;
+      if (armorVal > 0) {
+        this.node.xymyArmor.style.display = "inline-flex";
+        this.node.xymyArmor.innerHTML =
+          '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">' +
+          '<path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>' +
+          '<span>' + armorVal + '</span>';
+      } else {
+        this.node.xymyArmor.style.display = "none";
+      }
+    } catch {}
     if (!this.storage.nohp) {
       const hidden = this.classList.contains("unseen_show") || this.classList.contains("unseen2_show");
       const maxHp = hidden ? 1 : this.maxHp;

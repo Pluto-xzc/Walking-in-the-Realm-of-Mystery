@@ -41,6 +41,7 @@ async function boot() {
   await loadConfig();
   lib.config.hide_card_image = true;
   lib.config.new_tutorial = true;
+  lib.config.right_click = "off";
   lib.config.background_audio = false;
   lib.config.background_speak = false;
   lib.config.background_music = "music_off";

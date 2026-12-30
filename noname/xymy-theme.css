@@ -1,61 +1,581 @@
 /* ==========================================================================
- * 行于迷域 · 极简纯 CSS 牌面与零素材主题样式
- * 基于 libnoname/noname (GPL-3.0) 精简适配
+ * 行于迷域 · Apple HIG 纯浅色美学重构主题
+ * 字体：开源霞鹜文楷轻量版 (LXGW WenKai Lite, SIL OFL 1.1) + Apple 系统字体
+ * 基于 libnoname/noname (GPL-3.0) 深度视觉与布局重构
  * ========================================================================== */
 
 :root {
-  --xymy-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-               "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --xymy-font: "LXGW WenKai Lite", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+               "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --xymy-bg: #f5f5f7;
+  --xymy-surface: rgba(255, 255, 255, 0.9);
+  --xymy-surface-solid: #ffffff;
+  --xymy-ink: #1d1d1f;
+  --xymy-ink-2: #6e6e73;
+  --xymy-accent: #0071e3;
+  --xymy-accent-soft: rgba(0, 113, 227, 0.12);
   --xymy-red: #d93025;
-  --xymy-black: #1d1d1f;
-  --xymy-card-bg: #faf9f6;
+  --xymy-green: #28a745;
+  --xymy-amber: #f59e0b;
+  --xymy-border: rgba(0, 0, 0, 0.09);
+  --xymy-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.06);
+  --xymy-shadow-md: 0 8px 26px rgba(0, 0, 0, 0.1);
+  --xymy-shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.16);
 }
 
+/* ==========================================================================
+ * 1. 全局浅色 Apple 牌桌画布与字体
+ * ========================================================================== */
 html, body, #window, #arena {
   font-family: var(--xymy-font) !important;
-  background-color: #161a20 !important;
-  background-image: radial-gradient(ellipse at 50% 35%, #232a35 0%, #161a20 70%, #0f1217 100%) !important;
+  color: var(--xymy-ink);
+  background-color: #f3f5f8 !important;
+  background-image: radial-gradient(ellipse at 50% 30%, #ffffff 0%, #f5f6f9 55%, #e9edf3 100%) !important;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* 返回图鉴悬浮按钮 */
-#xymy-back-btn {
+#window *, #arena *, .menu, .dialog, .control, .menubutton {
+  font-family: var(--xymy-font) !important;
+}
+
+/* 留出清晰顶部栏安全区，防止顶行武将外置名字与顶部工具栏重叠 */
+#arena {
+  top: 78px !important;
+  height: calc(100% - 86px) !important;
+}
+#system > div > div,
+#system > div > .pressdown2,
+.menubutton.round,
+#system .system-btn {
+  background: var(--xymy-surface) !important;
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--xymy-shadow-sm) !important;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease !important;
+}
+#system > div > div:hover,
+.menubutton.round:hover {
+  background: #ffffff !important;
+  color: var(--xymy-accent) !important;
+  box-shadow: var(--xymy-shadow-md) !important;
+}
+
+/* 顶部自定义功能栏：中央区 / 弃牌堆 / 日志 / 返回图鉴 */
+#xymy-toolbar {
   position: fixed;
   top: 8px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 99999;
-  padding: 4px 12px;
+  z-index: 99990;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--xymy-border);
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  letter-spacing: 0.02em;
-  transition: background 0.18s ease, transform 0.18s ease;
+  box-shadow: var(--xymy-shadow-md);
+  font-family: var(--xymy-font);
 }
-#xymy-back-btn:hover {
-  background: rgba(255, 255, 255, 0.24);
-  transform: translateX(-50%) translateY(-1px);
+
+.xymy-tb-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--xymy-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 99px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+}
+.xymy-tb-btn:hover {
+  background: rgba(0, 0, 0, 0.055);
+  color: var(--xymy-accent);
+}
+.xymy-tb-btn.is-active {
+  background: var(--xymy-accent-soft);
+  color: var(--xymy-accent);
+  font-weight: 600;
+}
+.xymy-tb-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.07);
+  color: var(--xymy-ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.xymy-tb-btn.is-active .xymy-tb-badge {
+  background: rgba(0, 113, 227, 0.18);
+  color: var(--xymy-accent);
+}
+.xymy-tb-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--xymy-border);
+}
+
+/* 开屏模式选择界面（身份 / 2v2 / 斗地主 / 联机）→ Apple 浅色卡片 */
+.splash {
+  background: transparent !important;
+}
+.splash > div,
+.splash .item,
+.splash [class*="splash"] > div {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--xymy-shadow-md) !important;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease !important;
+}
+.splash > div:hover,
+.splash .item:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(0, 113, 227, 0.4) !important;
+  box-shadow: var(--xymy-shadow-lg) !important;
+  color: var(--xymy-accent) !important;
+}
+
+/* 弹窗、选将框、菜单与控制按钮 → Apple 浅色毛玻璃 */
+.dialog,
+.menu,
+.menu-container > .menu {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--xymy-shadow-lg) !important;
+}
+.dialog .caption,
+.dialog .text,
+.menu .menu-tab > div,
+.menu .menu-content,
+.menu .config {
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+}
+
+.control > div {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--xymy-shadow-sm) !important;
+  padding: 2px 14px !important;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease !important;
+}
+.control > div:hover {
+  background: var(--xymy-accent) !important;
+  color: #ffffff !important;
+  border-color: var(--xymy-accent) !important;
+}
+
+/* 联机地址输入框（浅色可读） */
+.shadowed {
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--xymy-shadow-md) !important;
 }
 
 /* ==========================================================================
- * 极简纯 CSS 卡牌绘制（严格按需求排版）
- * 左上角：花色 点数 + 牌类型（基本 / 锦囊 / 装备）
- * 中央主体：大字排开 牌 的 名 字（4字 2x2 网格）
+ * 2. 武将框深度布局重构（按需求四面外置，立绘彻底干净无遮挡）
+ *    - 上方外面：武将名字（同宽居中，过长自动换行）
+ *    - 左侧外面：装备栏（严格顺序：武器 / 防具 / 宝物 / -1马 / +1马）
+ *    - 右侧外面：血条 + 血条正上方护甲盾牌徽标
  * ========================================================================== */
-.card {
-  background: var(--xymy-card-bg) !important;
-  background-image: none !important;
-  border-radius: 10px !important;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.1) !important;
-  overflow: hidden;
+.player {
+  overflow: visible !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 12px !important;
 }
 
-/* 隐藏原版默认文字层，改由 .xymy-card-face 统一精致呈现 */
+/* 立绘框本身保持干净圆角与柔影 */
+.player > .avatar,
+.player > .avatar2 {
+  border-radius: 12px !important;
+  background-size: cover !important;
+  background-position: center 15% !important;
+  background-repeat: no-repeat !important;
+  background-color: #e6eaf0 !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+  transition: box-shadow 0.22s ease !important;
+}
+
+/* 当前回合 / 选中目标柔光外框 */
+.player.glow_phase > .avatar,
+.player.selected > .avatar {
+  box-shadow: 0 0 0 3px var(--xymy-accent), 0 10px 26px rgba(0, 113, 227, 0.28) !important;
+}
+.player.selectable:not(.selected) > .avatar {
+  box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.55), 0 6px 18px rgba(0, 0, 0, 0.12) !important;
+}
+
+/* 隐藏原版碍眼的护甲白圆块 (markSkill("ghujia")) */
+.player > .marks > .mark[data-mark="ghujia"],
+.player > .marks > .mark.ghujia,
+.player > .marks > .mark:empty {
+  display: none !important;
+}
+
+/* (A) 武将名字：挪到武将图片外面正上方，最宽=图片宽度，长名自动居中换行 */
+.player > .name {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
+  bottom: calc(100% + 6px) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  writing-mode: horizontal-tb !important;
+  -webkit-writing-mode: horizontal-tb !important;
+  text-align: center !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+  overflow: visible !important;
+  padding: 3px 6px !important;
+  box-sizing: border-box !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
+  color: var(--xymy-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  text-shadow: none !important;
+  z-index: 15 !important;
+  pointer-events: none;
+}
+.player > .name:empty {
+  display: none !important;
+}
+
+/* (B) 装备栏：挪到武将图片外面左侧，按 武器 / 防具 / 宝物 / -1马 / +1马 顺序排列 */
+.player > .equips {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(100% + 8px) !important;
+  top: 0 !important;
+  bottom: auto !important;
+  width: 112px !important;
+  height: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+  z-index: 16 !important;
+  pointer-events: auto !important;
+}
+.player > .equips > .card.emptyequip,
+.player > .equips > .emptyequip {
+  display: none !important;
+}
+/* 严格强制装备顺序：武器(equip1) -> 防具(equip2) -> 宝物(equip5) -> -1马(equip4) -> +1马(equip3) */
+.player > .equips > .card.equip1 { order: 1 !important; }
+.player > .equips > .card.equip2 { order: 2 !important; }
+.player > .equips > .card.equip5 { order: 3 !important; }
+.player > .equips > .card.equip4 { order: 4 !important; }
+.player > .equips > .card.equip3 { order: 5 !important; }
+
+.player > .equips > .card {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  margin: 0 !important;
+  border-radius: 7px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), inset 0 0 0 1px var(--xymy-border) !important;
+  overflow: hidden !important;
+}
+.player > .equips > .card > .xymy-card-face {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+  padding: 0 6px !important;
+  border-top: none !important;
+  border-left: 3px solid var(--xymy-green) !important;
+  border-radius: 7px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+}
+.player > .equips > .card .xymy-card-head {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+.player > .equips > .card .xymy-slot-tag {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  padding: 0 3px !important;
+  border-radius: 4px;
+  background: rgba(0, 113, 227, 0.12);
+  color: var(--xymy-accent);
+  line-height: 1.3;
+}
+.player > .equips > .card .xymy-card-suitnum {
+  font-size: 10.5px !important;
+  gap: 1px !important;
+}
+.player > .equips > .card .xymy-suit,
+.player > .equips > .card .xymy-num {
+  font-size: 10.5px !important;
+}
+.player > .equips > .card .xymy-card-type {
+  display: none !important;
+}
+.player > .equips > .card .xymy-card-title {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* (C) 护甲：血条正上方，盾牌图标 + 数字 */
+.player > .xymy-armor-badge {
+  position: absolute !important;
+  left: calc(100% + 7px) !important;
+  top: 0 !important;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(0, 113, 227, 0.14);
+  border: 1px solid rgba(0, 113, 227, 0.32);
+  color: var(--xymy-accent);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(0, 113, 227, 0.12);
+  z-index: 18;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.player > .xymy-armor-badge svg {
+  flex: 0 0 auto;
+}
+
+/* (D) 血条：挪到武将图片外面右侧（护甲正下方） */
+.player > .hp {
+  position: absolute !important;
+  left: calc(100% + 9px) !important;
+  right: auto !important;
+  top: 28px !important;
+  bottom: auto !important;
+  width: auto !important;
+  min-width: 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 4px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  border: 1px solid var(--xymy-border) !important;
+  border-radius: 99px !important;
+  box-shadow: var(--xymy-shadow-sm) !important;
+  z-index: 17 !important;
+}
+.player > .hp.textstyle {
+  border-radius: 10px !important;
+  padding: 5px 6px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+}
+.player > .hp > div,
+.button.character > .hp > div {
+  position: static !important;
+  width: 12px !important;
+  height: 12px !important;
+  margin: 0 !important;
+  background-image: none !important;
+  border-radius: 50% !important;
+  background-color: #34c759 !important;
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.18) !important;
+}
+.player > .hp[data-condition="mid"] > div:not(.lost) {
+  background-color: #ff9f0a !important;
+}
+.player > .hp[data-condition="low"] > div:not(.lost) {
+  background-color: #ff3b30 !important;
+}
+.player > .hp > div.lost,
+.button.character > .hp > div.lost {
+  background-color: rgba(0, 0, 0, 0.12) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16) !important;
+}
+
+/* 身份与手牌数角标 */
+.player > .identity {
+  position: absolute !important;
+  top: 5px !important;
+  right: 5px !important;
+  left: auto !important;
+  width: 24px !important;
+  height: 24px !important;
+  line-height: 24px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid var(--xymy-border) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  text-shadow: none !important;
+  color: #555a66 !important;
+  z-index: 16 !important;
+}
+.player > .identity > div {
+  position: static !important;
+  width: 100% !important;
+  height: 100% !important;
+  line-height: 22px !important;
+  color: inherit !important;
+  text-shadow: none !important;
+}
+.player > .identity[data-color="r"] { color: #d93025 !important; }
+.player > .identity[data-color="y"] { color: #d97706 !important; }
+.player > .identity[data-color="g"] { color: #16a34a !important; }
+.player > .identity[data-color="b"] { color: #0071e3 !important; }
+
+.player > .count {
+  position: absolute !important;
+  right: 6px !important;
+  bottom: 6px !important;
+  left: auto !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  line-height: 22px !important;
+  padding: 0 5px !important;
+  border-radius: 7px !important;
+  background: rgba(29, 29, 31, 0.84) !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  text-align: center !important;
+  text-shadow: none !important;
+  z-index: 16 !important;
+}
+
+/* 选将界面小卡片 */
+.button.character {
+  border-radius: 12px !important;
+  background-size: cover !important;
+  background-position: center 15% !important;
+  background-repeat: no-repeat !important;
+  background-color: #e6eaf0 !important;
+  box-shadow: var(--xymy-shadow-sm) !important;
+  border: 1px solid var(--xymy-border) !important;
+  overflow: hidden !important;
+}
+.button.character > .name {
+  background: rgba(255, 255, 255, 0.88) !important;
+  color: var(--xymy-ink) !important;
+  text-shadow: none !important;
+  border-radius: 6px !important;
+  padding: 2px 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  max-height: calc(100% - 28px) !important;
+  overflow: hidden !important;
+  line-height: 1.15 !important;
+}
+.button.character.selected {
+  box-shadow: 0 0 0 3px var(--xymy-accent), var(--xymy-shadow-md) !important;
+}
+
+/* 自己头像左侧留出装备区、右侧留出血条/护甲，手牌区与控制按钮彻底不压自己头像 */
+#window #arena .player[data-position="0"] {
+  left: 124px !important;
+}
+#window #arena #me,
+#window #arena.long #me,
+#window #arena.long2 #me,
+#window #arena:not(.single-handcard) #me {
+  left: 292px !important;
+  width: calc(100% - 310px) !important;
+}
+#window #arena #control,
+#window #arena.long #control,
+#window #arena.long2 #control {
+  left: 292px !important;
+  width: calc(100% - 310px) !important;
+}
+
+/* ==========================================================================
+ * 3. 纯 CSS 极简手牌绘制（左上角花色点数+牌类型，中央大字 牌 的 名 字）
+ * ========================================================================== */
+.card {
+  background: #ffffff !important;
+  background-image: none !important;
+  border-radius: 11px !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1), inset 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+.card.selected {
+  box-shadow: 0 0 0 2.5px var(--xymy-accent), 0 10px 22px rgba(0, 113, 227, 0.24) !important;
+}
+
 .card:not(.infohidden):not(.flipped) > .image,
 .card:not(.infohidden):not(.flipped) > .info,
 .card:not(.infohidden):not(.flipped) > .name,
@@ -74,8 +594,8 @@ html, body, #window, #arena {
   flex-direction: column !important;
   padding: 7px 8px 8px !important;
   box-sizing: border-box !important;
-  background: var(--xymy-card-bg);
-  border-radius: 10px;
+  background: #ffffff;
+  border-radius: 11px;
   pointer-events: none;
   user-select: none;
 }
@@ -88,32 +608,31 @@ html, body, #window, #arena {
   padding: 0 !important;
   text-shadow: none !important;
 }
-
+.card > .xymy-card-face .xymy-slot-tag {
+  display: none;
+}
 .card > .xymy-card-face.is-red {
   color: var(--xymy-red);
 }
 .card > .xymy-card-face.is-black {
-  color: var(--xymy-black);
+  color: var(--xymy-ink);
 }
-
-/* 按牌类给予淡淡的顶边与柔和底色区分 */
 .card > .xymy-card-face.type-basic {
-  border-top: 3px solid rgba(217, 48, 37, 0.55);
+  border-top: 3px solid rgba(217, 48, 37, 0.6);
 }
 .card > .xymy-card-face.type-trick {
-  background: #f6f9fd;
+  background: #f7fbff;
   border-top: 3px solid rgba(0, 113, 227, 0.65);
 }
 .card > .xymy-card-face.type-delay {
-  background: #fbf7fe;
+  background: #fbf8ff;
   border-top: 3px solid rgba(139, 92, 246, 0.65);
 }
 .card > .xymy-card-face.type-equip {
-  background: #f7faf7;
-  border-top: 3px solid rgba(16, 145, 96, 0.65);
+  background: #f7fcf8;
+  border-top: 3px solid rgba(40, 167, 69, 0.65);
 }
 
-/* 左上角：花色 点数 + 牌类型 */
 .xymy-card-head {
   flex: 0 0 auto;
   display: flex;
@@ -122,7 +641,6 @@ html, body, #window, #arena {
   gap: 2px;
   line-height: 1.15;
 }
-
 .xymy-card-suitnum {
   display: inline-flex;
   align-items: baseline;
@@ -131,21 +649,12 @@ html, body, #window, #arena {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.xymy-suit {
-  font-size: 13px;
-}
-.xymy-num {
-  font-size: 13px;
-}
-
 .xymy-card-type {
   font-size: 10.5px;
   font-weight: 600;
-  opacity: 0.82;
-  letter-spacing: 0.02em;
+  opacity: 0.8;
 }
 
-/* 中央主体：牌 的 名 字 */
 .card > .xymy-card-face > .xymy-card-title {
   flex: 1 1 auto !important;
   display: grid !important;
@@ -155,62 +664,18 @@ html, body, #window, #arena {
   font-weight: 700 !important;
   line-height: 1.1 !important;
 }
+.xymy-card-title[data-len="1"] { grid-template-columns: 1fr; font-size: 38px; }
+.xymy-card-title[data-len="2"] { grid-template-columns: 1fr 1fr; font-size: 25px; }
+.xymy-card-title[data-len="3"] { grid-template-columns: 1fr 1fr; font-size: 21px; gap: 2px 4px; }
+.xymy-card-title[data-len="3"] > .xymy-ch:last-child { grid-column: 1 / -1; }
+.xymy-card-title[data-len="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; font-size: 21px; gap: 4px 6px; }
+.xymy-card-title[data-len="long"] { grid-template-columns: repeat(2, 1fr); font-size: 16px; gap: 2px 4px; }
 
-.xymy-card-title[data-len="1"] {
-  grid-template-columns: 1fr;
-  font-size: 38px;
-}
-.xymy-card-title[data-len="2"] {
-  grid-template-columns: 1fr 1fr;
-  font-size: 25px;
-  padding: 0 4px;
-}
-.xymy-card-title[data-len="3"] {
-  grid-template-columns: 1fr 1fr;
-  font-size: 21px;
-  gap: 2px 4px;
-}
-.xymy-card-title[data-len="3"] > .xymy-ch:last-child {
-  grid-column: 1 / -1;
-}
-.xymy-card-title[data-len="4"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  font-size: 21px;
-  gap: 4px 6px;
-}
-.xymy-card-title[data-len="long"] {
-  grid-template-columns: repeat(2, 1fr);
-  font-size: 16px;
-  gap: 2px 4px;
-}
-
-/* 装备区里的缩小卡片（equips）保持可读 */
-.player .equips .card > .xymy-card-face {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px 6px;
-  border-top: none;
-  border-left: 3px solid rgba(16, 145, 96, 0.75);
-  border-radius: 5px;
-}
-.player .equips .card .xymy-card-type {
-  display: none;
-}
-.player .equips .card .xymy-card-title {
-  display: flex;
-  justify-content: flex-end;
-  font-size: 12px !important;
-  gap: 0 !important;
-  padding: 0;
-}
-
-/* 卡牌背面（无图纯 CSS） */
+/* 卡牌背面（浅灰蓝 Apple 风格） */
 .card.infohidden,
 .card.flipped {
-  background: linear-gradient(145deg, #2b3444 0%, #1d232f 100%) !important;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.14) !important;
+  background: linear-gradient(145deg, #e3e8f0 0%, #cfd7e3 100%) !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.08) !important;
 }
 .card.infohidden > .xymy-card-face,
 .card.flipped > .xymy-card-face {
@@ -221,76 +686,272 @@ html, body, #window, #arena {
   content: "迷域";
   position: absolute;
   inset: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 6px;
+  border: 1px solid rgba(29, 29, 31, 0.12);
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(29, 29, 31, 0.36);
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: 0.25em;
+  letter-spacing: 0.22em;
   pointer-events: none;
 }
 
-/* 武将头像（直接显示压缩 webp） */
-.player > .avatar,
-.player > .avatar2,
-.button.character {
-  background-size: cover !important;
-  background-position: center 15% !important;
-  background-repeat: no-repeat !important;
-  background-color: #252c38 !important;
+/* ==========================================================================
+ * 4. 中央区 / 弃牌堆弹窗、对局日志抽屉、右键信息详情浮层（Apple HIG）
+ * ========================================================================== */
+#xymy-log-drawer {
+  position: fixed;
+  top: 56px;
+  right: 14px;
+  bottom: 18px;
+  width: 300px;
+  z-index: 99985;
+  display: none;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  border: 1px solid var(--xymy-border);
+  border-radius: 16px;
+  box-shadow: var(--xymy-shadow-lg);
+  overflow: hidden;
+  font-family: var(--xymy-font);
+}
+#xymy-log-drawer.open {
+  display: flex;
+}
+.xymy-drawer-head {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid var(--xymy-border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--xymy-ink);
+  box-sizing: border-box !important;
+}
+#xymy-log-drawer div,
+#xymy-pile-modal div,
+#xymy-inspector div {
+  position: static;
+}
+#xymy-log-drawer,
+#xymy-pile-modal,
+#xymy-inspector {
+  position: fixed !important;
+}
+.xymy-drawer-close {
+  border: none;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--xymy-ink-2);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.xymy-drawer-close:hover {
+  background: rgba(0, 0, 0, 0.12);
+  color: var(--xymy-ink);
+}
+#xymy-log-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #3a3a3c;
+}
+.xymy-log-line {
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #f5f5f7;
+  border-left: 3px solid rgba(0, 113, 227, 0.45);
+  word-break: break-word;
+}
+.xymy-log-line.is-turn {
+  background: rgba(0, 113, 227, 0.08);
+  border-left-color: var(--xymy-accent);
+  font-weight: 600;
+  color: var(--xymy-ink);
+}
+.xymy-log-line.is-dmg {
+  background: rgba(217, 48, 37, 0.07);
+  border-left-color: var(--xymy-red);
 }
 
-/* 长武将名防溢出（如 罗佳·蜘蛛巢拇指父辈） */
-.button.character > .name,
-.player > .name {
-  max-height: calc(100% - 26px) !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  line-height: 1.15 !important;
+/* 中央区 / 弃牌堆弹窗 */
+#xymy-pile-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 99992;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(29, 29, 31, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 20px;
+}
+#xymy-pile-modal.open {
+  display: flex;
+}
+.xymy-pile-sheet {
+  width: min(720px, 94vw);
+  max-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--xymy-border);
+  border-radius: 18px;
+  box-shadow: var(--xymy-shadow-lg);
+  overflow: hidden;
+  font-family: var(--xymy-font);
+}
+.xymy-pile-grid {
+  padding: 16px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.xymy-mini-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--xymy-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  cursor: context-menu;
+}
+.xymy-mini-card.is-red { color: var(--xymy-red); }
+.xymy-mini-card.is-black { color: var(--xymy-ink); }
+.xymy-mini-card .mc-top {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.xymy-mini-card .mc-type {
+  font-size: 10px;
+  opacity: 0.72;
+}
+.xymy-mini-card .mc-name {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.xymy-pile-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 36px 12px;
+  color: var(--xymy-ink-2);
+  font-size: 14px;
 }
 
-/* 体力勾玉纯 CSS 替代（无需 theme/style/hp/*.png） */
-.player > .hp > div,
-.button.character > .hp > div {
-  background-image: none !important;
-  border-radius: 50% !important;
-  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.35) !important;
-  background-color: #34c759 !important;
+/* 右键信息详情浮层 */
+#xymy-inspector {
+  position: fixed;
+  z-index: 99998;
+  width: min(360px, 92vw);
+  max-height: 80vh;
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid var(--xymy-border);
+  border-radius: 16px;
+  box-shadow: var(--xymy-shadow-lg);
+  padding: 16px;
+  color: var(--xymy-ink);
+  font-family: var(--xymy-font);
+  line-height: 1.6;
 }
-.player > .hp > div.lost,
-.button.character > .hp > div.lost {
-  background-color: rgba(255, 255, 255, 0.18) !important;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45) !important;
+.xymy-ins-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--xymy-border);
 }
-.player > .hp > div.poison {
-  background-color: #ff9f0a !important;
+.xymy-ins-portrait {
+  width: 78px;
+  height: 108px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--xymy-border);
+  flex: 0 0 auto;
+  background: #f5f5f7;
 }
-.player > .hp > div.red,
-.player > .hp.red > div:not(.lost) {
-  background-color: #ff3b30 !important;
+.xymy-ins-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--xymy-ink);
 }
-.player > .hp > div.yellow,
-.player > .hp.yellow > div:not(.lost) {
-  background-color: #ffcc00 !important;
+.xymy-ins-meta {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--xymy-ink-2);
 }
-
-/* 护甲徽标纯 CSS 替代 */
-.player > .hujia,
-.player > .hp > .hujia {
-  background-image: none !important;
-  background-color: #0071e3 !important;
-  color: #ffffff !important;
-  border-radius: 99px !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  text-align: center !important;
-  box-shadow: 0 1px 4px rgba(0, 113, 227, 0.5) !important;
+.xymy-ins-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #f5f5f7;
+  border: 1px solid var(--xymy-border);
+  font-weight: 600;
 }
-
-/* 菜单与弹窗字体优化 */
-.menubutton, .menu, .dialog, .control {
-  font-family: var(--xymy-font) !important;
+.xymy-ins-pill.is-armor {
+  background: rgba(0, 113, 227, 0.12);
+  color: var(--xymy-accent);
+  border-color: rgba(0, 113, 227, 0.28);
+}
+.xymy-ins-sec {
+  margin-top: 12px;
+}
+.xymy-ins-sec-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--xymy-ink-2);
+  margin-bottom: 6px;
+  letter-spacing: 0.04em;
+}
+.xymy-ins-skill {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f5f5f7;
+  margin-bottom: 7px;
+  font-size: 13px;
+}
+.xymy-ins-skill-name {
+  font-weight: 700;
+  color: var(--xymy-accent);
+  margin-bottom: 2px;
+}
+.xymy-ins-hint {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--xymy-ink-2);
+  text-align: right;
 }

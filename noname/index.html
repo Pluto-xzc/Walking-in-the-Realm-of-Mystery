@@ -21,6 +21,7 @@
 	<!-- 禁止缩放 手机端全屏 -->
 	<meta name="viewport" content="user-scalable=no, viewport-fit=cover" />
 	<title>行于迷域 · 无名杀</title>
+  <link rel="stylesheet" href="./fonts/wenkai/wenkai.css" />
   <link rel="stylesheet" href="./xymy-theme.css" />
   <script>
     (function() {
@@ -31,15 +32,9 @@
           window.__XYMY_AUTO_SERVER__ = srv.trim();
         }
       } catch (e) {}
-      document.addEventListener("DOMContentLoaded", function() {
-        var btn = document.createElement("a");
-        btn.id = "xymy-back-btn";
-        btn.href = "../";
-        btn.textContent = "← 返回图鉴";
-        document.body.appendChild(btn);
-      });
     })();
   </script>
+  <script type="module" src="./xymy-ui.js"></script>
 	<script>
 		"use strict";
 		(() => {
