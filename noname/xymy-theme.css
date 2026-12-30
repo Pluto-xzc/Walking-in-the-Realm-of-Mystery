@@ -223,11 +223,19 @@ html, body {
 }
 
 .player > .avatar,
-.player > .avatar2 {
+.player > .avatar2,
+#window #arena .player > .avatar,
+#window #arena .player > .avatar2,
+#window #arena .player[data-position="0"] > .avatar,
+#window #arena .player.fullskin2:not(.minskin) > .avatar {
+  inset: 0 !important;
   top: 0 !important;
   left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  margin: 0 !important;
   border-radius: 12px !important;
   background-size: cover !important;
   background-position: center 14% !important;
@@ -466,24 +474,26 @@ html, body {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14) !important;
 }
 
-/* 身份与手牌数角标 */
-.player > .identity {
+/* 身份角标：挪到名字右侧与血条/护甲上侧的外部交接处，不遮挡立绘 */
+.player > .identity,
+#window #arena .player > .identity {
   position: absolute !important;
-  top: 5px !important;
-  right: 5px !important;
-  left: auto !important;
+  left: calc(100% + 8px) !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc(100% + 6px) !important;
   width: 24px !important;
   height: 24px !important;
   line-height: 24px !important;
   border-radius: 8px !important;
-  background: rgba(255, 255, 255, 0.95) !important;
-  border: 1px solid var(--xymy-border) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid var(--xymy-border-strong) !important;
   box-shadow: var(--xymy-shadow-sm) !important;
   font-size: 13px !important;
   font-weight: 700 !important;
   text-align: center !important;
   color: #4b5563 !important;
-  z-index: 16 !important;
+  z-index: 21 !important;
 }
 .player > .identity > div {
   position: static !important;

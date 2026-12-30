@@ -423,11 +423,8 @@ class UI {
       if (ui.control.childNodes[i].classList.contains("removing") || ui.control.childNodes[i].classList.contains("controlscrollbar")) {
         continue;
       }
-      if (lib.config.wuxie_right && ui.control.childNodes[i].stayleft) {
-        staylefts.push(ui.control.childNodes[i]);
-      } else {
-        add(ui.control.childNodes[i]);
-      }
+      // 行于迷域：取消原版 stayleft 靠左 x=135 定位，所有控制按钮（含“结束回合”）统一在手牌正上方居中排布，避免压住自己立绘
+      add(ui.control.childNodes[i]);
     }
     if (staylefts.length) {
       var fullwidth = 0;

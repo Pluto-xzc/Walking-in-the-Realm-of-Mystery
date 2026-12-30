@@ -45,15 +45,21 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const info = (lib && lib.card && lib.card[name]) || {};
     const numStr = (get && typeof get.strNumber === "function" && num) ? get.strNumber(num, true) : (num || "");
     let title = (get && typeof get.translation === "function" && name) ? get.translation(name) : name;
+    let desc = (lib && lib.translate && (lib.translate[name + "_info"] || lib.translate[name + "_bg"])) || "暂无效果说明";
     if (name === "sha" && card?.nature && get) {
-      const nat = get.translation(card.nature);
-      if (nat && !title.startsWith(nat)) title = nat + title;
+      if (card.nature === "stab") {
+        title = "刺杀";
+        desc = "非属性【杀】。目标使用【闪】抵消此【杀】前须先二选一：1.使用两张【闪】抵消；2.弃置一张牌后再使用一张【闪】抵消。";
+      } else {
+        const nat = get.translation(card.nature);
+        if (nat && !title.startsWith(nat)) title = nat + title;
+      }
     }
     const typeLabel = SUB_MAP[info.subtype] || TYPE_MAP[info.type] || "卡牌";
-    const desc = (lib && lib.translate && (lib.translate[name + "_info"] || lib.translate[name + "_bg"])) || "暂无效果说明";
     const isRed = suit === "heart" || suit === "diamond";
     const artUrl = card?.node?.xymyFace?.dataset?.artUrl || "";
-    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed, artUrl };
+    const exactArt = card?.node?.xymyFace?.dataset?.exactArt === "1";
+    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed, artUrl, exactArt };
   }
 
   /* ========================================================================
@@ -148,7 +154,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
         if (m.artUrl) {
           tile.innerHTML =
             `<img class="mc-art" src="${esc(m.artUrl)}" alt="${esc(m.title)}" draggable="false" />` +
-            `<div class="mc-corner">${esc(m.numStr)}${esc(m.suitChar)}</div>` +
+            (m.exactArt ? "" : `<div class="mc-corner">${esc(m.numStr)}${esc(m.suitChar)}</div>`) +
             `<div class="mc-caption">${esc(m.title)}</div>`;
         } else {
           tile.innerHTML =

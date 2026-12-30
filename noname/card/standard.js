@@ -168,8 +168,6 @@ const standard = {
           });
           if (event.shanRequired > 1) {
             next.set("prompt2", `（共需使用${event.shanRequired}张闪）`);
-          } else if (game.hasNature(event.card, "stab")) {
-            next.set("prompt2", "（在此之后仍需弃置一张手牌）");
           }
           next.set("ai1", (card) => {
             if (get.event().toUse) {
@@ -227,6 +225,29 @@ const standard = {
         if (typeof event.extraDamage !== "number") {
           event.extraDamage = 0;
         }
+        // 行于迷域魔改【刺杀】：响应前目标须先二选一（两张闪抵消，或先弃置一张牌再用一张闪）
+        if (game.hasNature(event.card, "stab")) {
+          const canDisc = target.countCards("he") > 0;
+          if (canDisc) {
+            const pick = await target.chooseControl("使用两张【闪】抵消", "弃置一张牌后再使用【闪】").set("prompt", "刺杀：请选择抵消方式（选完后进入出闪结算）").set("ai", () => {
+              const shans = target.countCards("h", (c) => get.name(c) === "shan" || c.name === "xymy_shanshan");
+              return shans >= 2 ? "使用两张【闪】抵消" : "弃置一张牌后再使用【闪】";
+            }).forResult();
+            if (pick && pick.control === "弃置一张牌后再使用【闪】") {
+              const disc = await target.chooseToDiscard("he", "刺杀：弃置一张牌以便使用一张【闪】抵消").set("ai", (c) => {
+                if (get.name(c) === "shan") return 1;
+                return 7 - get.value(c, target);
+              }).forResult();
+              if (!disc || !disc.bool) {
+                event.shanRequired += 1;
+              }
+            } else {
+              event.shanRequired += 1;
+            }
+          } else {
+            event.shanRequired += 1;
+          }
+        }
         let result;
         while (true) {
           result = await chooseShan();
@@ -239,29 +260,7 @@ const standard = {
           if (event.shanRequired > 0) {
             continue;
           }
-          if (game.hasNature(event.card, "stab") && target.countCards("h") > 0) {
-            const discardResult = await target.chooseToDiscard("刺杀：请弃置一张手牌，否则此刺【杀】依然造成伤害").set("ai", (card) => {
-              const target2 = _status.event.player;
-              const evt = _status.event.getParent();
-              if (get.damageEffect(target2, evt.player, target2, evt.card.nature) >= 0) {
-                return 0;
-              }
-              return 8 - get.useful(card);
-            }).forResult();
-            if ((!discardResult || !discardResult.bool) && !event.unhurt) {
-              await damageTarget();
-              return;
-            }
-            result = await triggerWithFallback("shaMiss", discardResult);
-            if ((!result || !result.bool) && !event.unhurt) {
-              await damageTarget();
-            } else {
-              await setUnhurtResult();
-            }
-            return;
-          } else {
-            result = await triggerWithFallback("shaMiss", result);
-          }
+          result = await triggerWithFallback("shaMiss", result);
           break;
         }
         if (!isShaned(result) && !event.unhurt) {
@@ -1019,7 +1018,8 @@ const standard = {
           }
           nextEvents.push(game.delayex());
         } else {
-          let num = event.targets?.length ?? game.countPlayer();
+          // 行于迷域魔改【五谷丰登】：比目标人数多亮出 2 张牌
+          let num = (event.targets?.length ?? game.countPlayer()) + 2;
           if (typeof card.storage?.extraCardsNum === "number") {
             num += card.storage.extraCardsNum;
           }
@@ -4497,116 +4497,7 @@ const standard = {
     sha_notshan: "invisible",
     qinggang2: "破防"
   },
-  list: [
-    ["spade", 7, "sha"],
-    ["spade", 8, "sha"],
-    ["spade", 8, "sha"],
-    ["spade", 9, "sha"],
-    ["spade", 9, "sha"],
-    ["spade", 10, "sha"],
-    ["spade", 10, "sha"],
-    ["club", 2, "sha"],
-    ["club", 3, "sha"],
-    ["club", 4, "sha"],
-    ["club", 5, "sha"],
-    ["club", 6, "sha"],
-    ["club", 7, "sha"],
-    ["club", 8, "sha"],
-    ["club", 8, "sha"],
-    ["club", 9, "sha"],
-    ["club", 9, "sha"],
-    ["club", 10, "sha"],
-    ["club", 10, "sha"],
-    ["club", 11, "sha"],
-    ["club", 11, "sha"],
-    ["heart", 10, "sha"],
-    ["heart", 10, "sha"],
-    ["heart", 11, "sha"],
-    ["diamond", 6, "sha"],
-    ["diamond", 7, "sha"],
-    ["diamond", 8, "sha"],
-    ["diamond", 9, "sha"],
-    ["diamond", 10, "sha"],
-    ["diamond", 13, "sha"],
-    ["heart", 2, "shan"],
-    ["heart", 2, "shan"],
-    ["heart", 13, "shan"],
-    ["diamond", 2, "shan"],
-    ["diamond", 2, "shan"],
-    ["diamond", 3, "shan"],
-    ["diamond", 4, "shan"],
-    ["diamond", 5, "shan"],
-    ["diamond", 6, "shan"],
-    ["diamond", 7, "shan"],
-    ["diamond", 8, "shan"],
-    ["diamond", 9, "shan"],
-    ["diamond", 10, "shan"],
-    ["diamond", 11, "shan"],
-    ["diamond", 11, "shan"],
-    ["heart", 3, "tao"],
-    ["heart", 4, "tao"],
-    ["heart", 6, "tao"],
-    ["heart", 7, "tao"],
-    ["heart", 8, "tao"],
-    ["heart", 9, "tao"],
-    ["heart", 12, "tao"],
-    ["diamond", 12, "tao"],
-    ["spade", 2, "bagua"],
-    ["club", 2, "bagua"],
-    ["spade", 5, "jueying"],
-    ["club", 5, "dilu"],
-    ["heart", 13, "zhuahuang"],
-    ["heart", 5, "chitu"],
-    ["spade", 13, "dawan"],
-    ["diamond", 13, "zixin"],
-    ["club", 1, "zhuge"],
-    ["diamond", 1, "zhuge"],
-    ["spade", 2, "cixiong"],
-    ["spade", 6, "qinggang"],
-    ["spade", 5, "qinglong"],
-    ["spade", 12, "zhangba"],
-    ["diamond", 5, "guanshi"],
-    ["diamond", 12, "fangtian"],
-    ["heart", 5, "qilin"],
-    ["heart", 3, "wugu"],
-    ["heart", 4, "wugu"],
-    ["heart", 1, "taoyuan"],
-    ["spade", 7, "nanman"],
-    ["spade", 13, "nanman"],
-    ["club", 7, "nanman"],
-    ["heart", 1, "wanjian"],
-    ["spade", 1, "juedou"],
-    ["club", 1, "juedou"],
-    ["diamond", 1, "juedou"],
-    ["heart", 7, "wuzhong"],
-    ["heart", 8, "wuzhong"],
-    ["heart", 9, "wuzhong"],
-    ["heart", 11, "wuzhong"],
-    ["spade", 3, "shunshou"],
-    ["spade", 4, "shunshou"],
-    ["spade", 11, "shunshou"],
-    ["diamond", 3, "shunshou"],
-    ["diamond", 4, "shunshou"],
-    ["spade", 3, "guohe"],
-    ["spade", 4, "guohe"],
-    ["spade", 12, "guohe"],
-    ["club", 3, "guohe"],
-    ["club", 4, "guohe"],
-    ["heart", 12, "guohe"],
-    ["club", 12, "jiedao"],
-    ["club", 13, "jiedao"],
-    ["spade", 11, "wuxie"],
-    ["club", 12, "wuxie"],
-    ["club", 13, "wuxie"],
-    ["spade", 6, "lebu"],
-    ["club", 6, "lebu"],
-    ["heart", 6, "lebu"],
-    ["spade", 1, "shandian"],
-    ["spade", 2, "hanbing"],
-    ["club", 2, "renwang"],
-    ["heart", 12, "shandian"],
-    ["diamond", 12, "wuxie"]
-  ]
+  list: []
 };
 export {
   standard as default,

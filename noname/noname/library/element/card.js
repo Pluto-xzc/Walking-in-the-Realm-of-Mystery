@@ -675,10 +675,15 @@ class Card extends HTMLDivElement {
         const slotShort = slotShortMap[info.subtype] || "";
         let displayName = get.translation(card[2]) || card[2] || "";
         if (card[2] === "sha" && card[3]) {
-          const nat = get.translation(card[3]) || "";
-          if (nat && !displayName.startsWith(nat)) displayName = nat + displayName;
+          if (card[3] === "stab") {
+            displayName = "刺杀";
+          } else {
+            const nat = get.translation(card[3]) || "";
+            if (nat && !displayName.startsWith(nat)) displayName = nat + displayName;
+          }
         }
-        if (!Card._xymyArtSet) {
+        if (!Card._xymyDeckExactSet) {
+          Card._xymyDeckExactSet = new Set(["万箭齐发_diamond_1","万箭齐发_heart_2","丈八蛇矛_heart_6","乐不思蜀_diamond_10","乐不思蜀_diamond_11","乐不思蜀_diamond_2","五谷丰登_diamond_12","五谷丰登_heart_13","仁王盾_club_5","仁王盾_spade_8","倚天剑_spade_10","借刀杀人_club_13","借刀杀人_club_8","八卦阵_club_2","八卦阵_spade_3","兵粮寸断_club_2","兵粮寸断_club_7","决斗_club_3","决斗_diamond_5","决斗_heart_7","决斗_spade_1","凝结的梦_spade_12","出其不意_spade_9","刺杀_club_12","刺杀_club_4","刺杀_spade_2","刺杀_spade_3","刺杀_spade_5","南蛮入侵_club_11","南蛮入侵_spade_12","南蛮入侵_spade_2","古锭刀_spade_7","增兵减灶_club_4","天机图_club_5","寒冰剑_club_8","小栗帽_spade_11","护心镜_heart_4","挟令_diamond_6","无中生有_heart_10","无中生有_heart_3","无中生有_heart_8","无懈可击_club_12","无懈可击_club_13","无懈可击_diamond_12","无懈可击_diamond_13","无懈可击_heart_12","无懈可击_spade_13","木牛流马_diamond_8","未声张的怒火_spade_13","朱雀羽扇_diamond_6","杀_club_10","杀_club_4","杀_club_5","杀_club_6","杀_club_7","杀_club_8","杀_club_9","杀_diamond_5","杀_diamond_6","杀_diamond_7","杀_diamond_8","杀_diamond_9","杀_heart_10","杀_heart_5","杀_spade_12","杀_spade_3","杀_spade_4","杀_spade_5","杀_spade_6","杀_spade_7","杀_spade_8","杀_spade_9","树上开花_club_10","桃_diamond_1","桃_diamond_10","桃_diamond_12","桃_diamond_2","桃_diamond_5","桃_diamond_7","桃_heart_1","桃_heart_11","桃_heart_2","桃_heart_4","桃_heart_6","桃_heart_9","桃园结义_heart_1","水淹七军_spade_4","洞烛先机_diamond_3","浮雷_spade_11","火攻_diamond_9","火攻_heart_5","火杀_diamond_10","火杀_diamond_3","火杀_diamond_4","火杀_diamond_7","火杀_diamond_9","火杀_heart_11","火杀_heart_3","火杀_heart_4","火烧连营_heart_9","灿焰长刃_club_13","白银狮子_spade_5","米浴_diamond_11","精银甲_club_6","罗辛南特_heart_11","舌战群儒_heart_5","藤甲_club_10","藤甲_diamond_4","诸葛连弩_diamond_1","诸葛连弩_spade_1","调兵遣将_diamond_13","贯石斧_spade_9","赤兔_club_11","过河拆桥_club_9","过河拆桥_spade_6","过河拆桥_spade_7","过河拆桥_spade_8","远交近攻_heart_12","逐近弃远_heart_10","逐近弃远_spade_6","酒_club_13","酒_club_3","酒_club_6","酒_club_7","酒_club_9","酒_diamond_13","酒_spade_10","酒_spade_2","酒_spade_4","金蝉脱壳_spade_13","铁索连环_club_1","铁索连环_club_12","铁索连环_spade_1","铁索连环_spade_3","闪_club_1","闪_club_10","闪_club_11","闪_club_12","闪_diamond_1","闪_diamond_10","闪_diamond_11","闪_diamond_2","闪_diamond_3","闪_diamond_4","闪_diamond_6","闪_diamond_7","闪_diamond_8","闪_heart_1","闪_heart_11","闪_heart_13","闪_heart_2","闪_heart_3","闪_heart_5","闪_heart_7","闪_heart_8","闪_heart_9","闪电_spade_11","闪闪_spade_11","雌雄双股剑_club_1","雷杀_club_1","雷杀_club_2","雷杀_club_3","雷杀_club_5","雷杀_spade_10","雷杀_spade_4","雷杀_spade_8","青钢剑_spade_6","顺手牵羊_club_8","顺手牵羊_diamond_9","顺手牵羊_heart_8","顺手牵羊_spade_9","麒麟弓_heart_12","黄金船_heart_13"]);
           Card._xymyArtSet = new Set([
             "IX","阿哈","奥博洛斯","八卦阵","白棉花","白衣渡江","白银狮子","百业俱兴","百灶盛景","暴雨","兵粮寸断","博识尊","灿焰长刃","趁火打劫","赤兔","出其不意","创造性AI","吹哨","雌雄双股剑","刺杀","大奖","大炎通宝","调兵遣将","洞烛先机","毒","恶魔之焰","浮雷","浮黎","古锭刀","刮骨疗毒","贯石斧","诡异代币","过河拆桥","寒冰剑","寒窗志","旱热","虹霓","护心镜","黄金船","火攻","火热多汁琵琶腿","火杀","火烧连营","借刀杀人","金蝉脱壳","锦盒","精银甲","酒","决斗","克里珀","来生","岚","乐不思蜀","雷杀","罗辛南特","卯足","霉运","梦中的电子羊","迷思","米浴","明镜止水","某种哲学","木牛流马","纳努克","南蛮入侵","凝结的梦","平等","破布","麒麟弓","青钢剑","仁王盾","三首","杀","闪","闪电","闪闪","舌战群儒","蛇咬","树上开花","水淹七军","顺手牵羊","塔伊兹育罗斯","太公阴符","桃","桃园结义","藤甲","天机图","铁蒺藜骨朵","铁索连环","推心置腹","万箭齐发","未掘宝石","未声张的怒火","无懈可击","无中生有","五谷丰登","武人之争","希佩","小栗帽","笑里藏刀","挟令","锈蚀的纪念币","药师","夜视镜","一字落","倚天剑","引蜂甲","永恒的缘分锁链","愚行","遇良弈","远交近攻","增兵减灶","战火铸就","战血流","丈八蛇矛","折戟","争商机","至亮之焰","朱雀羽扇","诸葛连弩","诸神之黄昏","逐近弃远"
           ]);
@@ -687,10 +692,16 @@ class Card extends HTMLDivElement {
             "无懈可击·国": "无懈可击"
           };
         }
-        const artKey = Card._xymyArtSet.has(displayName)
-          ? displayName
-          : (Card._xymyArtAlias[displayName] || "");
-        const artUrl = artKey ? `../images/cardimages/${encodeURIComponent(artKey)}.webp` : "";
+        const rawKey = Card._xymyArtAlias[displayName] || displayName;
+        const exactKey = (card[0] && card[1]) ? `${rawKey}_${card[0]}_${card[1]}` : "";
+        let artUrl = "";
+        let isExactArt = false;
+        if (exactKey && Card._xymyDeckExactSet.has(exactKey)) {
+          artUrl = `../images/cardimages/deck/${encodeURIComponent(exactKey)}.webp`;
+          isExactArt = true;
+        } else if (Card._xymyArtSet.has(rawKey)) {
+          artUrl = `../images/cardimages/${encodeURIComponent(rawKey)}.webp`;
+        }
 
         if (!this.node.xymyFace) {
           this.node.xymyFace = ui.create.div(".xymy-card-face", this);
@@ -702,18 +713,21 @@ class Card extends HTMLDivElement {
           "xymy-card-face " +
           (isRed ? "is-red" : "is-black") +
           " type-" + (info.type || "other") +
-          (artUrl ? " has-art" : " no-art");
+          (artUrl ? (isExactArt ? " has-art is-exact-art" : " has-art") : " no-art");
         this.node.xymyFace.dataset.slot = slotShort;
         this.node.xymyFace.dataset.cardTitle = displayName;
         this.node.xymyFace.dataset.artUrl = artUrl;
+        this.node.xymyFace.dataset.exactArt = isExactArt ? "1" : "";
 
         if (artUrl) {
           this.node.xymyFace.innerHTML =
             `<img class="xymy-card-art" src="${artUrl}" alt="${displayName}" draggable="false" />` +
-            `<div class="xymy-card-corner">` +
-              `<span class="xymy-num">${numStr}</span>` +
-              `<span class="xymy-suit">${suitChar}</span>` +
-            `</div>` +
+            (isExactArt ? "" : (
+              `<div class="xymy-card-corner">` +
+                `<span class="xymy-num">${numStr}</span>` +
+                `<span class="xymy-suit">${suitChar}</span>` +
+              `</div>`
+            )) +
             `<div class="xymy-equip-bar">` +
               (slotShort ? `<span class="xymy-slot-tag">${slotShort}</span>` : "") +
               `<span class="xymy-eq-sn">${suitChar}${numStr}</span>` +

@@ -48,7 +48,7 @@ async function boot() {
   lib.config.asset_image = false;
   lib.config.asset_font = false;
   lib.config.characters = ["xymy"];
-  lib.config.cards = ["standard", "extra"];
+  lib.config.cards = ["standard", "extra", "xymy_deck"];
   if (!["identity", "versus", "doudizhu", "connect"].includes(lib.config.mode)) {
     lib.config.mode = "identity";
   }

@@ -1,0 +1,1746 @@
+import { lib, game, ui, get, ai, _status } from "noname";
+
+/**
+ * 行于迷域 · 196 张魔改牌堆（4副扑克牌基准，预留12张特殊机制牌位）
+ * 包含全部自定义基本/锦囊/装备牌，以及按扩展规则魔改的标准/军争牌与技能
+ */
+const XYMY_DECK_LIST = [
+  // ================= 基本牌 (104) =================
+  // 刺杀 (5)
+  ["spade", 2, "sha", "stab"],
+  ["spade", 3, "sha", "stab"],
+  ["club", 4, "sha", "stab"],
+  ["spade", 5, "sha", "stab"],
+  ["club", 12, "sha", "stab"],
+
+  // 火杀 (10)
+  ["diamond", 3, "sha", "fire"],
+  ["heart", 3, "sha", "fire"],
+  ["heart", 3, "sha", "fire"],
+  ["heart", 4, "sha", "fire"],
+  ["heart", 4, "sha", "fire"],
+  ["diamond", 4, "sha", "fire"],
+  ["diamond", 7, "sha", "fire"],
+  ["diamond", 9, "sha", "fire"],
+  ["diamond", 10, "sha", "fire"],
+  ["heart", 11, "sha", "fire"],
+
+  // 雷杀 (10)
+  ["club", 1, "sha", "thunder"],
+  ["club", 2, "sha", "thunder"],
+  ["club", 2, "sha", "thunder"],
+  ["club", 3, "sha", "thunder"],
+  ["club", 3, "sha", "thunder"],
+  ["spade", 4, "sha", "thunder"],
+  ["club", 5, "sha", "thunder"],
+  ["spade", 8, "sha", "thunder"],
+  ["spade", 10, "sha", "thunder"],
+  ["spade", 10, "sha", "thunder"],
+
+  // 普杀 (25)
+  ["spade", 3, "sha"],
+  ["spade", 4, "sha"],
+  ["club", 4, "sha"],
+  ["spade", 5, "sha"],
+  ["club", 5, "sha"],
+  ["heart", 5, "sha"],
+  ["diamond", 5, "sha"],
+  ["spade", 6, "sha"],
+  ["club", 6, "sha"],
+  ["club", 6, "sha"],
+  ["diamond", 6, "sha"],
+  ["spade", 7, "sha"],
+  ["spade", 7, "sha"],
+  ["club", 7, "sha"],
+  ["club", 7, "sha"],
+  ["diamond", 7, "sha"],
+  ["spade", 8, "sha"],
+  ["club", 8, "sha"],
+  ["diamond", 8, "sha"],
+  ["spade", 9, "sha"],
+  ["club", 9, "sha"],
+  ["diamond", 9, "sha"],
+  ["club", 10, "sha"],
+  ["heart", 10, "sha"],
+  ["spade", 12, "sha"],
+
+  // 闪 (30)
+  ["club", 1, "shan"],
+  ["diamond", 1, "shan"],
+  ["heart", 1, "shan"],
+  ["diamond", 2, "shan"],
+  ["diamond", 2, "shan"],
+  ["heart", 2, "shan"],
+  ["diamond", 3, "shan"],
+  ["heart", 3, "shan"],
+  ["diamond", 4, "shan"],
+  ["diamond", 4, "shan"],
+  ["heart", 5, "shan"],
+  ["diamond", 6, "shan"],
+  ["diamond", 7, "shan"],
+  ["heart", 7, "shan"],
+  ["heart", 7, "shan"],
+  ["heart", 7, "shan"],
+  ["diamond", 8, "shan"],
+  ["heart", 8, "shan"],
+  ["heart", 8, "shan"],
+  ["heart", 9, "shan"],
+  ["heart", 9, "shan"],
+  ["club", 10, "shan"],
+  ["diamond", 10, "shan"],
+  ["club", 11, "shan"],
+  ["diamond", 11, "shan"],
+  ["diamond", 11, "shan"],
+  ["heart", 11, "shan"],
+  ["club", 12, "shan"],
+  ["heart", 13, "shan"],
+  ["heart", 13, "shan"],
+
+  // 闪闪 (1)
+  ["spade", 11, "xymy_shanshan"],
+
+  // 桃 (14)
+  ["diamond", 1, "tao"],
+  ["heart", 1, "tao"],
+  ["diamond", 2, "tao"],
+  ["heart", 2, "tao"],
+  ["heart", 4, "tao"],
+  ["diamond", 5, "tao"],
+  ["diamond", 5, "tao"],
+  ["heart", 6, "tao"],
+  ["heart", 6, "tao"],
+  ["diamond", 7, "tao"],
+  ["heart", 9, "tao"],
+  ["diamond", 10, "tao"],
+  ["heart", 11, "tao"],
+  ["diamond", 12, "tao"],
+
+  // 酒 (9)
+  ["spade", 2, "jiu"],
+  ["club", 3, "jiu"],
+  ["spade", 4, "jiu"],
+  ["club", 6, "jiu"],
+  ["club", 7, "jiu"],
+  ["club", 9, "jiu"],
+  ["spade", 10, "jiu"],
+  ["club", 13, "jiu"],
+  ["diamond", 13, "jiu"],
+
+  // ================= 锦囊牌 (62) =================
+  ["heart", 1, "taoyuan"],
+  ["heart", 1, "taoyuan"],
+  ["diamond", 1, "wanjian"],
+  ["heart", 2, "wanjian"],
+  ["spade", 1, "juedou"],
+  ["club", 3, "juedou"],
+  ["diamond", 5, "juedou"],
+  ["heart", 7, "juedou"],
+  ["diamond", 12, "wugu"],
+  ["heart", 13, "wugu"],
+  ["club", 8, "shunshou"],
+  ["heart", 8, "shunshou"],
+  ["spade", 9, "shunshou"],
+  ["diamond", 9, "shunshou"],
+  ["spade", 6, "guohe"],
+  ["spade", 7, "guohe"],
+  ["spade", 8, "guohe"],
+  ["club", 9, "guohe"],
+  ["spade", 6, "xymy_zhujin"],
+  ["heart", 10, "xymy_zhujin"],
+  ["diamond", 2, "lebu"],
+  ["diamond", 10, "lebu"],
+  ["diamond", 11, "lebu"],
+  ["spade", 2, "nanman"],
+  ["spade", 2, "nanman"],
+  ["club", 11, "nanman"],
+  ["spade", 12, "nanman"],
+  ["heart", 3, "wuzhong"],
+  ["heart", 8, "wuzhong"],
+  ["heart", 10, "wuzhong"],
+  ["diamond", 3, "xymy_dongzhu"],
+  ["club", 4, "xymy_zengbing"],
+  ["club", 8, "jiedao"],
+  ["club", 13, "jiedao"],
+  ["heart", 5, "huogong"],
+  ["diamond", 9, "huogong"],
+  ["club", 2, "bingliang"],
+  ["club", 7, "bingliang"],
+  ["spade", 1, "tiesuo"],
+  ["club", 1, "tiesuo"],
+  ["spade", 3, "tiesuo"],
+  ["club", 12, "tiesuo"],
+  ["spade", 11, "shandian"],
+  ["spade", 11, "xymy_fulei"],
+  ["club", 12, "wuxie"],
+  ["diamond", 12, "wuxie"],
+  ["diamond", 12, "wuxie"],
+  ["heart", 12, "wuxie"],
+  ["heart", 12, "wuxie"],
+  ["spade", 13, "wuxie"],
+  ["spade", 13, "wuxie"],
+  ["club", 13, "wuxie"],
+  ["diamond", 13, "wuxie"],
+  ["club", 10, "xymy_shushang"],
+  ["spade", 4, "xymy_shuiyan"],
+  ["diamond", 6, "xymy_xieling"],
+  ["heart", 5, "xymy_shezhan"],
+  ["diamond", 13, "xymy_diaobing"],
+  ["spade", 9, "xymy_chuqibuyi"],
+  ["heart", 9, "xymy_huoshaolianying"],
+  ["spade", 13, "xymy_jinchan"],
+  ["heart", 12, "xymy_yuanjiao"],
+
+  // ================= 装备牌 (30) =================
+  ["spade", 1, "zhuge"],
+  ["diamond", 1, "zhuge"],
+  ["club", 1, "cixiong"],
+  ["spade", 6, "qinggang"],
+  ["spade", 9, "guanshi"],
+  ["heart", 6, "zhangba"],
+  ["heart", 12, "qilin"],
+  ["club", 8, "hanbing"],
+  ["spade", 7, "guding"],
+  ["diamond", 6, "zhuque"],
+  ["spade", 10, "xymy_yitianjian"],
+  ["club", 6, "xymy_jingyinjia"],
+  ["heart", 4, "xymy_huxinjing"],
+  ["spade", 3, "bagua"],
+  ["club", 2, "bagua"],
+  ["club", 5, "renwang"],
+  ["spade", 8, "renwang"],
+  ["spade", 5, "baiyin"],
+  ["club", 10, "tengjia"],
+  ["diamond", 4, "tengjia"],
+  ["spade", 13, "xymy_weishengzhang"],
+  ["club", 11, "chitu"],
+  ["club", 13, "xymy_canyanchangren"],
+  ["heart", 13, "xymy_huangjinchuan"],
+  ["spade", 11, "xymy_xiaolimao"],
+  ["spade", 12, "xymy_ningjiedemeng"],
+  ["diamond", 11, "xymy_miyu"],
+  ["heart", 11, "xymy_luoxinnante"],
+  ["diamond", 8, "muniu"],
+  ["club", 5, "xymy_tianjitu"],
+];
+
+const cards = {
+  // ---------------- 闪闪 ----------------
+  xymy_shanshan: {
+    fullskin: true,
+    type: "basic",
+    enable: false,
+    notarget: true,
+    ai: {
+      basic: {
+        useful: [6.5, 4, 2],
+        value: [7.5, 5, 3],
+      },
+    },
+  },
+
+  // ---------------- 逐近弃远 ----------------
+  xymy_zhujin: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    filterTarget(card, player, target) {
+      return player !== target && target.countCards("hej") > 0;
+    },
+    async content(event, trigger, player) {
+      const target = event.target;
+      if (!target.countCards("hej")) return;
+      const dist = get.distance(player, target);
+      if (dist <= 1) {
+        await player.gainPlayerCard(target, "hej", true);
+      } else {
+        await player.discardPlayerCard(target, "hej", true);
+      }
+    },
+    ai: {
+      basic: {
+        order: 9.2,
+        useful: 5.5,
+        value: 7.5,
+      },
+      result: {
+        target(player, target) {
+          if (!target.countCards("hej")) return 0;
+          const att = get.attitude(player, target);
+          if (att <= 0) {
+            return get.distance(player, target) <= 1 ? -1.9 : -1.5;
+          }
+          if (target.countCards("j") > 0) return 1.5;
+          return 0;
+        },
+        player(player, target) {
+          if (get.distance(player, target) <= 1 && get.attitude(player, target) <= 0) return 0.9;
+          return 0;
+        },
+      },
+      tag: {
+        loseCard: 1,
+        discard: 1,
+      },
+    },
+  },
+
+  // ---------------- 洞烛先机 ----------------
+  xymy_dongzhu: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    toself: true,
+    filterTarget(card, player, target) {
+      return target === player;
+    },
+    modTarget: true,
+    async content(event, trigger, player) {
+      const target = event.target;
+      await target.chooseToGuanxing(2);
+      await target.draw(2);
+    },
+    ai: {
+      basic: {
+        order: 7.6,
+        useful: 5.5,
+        value: 8.8,
+      },
+      result: {
+        target: 2.4,
+      },
+      tag: {
+        draw: 2,
+      },
+    },
+  },
+
+  // ---------------- 增兵减灶 ----------------
+  xymy_zengbing: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    filterTarget: true,
+    async content(event, trigger, player) {
+      const target = event.target;
+      await target.draw(3);
+      const hasNonBasic = target.countCards("he", (c) => get.type(c) !== "basic") > 0;
+      if (hasNonBasic) {
+        const res = await target.chooseControl("弃置一张非基本牌", "弃置两张牌").set("prompt", "增兵减灶：请选择一项").set("ai", () => {
+          const nb = target.getCards("he", (c) => get.type(c) !== "basic");
+          const minNb = Math.min(...nb.map((c) => get.value(c, target)));
+          return minNb <= 6.5 ? "弃置一张非基本牌" : "弃置两张牌";
+        }).forResult();
+        if (res.control === "弃置一张非基本牌") {
+          await target.chooseToDiscard("he", true, (c) => get.type(c) !== "basic");
+          return;
+        }
+      }
+      if (target.countCards("he") > 0) {
+        await target.chooseToDiscard("he", Math.min(2, target.countCards("he")), true);
+      }
+    },
+    ai: {
+      basic: {
+        order: 7.4,
+        useful: 5,
+        value: 8.2,
+      },
+      result: {
+        target(player, target) {
+          return target.countCards("he", (c) => get.type(c) !== "basic") ? 2.1 : 1.3;
+        },
+      },
+      tag: {
+        draw: 3,
+      },
+    },
+  },
+
+  // ---------------- 浮雷 ----------------
+  xymy_fulei: {
+    fullskin: true,
+    type: "delay",
+    enable: true,
+    selectTarget: -1,
+    toself: true,
+    filterTarget(card, player, target) {
+      return lib.filter.judge(card, player, target) && player === target;
+    },
+    judge(card) {
+      if (get.suit(card) === "spade") return -4;
+      return 1;
+    },
+    judge2(result) {
+      return result.bool === false;
+    },
+    async effect(event, trigger, player) {
+      if (event.result.bool === false) {
+        const vcard = event.card;
+        const realCard = (event.cards && event.cards[0]) || vcard;
+        if (realCard) {
+          realCard.storage = realCard.storage || {};
+          realCard.storage.xymy_fulei_count = (realCard.storage.xymy_fulei_count || 0) + 1;
+        }
+        const dmg = (realCard && realCard.storage && realCard.storage.xymy_fulei_count) || 1;
+        await player.damage(dmg, "thunder", "nosource");
+      }
+      if (event.cards && event.cards.length) {
+        await player.addJudgeNext(event.card, event.cards);
+      }
+    },
+    cancel(event, trigger, player) {
+      if (event.cards && event.cards.length) {
+        player.addJudgeNext(event.card, event.cards);
+      }
+    },
+    ai: {
+      basic: {
+        order: 1,
+        useful: 0.5,
+        value: 2.5,
+      },
+      result: {
+        target(player, target) {
+          return lib.card.shandian.ai.result.target(player, target);
+        },
+      },
+      tag: {
+        damage: 1,
+        thunderDamage: 1,
+        natureDamage: 1,
+      },
+    },
+  },
+
+  // ---------------- 树上开花 ----------------
+  xymy_shushang: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    toself: true,
+    filterTarget(card, player, target) {
+      return target === player;
+    },
+    modTarget: true,
+    async content(event, trigger, player) {
+      const target = event.target;
+      if (!target.countCards("he")) return;
+      const res = await target.chooseToDiscard("he", [1, 2], "树上开花：弃置至多两张牌并摸等量牌（弃置装备牌额外摸两张）").set("ai", (card) => {
+        if (get.type(card) === "equip") return 9 - get.value(card, target) * 0.4;
+        return 6.5 - get.value(card, target);
+      }).forResult();
+      if (res && res.bool && res.cards && res.cards.length) {
+        const hasEquip = res.cards.some((c) => get.type(c) === "equip");
+        await target.draw(res.cards.length + (hasEquip ? 2 : 0));
+      }
+    },
+    ai: {
+      basic: {
+        order: 7.2,
+        useful: 4.5,
+        value: 7.8,
+      },
+      result: {
+        target(player, target) {
+          if (target.countCards("he", (c) => get.type(c) === "equip")) return 2.4;
+          if (target.countCards("he") >= 1) return 0.8;
+          return 0;
+        },
+      },
+      tag: {
+        draw: 2,
+      },
+    },
+  },
+
+  // ---------------- 水淹七军 ----------------
+  xymy_shuiyan: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    filterTarget(card, player, target) {
+      return target !== player;
+    },
+    async content(event, trigger, player) {
+      const target = event.target;
+      const equipsE = target.getCards("e");
+      const equipsAll = target.getCards("he", (c) => get.type(c) === "equip");
+      let choseDiscard = false;
+      if (equipsE.length >= 1 && equipsAll.length >= 2) {
+        const res = await target.chooseToDiscard(
+          "he",
+          [2, Infinity],
+          "水淹七军：弃置包含装备区在内的至少两张装备牌，否则受到1点雷电伤害",
+          (card) => get.type(card) === "equip"
+        ).set("filterOk", () => {
+          const sel = ui.selected.cards || [];
+          return sel.length >= 2 && sel.some((c) => get.position(c) === "e");
+        }).set("ai", (card) => {
+          if (get.damageEffect(target, player, target, "thunder") >= 0) return 0;
+          if (target.hp <= 1) return 10 - get.value(card, target);
+          return 4.5 - get.value(card, target);
+        }).forResult();
+        if (res && res.bool && res.cards && res.cards.length >= 2) {
+          choseDiscard = true;
+        }
+      }
+      if (!choseDiscard) {
+        await target.damage(1, "thunder");
+      }
+    },
+    ai: {
+      basic: {
+        order: 6.8,
+        useful: 4.5,
+        value: 7.5,
+      },
+      result: {
+        target(player, target) {
+          return get.damageEffect(target, player, target, "thunder");
+        },
+      },
+      tag: {
+        damage: 1,
+        thunderDamage: 1,
+        natureDamage: 1,
+      },
+    },
+  },
+
+  // ---------------- 挟令 ----------------
+  xymy_xieling: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    toself: true,
+    filterTarget(card, player, target) {
+      return target === player;
+    },
+    modTarget: true,
+    async content(event, trigger, player) {
+      const target = event.target;
+      const phaseUse = event.getParent("phaseUse");
+      const res = await target.chooseBool("挟令：是否立即结束出牌阶段，并于回合结束时获得额外阶段？").set("ai", () => {
+        return target.countCards("h") <= 2 || !target.hasCard((c) => get.value(c) > 6 && target.canUse(c, target));
+      }).forResult();
+      if (res && res.bool) {
+        if (phaseUse) phaseUse.skipped = true;
+        target.addTempSkill("xymy_xieling_pending", { player: "phaseAfter" });
+      }
+    },
+    ai: {
+      basic: {
+        order: 1.5,
+        useful: 4,
+        value: 6.8,
+      },
+      result: {
+        target: 1.6,
+      },
+    },
+  },
+
+  // ---------------- 舌战群儒 ----------------
+  xymy_shezhan: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    toself: true,
+    filterTarget(card, player, target) {
+      return target === player;
+    },
+    modTarget: true,
+    async content(event, trigger, player) {
+      const target = event.target;
+      await target.draw(1);
+      const others = game.filterPlayer((cur) => cur !== target && cur.countCards("h") > 0);
+      const challengers = [];
+      for (const cur of others) {
+        const ans = await cur.chooseCard("h", `舌战群儒：是否打出一张手牌与${get.translation(target)}同时拼点？`).set("ai", (card) => {
+          if (get.attitude(cur, target) > 0) return 0; // 队友不拼点
+          return get.number(card) >= 10 ? get.number(card) - get.value(card) * 0.4 : 0;
+        }).forResult();
+        if (ans && ans.bool && ans.cards && ans.cards.length) {
+          challengers.push({ player: cur, card: ans.cards[0] });
+        }
+      }
+      if (!challengers.length) {
+        await target.draw(2);
+        return;
+      }
+      if (!target.countCards("h")) {
+        // 弃置挑战者出的牌
+        for (const ch of challengers) {
+          await ch.player.discard(ch.card);
+        }
+        return;
+      }
+      const myRes = await target.chooseCard("h", true, "舌战群儒：请选择一张手牌进行同时拼点").set("ai", (card) => {
+        return get.number(card) - get.value(card) * 0.25;
+      }).forResult();
+      const myCard = myRes.cards[0];
+      const allEntries = [{ player: target, card: myCard }, ...challengers];
+      for (const entry of allEntries) {
+        await entry.player.showCards([entry.card], `${get.translation(entry.player)} 的拼点牌`);
+      }
+      const myNum = get.number(myCard);
+      const maxNum = Math.max(...allEntries.map((e) => get.number(e.card)));
+      for (const entry of allEntries) {
+        await entry.player.discard(entry.card);
+      }
+      if (myNum >= maxNum) {
+        await target.draw(2);
+      }
+    },
+    ai: {
+      basic: {
+        order: 7.1,
+        useful: 4.5,
+        value: 7.2,
+      },
+      result: {
+        target: 2,
+      },
+      tag: {
+        draw: 2,
+      },
+    },
+  },
+
+  // ---------------- 调兵遣将 ----------------
+  xymy_diaobing: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    filterTarget(card, player, target) {
+      return target === player || target.countCards("h") > 0;
+    },
+    async contentBefore(event, trigger, player) {
+      await player.draw(1);
+      const x = Math.max(1, Math.ceil(game.countPlayer() / 2));
+      const shown = get.cards(x);
+      await game.cardsGotoOrdering(shown);
+      event.getParent().xymyDiaobingCards = shown;
+      const dialog = ui.create.dialog("调兵遣将 · 亮出牌堆顶", shown, true);
+      dialog.videoId = lib.status.videoId++;
+      event.getParent().xymyDiaobingDialogId = dialog.videoId;
+      game.broadcast((cs, id) => {
+        const d = ui.create.dialog("调兵遣将 · 亮出牌堆顶", cs, true);
+        d.videoId = id;
+      }, shown, dialog.videoId);
+    },
+    async content(event, trigger, player) {
+      const target = event.target;
+      const parent = event.getParent();
+      const shown = parent.xymyDiaobingCards;
+      if (!shown || !shown.length || !target.countCards("h")) return;
+      const pick = await target.chooseCardButton(shown, "调兵遣将：是否选择一张亮出牌与你的一张手牌交换？").set("ai", (btn) => {
+        const minH = Math.min(...target.getCards("h").map((c) => get.value(c, target)));
+        return get.value(btn.link, target) - minH;
+      }).forResult();
+      if (!pick || !pick.bool || !pick.links || !pick.links.length) return;
+      const takeCard = pick.links[0];
+      const give = await target.chooseCard("h", true, "调兵遣将：选择一张手牌与该亮出牌交换").set("ai", (c) => 10 - get.value(c, target)).forResult();
+      if (!give || !give.bool || !give.cards || !give.cards.length) return;
+      const giveCard = give.cards[0];
+      const idx = shown.indexOf(takeCard);
+      await target.lose([giveCard], ui.ordering);
+      await target.gain([takeCard], "gain2");
+      if (idx >= 0) shown[idx] = giveCard;
+    },
+    async contentAfter(event, trigger, player) {
+      const parent = event.getParent();
+      if (parent.xymyDiaobingDialogId !== undefined) {
+        game.broadcastAll("closeDialog", parent.xymyDiaobingDialogId);
+      }
+      const shown = parent.xymyDiaobingCards || [];
+      if (shown.length) {
+        const res = await player.chooseToMove("调兵遣将：将亮出牌按任意顺序放回牌堆顶或牌堆底", true)
+          .set("list", [["牌堆顶", shown], ["牌堆底", []]])
+          .set("filterMove", () => true)
+          .set("processAI", (list) => [list[0][1], []])
+          .forResult();
+        const topCards = (res && res.moved && res.moved[0]) ? res.moved[0] : shown;
+        const bottomCards = (res && res.moved && res.moved[1]) ? res.moved[1] : [];
+        for (let i = topCards.length - 1; i >= 0; i--) {
+          ui.cardPile.insertBefore(topCards[i], ui.cardPile.firstChild);
+        }
+        for (let i = 0; i < bottomCards.length; i++) {
+          ui.cardPile.appendChild(bottomCards[i]);
+        }
+      }
+    },
+    ai: {
+      basic: {
+        order: 7.3,
+        useful: 4.5,
+        value: 7.4,
+      },
+      result: {
+        player: 1.5,
+        target: 0.4,
+      },
+      tag: {
+        draw: 1,
+      },
+    },
+  },
+
+  // ---------------- 出其不意 ----------------
+  xymy_chuqibuyi: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    filterTarget(card, player, target) {
+      return target !== player;
+    },
+    async content(event, trigger, player) {
+      const target = event.target;
+      const judgeRes = await target.judge().forResult();
+      const suit = judgeRes && judgeRes.suit;
+      let dodged = false;
+      if (suit && target.countCards("h", { suit }) > 0) {
+        const disc = await target.chooseToDiscard("h", { suit }, `出其不意：弃置一张${get.translation(suit)}手牌，否则受到1点无来源伤害`).set("ai", (c) => {
+          if (target.hp <= 1) return 10 - get.value(c, target);
+          return 7 - get.value(c, target);
+        }).forResult();
+        if (disc && disc.bool) dodged = true;
+      }
+      if (!dodged) {
+        await target.damage(1, "nosource");
+      }
+    },
+    ai: {
+      basic: {
+        order: 6.9,
+        useful: 4.5,
+        value: 7.4,
+      },
+      result: {
+        target(player, target) {
+          return get.damageEffect(target, target, target);
+        },
+      },
+      tag: {
+        damage: 1,
+      },
+    },
+  },
+
+  // ---------------- 火烧连营 ----------------
+  xymy_huoshaolianying: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    filterTarget(card, player, target) {
+      if (target === player) return false;
+      const minDist = Math.min(...game.filterPlayer((p) => p !== player).map((p) => get.distance(player, p)));
+      return get.distance(player, target) === minDist;
+    },
+    async content(event, trigger, player) {
+      await event.target.damage(1, "fire", "nosource");
+    },
+    ai: {
+      basic: {
+        order: 6.4,
+        useful: 3.5,
+        value: 6.5,
+      },
+      result: {
+        target(player, target) {
+          return get.damageEffect(target, target, target, "fire");
+        },
+      },
+      tag: {
+        damage: 1,
+        fireDamage: 1,
+        natureDamage: 1,
+      },
+    },
+  },
+
+  // ---------------- 金蝉脱壳 ----------------
+  xymy_jinchan: {
+    fullskin: true,
+    type: "trick",
+    enable: false,
+    notarget: true,
+    ai: {
+      basic: {
+        useful: [9, 7, 5],
+        value: [8.5, 6.5, 5],
+      },
+    },
+  },
+
+  // ---------------- 远交近攻 ----------------
+  xymy_yuanjiao: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    filterTarget(card, player, target) {
+      if (target === player) return false;
+      const score = (p) => p.countCards("h") + p.hp;
+      const minScore = Math.min(...game.filterPlayer((p) => p !== player).map(score));
+      return score(target) === minScore;
+    },
+    async content(event, trigger, player) {
+      await event.target.draw(1);
+      await player.draw(3);
+    },
+    ai: {
+      basic: {
+        order: 8.2,
+        useful: 5.5,
+        value: 8.5,
+      },
+      result: {
+        player: 3,
+        target: 1,
+      },
+      tag: {
+        draw: 3,
+      },
+    },
+  },
+
+  // ---------------- 倚天剑（武器，范围2） ----------------
+  xymy_yitianjian: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip1",
+    distance: { attackFrom: -1 },
+    skills: ["xymy_yitianjian_skill"],
+    ai: {
+      basic: {
+        equipValue: 5.5,
+      },
+    },
+  },
+
+  // ---------------- 精银甲（防具，不可被无效与无视） ----------------
+  xymy_jingyinjia: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip2",
+    skills: ["xymy_jingyinjia_skill"],
+    ai: {
+      basic: {
+        equipValue: 7.5,
+      },
+    },
+  },
+
+  // ---------------- 护心镜（防具，可对其他角色使用） ----------------
+  xymy_huxinjing: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip2",
+    selectTarget: 1,
+    filterTarget: true,
+    modTarget: true,
+    skills: ["xymy_huxinjing_skill"],
+    ai: {
+      basic: {
+        order: 6,
+        equipValue: 7,
+      },
+      result: {
+        target(player, target) {
+          if (target.getEquip(2)) return 0.5;
+          return 2;
+        },
+      },
+    },
+  },
+
+  // ---------------- 天机图（宝物） ----------------
+  xymy_tianjitu: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip5",
+    skills: ["xymy_tianjitu_enter", "xymy_tianjitu_leave"],
+    ai: {
+      basic: {
+        equipValue: 6.5,
+      },
+    },
+  },
+
+  // ---------------- 4 张 -1马（进攻马，标准 -1 距离） ----------------
+  xymy_weishengzhang: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip4",
+    distance: { globalFrom: -1 },
+    ai: { basic: { equipValue: 4 } },
+  },
+  xymy_canyanchangren: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip4",
+    distance: { globalFrom: -1 },
+    ai: { basic: { equipValue: 4 } },
+  },
+  xymy_huangjinchuan: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip4",
+    distance: { globalFrom: -1 },
+    ai: { basic: { equipValue: 4 } },
+  },
+
+  // ---------------- 4 张 +1马（防御马，标准 +1 距离） ----------------
+  xymy_xiaolimao: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip3",
+    distance: { globalTo: 1 },
+    ai: { basic: { equipValue: 7.5 } },
+  },
+  xymy_ningjiedemeng: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip3",
+    distance: { globalTo: 1 },
+    ai: { basic: { equipValue: 7.5 } },
+  },
+  xymy_miyu: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip3",
+    distance: { globalTo: 1 },
+    ai: { basic: { equipValue: 7.5 } },
+  },
+  xymy_luoxinnante: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip3",
+    distance: { globalTo: 1 },
+    ai: { basic: { equipValue: 7.5 } },
+  },
+
+  // ---------------- 魔改：火攻（同花色重铸 或 同颜色弃置） ----------------
+  huogong: {
+    audio: true,
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    cardnature: "fire",
+    filterTarget(card, player, target) {
+      return target.hasCards("h");
+    },
+    async content(event, trigger, player) {
+      const target = event.target;
+      if (!target.hasCards("h")) return;
+      let showCards;
+      if (target.countCards("h") === 1) {
+        showCards = target.getCards("h");
+      } else {
+        const sr = await target.chooseCard(true, "h", "请选择【火攻】要展示的一张手牌").set("ai", (c) => get.value(c)).forResult();
+        showCards = sr.cards;
+      }
+      const shown = showCards[0];
+      await target.showCards(showCards, `${get.translation(target)}因【火攻】展示的牌`);
+      const suit = get.suit(shown);
+      const color = get.color(shown);
+      const canRecast = player.countCards("h", { suit }) > 0;
+      const canDiscard = player.countCards("h", { color }) > 0;
+      if (!canRecast && !canDiscard) return;
+
+      const choices = [];
+      if (canRecast) choices.push(`重铸同花色(${get.translation(suit)})手牌`);
+      if (canDiscard) choices.push(`弃置同颜色(${get.translation(color)})手牌`);
+      choices.push("cancel2");
+
+      const pick = await player.chooseControl(choices).set("prompt", `火攻：选择一项对${get.translation(target)}造成1点火焰伤害`).set("ai", () => {
+        if (get.damageEffect(target, player, player, "fire") <= 0) return "cancel2";
+        if (canRecast) return choices[0];
+        return choices[0];
+      }).forResult();
+
+      if (!pick || pick.control === "cancel2") return;
+      if (pick.control.startsWith("重铸")) {
+        const cr = await player.chooseCard("h", { suit }, `选择一张${get.translation(suit)}手牌重铸`).set("ai", (c) => 8 - get.value(c, player)).forResult();
+        if (cr && cr.bool && cr.cards && cr.cards.length) {
+          await player.recast(cr.cards);
+          await target.damage(1, "fire");
+        }
+      } else {
+        const dr = await player.chooseToDiscard("h", { color }, `选择一张${get.translation(color)}手牌弃置`).set("ai", (c) => 7 - get.value(c, player)).forResult();
+        if (dr && dr.bool) {
+          await target.damage(1, "fire");
+        }
+      }
+    },
+    ai: {
+      basic: {
+        order: 9.2,
+        value: [5.5, 2],
+        useful: 2,
+      },
+      result: {
+        target(player, target) {
+          if (player === target) return 0;
+          return get.damageEffect(target, player, target, "fire") * 0.85;
+        },
+      },
+      tag: {
+        damage: 1,
+        fireDamage: 1,
+        natureDamage: 1,
+      },
+    },
+  },
+};
+
+const skills = {
+  // ---------------- 闪闪：可当闪（结算后拿杀），也可当不可被无懈的无懈（结算后拿被抵消的锦囊/无懈） ----------------
+  _xymy_shanshan_shan: {
+    enable: ["chooseToRespond", "chooseToUse"],
+    filterCard(card) {
+      return card.name === "xymy_shanshan";
+    },
+    viewAs: { name: "shan", storage: { fromShanshan: true } },
+    viewAsFilter(player) {
+      return player.countCards("h", { name: "xymy_shanshan" }) > 0;
+    },
+    prompt: "将【闪闪】当【闪】使用或打出（抵消【杀】后获得该【杀】）",
+    check() { return 1; },
+    ai: {
+      respondShan: true,
+      skillTagFilter(player) {
+        return player.countCards("h", { name: "xymy_shanshan" }) > 0;
+      },
+    },
+  },
+  _xymy_shanshan_wuxie: {
+    enable: ["chooseToUse"],
+    filter(event, player) {
+      if (event.type !== "wuxie") return false;
+      return player.countCards("h", { name: "xymy_shanshan" }) > 0;
+    },
+    filterCard(card) {
+      return card.name === "xymy_shanshan";
+    },
+    viewAs: { name: "wuxie", storage: { nowuxie: true, fromShanshan: true } },
+    prompt: "将【闪闪】当不可被无懈的【无懈可击】使用（结算后获得被抵消的牌）",
+    check() { return 1; },
+  },
+  _xymy_shanshan_gain: {
+    trigger: { player: ["shaMiss", "useCardAfter"] },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (event.name === "shaMiss") {
+        return event.responded && event.responded.card && event.responded.card.storage?.fromShanshan && event.cards && event.cards.length > 0;
+      }
+      if (event.name === "useCardAfter" && event.card && event.card.name === "wuxie" && event.card.storage?.fromShanshan) {
+        const respondTo = event.respondTo;
+        return respondTo && respondTo[1];
+      }
+      return false;
+    },
+    async content(event, trigger, player) {
+      let toGain = [];
+      if (trigger.name === "shaMiss") {
+        toGain = trigger.cards.filter((c) => get.position(c) === "d" || get.position(c) === "o" || ui.discardPile.contains(c));
+      } else {
+        const targetCard = trigger.respondTo[1];
+        const raw = targetCard.cards && targetCard.cards.length ? targetCard.cards : (get.itemtype(targetCard) === "card" ? [targetCard] : []);
+        toGain = raw.filter((c) => get.itemtype(c) === "card");
+      }
+      if (toGain.length) {
+        await player.gain(toGain, "gain2");
+      }
+    },
+  },
+
+  // ---------------- 金蝉脱壳：成为即时牌目标时弃置无效；被弃置时摸1（最后手牌摸2） ----------------
+  _xymy_jinchan_dodge: {
+    trigger: { target: "useCardToTarget" },
+    filter(event, player) {
+      const t = get.type(event.card);
+      if (t !== "basic" && t !== "trick") return false; // 即时牌：基本牌 + 非延时锦囊牌
+      return player.countCards("h", { name: "xymy_jinchan" }) > 0;
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseToDiscard(
+        "h",
+        { name: "xymy_jinchan" },
+        `金蝉脱壳：是否弃置【金蝉脱壳】令${get.translation(trigger.card)}对你无效？`
+      ).set("ai", () => {
+        const eff = get.effect(player, trigger.card, trigger.player, player);
+        return eff < -0.5 ? 10 : 0;
+      }).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      trigger.excluded.add(player);
+      game.log(player, "弃置【金蝉脱壳】，令", trigger.card, "对其无效");
+    },
+  },
+  _xymy_jinchan_discard_draw: {
+    trigger: { player: "loseAfter", global: ["loseAsyncAfter", "cardsDiscardAfter"] },
+    forced: true,
+    filter(event, player) {
+      if (event.name === "lose" && event.type !== "discard") return false;
+      const evtl = event.getl ? event.getl(player) : null;
+      const cards = evtl ? evtl.cards2 : (event.cards || []);
+      if (!cards || !cards.length) return false;
+      if (event.name !== "lose" && event.getParent()?.name !== "discard" && event.name !== "cardsDiscard") {
+        // 避免非弃置途径重复触发
+        if (event.type !== "discard") return false;
+      }
+      return cards.some((c) => c.name === "xymy_jinchan");
+    },
+    async content(event, trigger, player) {
+      const isLast = player.countCards("h") === 0;
+      await player.draw(isLast ? 2 : 1);
+    },
+  },
+
+  // ---------------- 挟令：回合结束时额外阶段 ----------------
+  xymy_xieling_pending: {
+    trigger: { player: "phaseEnd" },
+    forced: true,
+    async content(event, trigger, player) {
+      const opts = ["获得一个额外阶段"];
+      if (player.countCards("he") > 0) opts.push("弃置一张牌，获得两个不同的额外阶段");
+      const pick = await player.chooseControl(opts).set("prompt", "挟令：选择额外阶段方案").set("ai", () => {
+        if (opts.length > 1 && player.countCards("h") >= 2) return opts[1];
+        return opts[0];
+      }).forResult();
+
+      const phaseMap = { 判定阶段: "phaseJudge", 摸牌阶段: "phaseDraw", 出牌阶段: "phaseUse", 弃牌阶段: "phaseDiscard" };
+      const allLabels = Object.keys(phaseMap);
+
+      if (pick.control.startsWith("弃置")) {
+        const disc = await player.chooseToDiscard("he", true, "挟令：弃置一张牌以获得两个不同的额外阶段").forResult();
+        if (disc && disc.bool) {
+          const p1 = await player.chooseControl(allLabels).set("prompt", "挟令：选择第 1 个额外阶段").set("ai", () => "摸牌阶段").forResult();
+          const rest = allLabels.filter((l) => l !== p1.control);
+          const p2 = await player.chooseControl(rest).set("prompt", "挟令：选择第 2 个额外阶段").set("ai", () => "出牌阶段").forResult();
+          await player[phaseMap[p1.control]]();
+          await player[phaseMap[p2.control]]();
+          return;
+        }
+      }
+      const p1 = await player.chooseControl(allLabels).set("prompt", "挟令：选择一个额外阶段").set("ai", () => "摸牌阶段").forResult();
+      await player[phaseMap[p1.control]]();
+    },
+  },
+
+  // ---------------- 魔改装备：雌雄双股剑 ----------------
+  cixiong_skill: {
+    equipSkill: true,
+    trigger: { player: "useCardToPlayered" },
+    logTarget: "target",
+    filter(event, player) {
+      if (event.card.name !== "sha") return false;
+      return player.differentSexFrom(event.target);
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseBool(`是否发动【雌雄双股剑】令${get.translation(trigger.target)}弃置一张手牌并让你摸一张牌？`).set("ai", () => {
+        return get.attitude(player, trigger.target) <= 0 || player.countCards("h") < 3;
+      }).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      if (trigger.target.countCards("h") > 0) {
+        await trigger.target.chooseToDiscard("h", true);
+      }
+      await player.draw(1);
+    },
+  },
+
+  // ---------------- 魔改装备：青钢剑（范围3；无视防具[除精银甲]、护甲与首行技能） ----------------
+  qinggang_skill: {
+    equipSkill: true,
+    trigger: { player: "useCardToPlayered" },
+    forced: true,
+    filter(event) {
+      return event.card.name === "sha";
+    },
+    async content(event, trigger, player) {
+      const target = trigger.target;
+      // 1. 无视除【精银甲】外的防具
+      if (!target.hasSkill("xymy_jingyinjia_skill")) {
+        target.addTempSkill("qinggang2");
+        target.storage.qinggang2 = target.storage.qinggang2 || [];
+        target.storage.qinggang2.add(trigger.card);
+        target.markSkill("qinggang2");
+      }
+      // 2. 无视目标武将技能（按规则仅无视首行阶段：指定/成为目标、使用牌时，排除精银甲）
+      target.addTempSkill("xymy_qinggang_noskill", { global: ["useCardAfter", "shaAfter"] });
+      // 3. 标记此杀无视护甲
+      trigger.getParent().xymyIgnoreHujia = true;
+    },
+    ai: {
+      unequip_ai: true,
+      skillTagFilter(player, tag, arg) {
+        if (arg && arg.name === "sha") return true;
+        return false;
+      },
+    },
+  },
+  xymy_qinggang_noskill: {
+    init(player, skill) {
+      player.addSkillBlocker(skill);
+    },
+    onremove(player, skill) {
+      player.removeSkillBlocker(skill);
+    },
+    skillBlocker(skill, player) {
+      if (skill === "xymy_jingyinjia_skill" || skill === "xymy_qinggang_noskill") return false;
+      const info = lib.skill[skill];
+      if (!info || info.charlotte || info.superCharlotte) return false;
+      return !info.equipSkill || skill !== "xymy_jingyinjia_skill";
+    },
+    mark: true,
+    intro: { content: "青钢剑：防具与技能暂时失效（【精银甲】除外）" },
+  },
+  _xymy_qinggang_hujia: {
+    trigger: { source: "damageBegin1" },
+    forced: true,
+    silent: true,
+    filter(event) {
+      return event.getParent("sha")?.xymyIgnoreHujia || event.getParent("useCard")?.xymyIgnoreHujia;
+    },
+    async content(event, trigger) {
+      trigger.nohujia = true;
+    },
+  },
+
+  // ---------------- 魔改装备：八卦阵（红判视为闪；红桃或黑桃获得判定牌） ----------------
+  bagua_skill: {
+    equipSkill: true,
+    trigger: { player: ["chooseToRespondBegin", "chooseToUseBegin"] },
+    filter(event, player) {
+      if (event.responded) return false;
+      if (event.bagua_skill) return false;
+      if (!event.filterCard || !event.filterCard({ name: "shan" }, player, event)) return false;
+      if (event.name === "chooseToRespond" && !lib.filter.cardRespondable({ name: "shan" }, player, event)) return false;
+      if (player.hasSkillTag("unequip2")) return false;
+      const evt = event.getParent();
+      if (evt.player && evt.player.hasSkillTag("unequip", false, { name: evt.card ? evt.card.name : null, target: player, card: evt.card })) {
+        return false;
+      }
+      return true;
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseBool("是否发动【八卦阵】进行判定？").set("ai", () => true).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      trigger.bagua_skill = true;
+      const j = await player.judge("bagua", (card) => (get.color(card) === "red" ? 2 : -1)).forResult();
+      if (j && j.card && (j.suit === "heart" || j.suit === "spade")) {
+        await player.gain(j.card, "gain2");
+      }
+      if (j && j.color === "red") {
+        trigger.untrigger();
+        trigger.set("responded", true);
+        trigger.result = { bool: true, card: { name: "shan", isCard: true } };
+      }
+    },
+    ai: {
+      respondShan: true,
+      effect: {
+        target(card, player, target, effect) {
+          if (player.hasSkillTag("unequip", false, { name: card ? card.name : null, target, card })) return;
+          if (card.name === "sha" || card.name === "wanjian") return 0.5;
+        },
+      },
+    },
+  },
+
+  // ---------------- 魔改装备：白银狮子（伤>1降为1；失去后回复1体力并摸1牌） ----------------
+  baiyin_skill: {
+    equipSkill: true,
+    trigger: { player: "damageBegin4" },
+    forced: true,
+    filter(event, player) {
+      if (event.num <= 1) return false;
+      if (player.hasSkillTag("unequip2")) return false;
+      if (event.source && event.source.hasSkillTag("unequip", false, { name: event.card ? event.card.name : null, target: player, card: event.card })) {
+        return false;
+      }
+      return true;
+    },
+    async content(event, trigger) {
+      trigger.num = 1;
+    },
+  },
+  baiyin_skill_lose: {
+    equipSkill: true,
+    trigger: {
+      player: "loseAfter",
+      global: ["equipAfter", "addJudgeAfter", "gainAfter", "loseAsyncAfter", "addToExpansionAfter"],
+    },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "baiyin"));
+    },
+    async content(event, trigger, player) {
+      if (player.isDamaged()) await player.recover(1);
+      await player.draw(1);
+    },
+  },
+
+  // ---------------- 魔改装备：古锭刀（无手牌或无装备牌时杀伤害+1） ----------------
+  guding_skill: {
+    equipSkill: true,
+    trigger: { source: "damageBegin1" },
+    forced: true,
+    filter(event) {
+      if (!event.card || event.card.name !== "sha") return false;
+      return event.player.countCards("h") === 0 || event.player.countCards("e") === 0;
+    },
+    async content(event, trigger) {
+      trigger.num++;
+    },
+  },
+
+  // ---------------- 魔改装备：贯石斧（杀被抵消时熔铸两张牌：弃2摸1，令杀依然造成伤害） ----------------
+  guanshi_skill: {
+    equipSkill: true,
+    trigger: { player: "shaMiss" },
+    filter(event, player) {
+      const equipCard = player.getEquip("guanshi");
+      return player.countCards("he", (c) => c !== equipCard) >= 2;
+    },
+    async cost(event, trigger, player) {
+      const equipCard = player.getEquip("guanshi");
+      const res = await player.chooseToDiscard(
+        "he",
+        2,
+        "贯石斧：是否熔铸两张牌（弃置两张牌并摸一张牌），令此【杀】依然造成伤害？",
+        (c) => c !== equipCard
+      ).set("ai", (card) => {
+        if (get.damageEffect(trigger.target, player, player, get.nature(trigger.card)) <= 0) return 0;
+        return 7.5 - get.value(card, player);
+      }).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      await player.draw(1);
+      trigger.untrigger();
+      trigger.trigger("shaHit");
+      trigger._result.bool = false;
+      trigger._result.result = null;
+    },
+  },
+
+  // ---------------- 魔改装备：麒麟弓（杀造成伤害时弃置目标装备区任意一张牌） ----------------
+  qilin_skill: {
+    equipSkill: true,
+    trigger: { source: "damageBegin2" },
+    filter(event) {
+      return event.card && event.card.name === "sha" && event.player.countCards("e") > 0;
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseBool(`麒麟弓：是否弃置${get.translation(trigger.player)}装备区里的一张牌？`).set("ai", () => {
+        return get.attitude(player, trigger.player) <= 0;
+      }).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      await player.discardPlayerCard(trigger.player, "e", true);
+    },
+  },
+
+  // ---------------- 魔改装备：仁王盾（黑杀无效 + 轮次技：黑锦囊无效） ----------------
+  renwang_skill: {
+    equipSkill: true,
+    trigger: { target: "shaBefore" },
+    forced: true,
+    filter(event, player) {
+      if (player.hasSkillTag("unequip2")) return false;
+      if (event.player.hasSkillTag("unequip", false, { name: event.card ? event.card.name : null, target: player, card: event.card })) {
+        return false;
+      }
+      return event.card.name === "sha" && get.color(event.card) === "black";
+    },
+    async content(event, trigger) {
+      trigger.cancel();
+    },
+    group: ["xymy_renwang_trick"],
+  },
+  xymy_renwang_trick: {
+    equipSkill: true,
+    round: 1,
+    trigger: { target: "useCardToTarget" },
+    filter(event, player) {
+      if (player.hasSkillTag("unequip2")) return false;
+      if (event.player.hasSkillTag("unequip", false, { name: event.card ? event.card.name : null, target: player, card: event.card })) {
+        return false;
+      }
+      const t = get.type(event.card);
+      return (t === "trick" || t === "delay") && get.color(event.card) === "black";
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseBool(`仁王盾（轮次技）：是否令黑色锦囊【${get.translation(trigger.card)}】对你无效？`).set("ai", () => {
+        return get.effect(player, trigger.card, trigger.player, player) < 0;
+      }).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      trigger.excluded.add(player);
+    },
+  },
+
+  // ---------------- 魔改装备：藤甲（普杀/南蛮/万箭无效，不无效刺杀；火伤+1锁定，然后可弃藤甲摸1） ----------------
+  tengjia1: {
+    equipSkill: true,
+    trigger: { target: ["useCardToBefore", "shaBefore"] },
+    forced: true,
+    filter(event, player) {
+      if (player.hasSkillTag("unequip2")) return false;
+      if (event.player.hasSkillTag("unequip", false, { name: event.card ? event.card.name : null, target: player, card: event.card })) {
+        return false;
+      }
+      if (event.card.name === "nanman" || event.card.name === "wanjian") return true;
+      // 仅无效普【杀】，不无效火杀、雷杀、刺杀
+      if (event.card.name === "sha" && !game.hasNature(event.card)) return true;
+      return false;
+    },
+    async content(event, trigger) {
+      trigger.cancel();
+    },
+  },
+  tengjia2: {
+    equipSkill: true,
+    trigger: { player: "damageBegin3" },
+    forced: true,
+    filter(event, player) {
+      if (!event.hasNature("fire")) return false;
+      if (player.hasSkillTag("unequip2")) return false;
+      if (event.source && event.source.hasSkillTag("unequip", false, { name: event.card ? event.card.name : null, target: player, card: event.card })) {
+        return false;
+      }
+      return true;
+    },
+    async content(event, trigger, player) {
+      trigger.num++;
+      trigger.xymyTengjiaFired = true;
+    },
+  },
+  tengjia3: {
+    equipSkill: true,
+    trigger: { player: "damageEnd" },
+    filter(event, player) {
+      return Boolean(event.xymyTengjiaFired && player.getEquip("tengjia"));
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseBool("藤甲：是否弃置装备区里的【藤甲】并摸一张牌？").set("ai", () => player.hp <= 2).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      const tj = player.getEquip("tengjia");
+      if (tj) {
+        await player.discard(tj);
+        await player.draw(1);
+      }
+    },
+  },
+
+  // ---------------- 魔改装备：丈八蛇矛（范围3；两张同类型牌转化的杀伤害+1） ----------------
+  zhangba_skill: {
+    equipSkill: true,
+    enable: ["chooseToUse", "chooseToRespond"],
+    filterCard: true,
+    selectCard: 2,
+    position: "hs",
+    viewAs: { name: "sha" },
+    complexCard: true,
+    filter(event, player) {
+      return player.countCards("hs") >= 2;
+    },
+    prompt: "将两张手牌当作【杀】使用或打出（两张同类型牌转化的【杀】伤害+1）",
+    check(card) {
+      return 6 - get.value(card);
+    },
+    onuse(result, player) {
+      if (result.cards && result.cards.length === 2) {
+        const t1 = get.type(result.cards[0]);
+        const t2 = get.type(result.cards[1]);
+        if (t1 === t2) {
+          result.card.storage = result.card.storage || {};
+          result.card.storage.xymyZhangbaBonus = true;
+        }
+      }
+    },
+    ai: {
+      respondSha: true,
+      skillTagFilter(player) {
+        return player.countCards("hs") >= 2;
+      },
+    },
+  },
+  _xymy_zhangba_bonus: {
+    trigger: { source: "damageBegin1" },
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Boolean(event.card && event.card.storage && event.card.storage.xymyZhangbaBonus);
+    },
+    async content(event, trigger) {
+      trigger.num++;
+    },
+  },
+
+  // ---------------- 魔改装备：朱雀羽扇（范围4；可将杀改为火杀或雷杀） ----------------
+  zhuque_skill: {
+    equipSkill: true,
+    trigger: { player: "useCard1" },
+    filter(event) {
+      return event.card.name === "sha";
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseControl("火【杀】", "雷【杀】", "cancel2").set("prompt", "朱雀羽扇：是否将此【杀】改为火【杀】或雷【杀】？").set("ai", () => {
+        const t = trigger.targets && trigger.targets[0];
+        if (t && t.getEquip("tengjia")) return "火【杀】";
+        if (t && t.isLinked()) return "雷【杀】";
+        return "cancel2";
+      }).forResult();
+      event.result = { bool: Boolean(res && res.control && res.control !== "cancel2"), cost_data: res?.control };
+    },
+    async content(event, trigger, player) {
+      const nat = event.cost_data === "火【杀】" ? "fire" : "thunder";
+      game.setNature(trigger.card, nat);
+      game.log(player, "发动【朱雀羽扇】，将", trigger.card, "改为", get.translation(nat) + "【杀】");
+    },
+  },
+
+  // ---------------- 新装备：倚天剑 ----------------
+  xymy_yitianjian_skill: {
+    equipSkill: true,
+    trigger: { source: "damageSource" },
+    filter(event, player) {
+      return event.card && event.card.name === "sha" && (player.countCards("h") > 0 || player.countCards("he") > 0);
+    },
+    async cost(event, trigger, player) {
+      const opts = [];
+      if (player.countCards("h") > 0 && player.isDamaged()) opts.push("弃置一张手牌并回复1点体力");
+      if (player.countCards("he") > 0) opts.push("重铸一张牌并获得1点护甲");
+      opts.push("cancel2");
+      const res = await player.chooseControl(opts).set("prompt", "倚天剑：选择一项").set("ai", () => {
+        if (player.isDamaged() && opts.includes("弃置一张手牌并回复1点体力")) return "弃置一张手牌并回复1点体力";
+        if (opts.includes("重铸一张牌并获得1点护甲")) return "重铸一张牌并获得1点护甲";
+        return "cancel2";
+      }).forResult();
+      event.result = { bool: Boolean(res && res.control !== "cancel2"), cost_data: res?.control };
+    },
+    async content(event, trigger, player) {
+      if (event.cost_data && event.cost_data.startsWith("弃置")) {
+        const d = await player.chooseToDiscard("h", true, "倚天剑：弃置一张手牌以回复1点体力").forResult();
+        if (d && d.bool) await player.recover(1);
+      } else {
+        const r = await player.chooseCard("he", true, "倚天剑：选择一张牌重铸并获得1点护甲").forResult();
+        if (r && r.bool && r.cards && r.cards.length) {
+          await player.recast(r.cards);
+          if (player.hujia < 5) await player.changeHujia(1);
+        }
+      }
+    },
+  },
+
+  // ---------------- 新装备：精银甲（不可无效且不可无视） ----------------
+  xymy_jingyinjia_skill: {
+    equipSkill: true,
+    charlotte: true,
+    superCharlotte: true,
+    enable: ["chooseToRespond"],
+    filterCard: true,
+    position: "h",
+    viewAs: { name: "shan" },
+    viewAsFilter(player) {
+      return player.countCards("h") > 0;
+    },
+    prompt: "精银甲：将一张手牌视为【闪】打出",
+    check(card) { return 6 - get.value(card); },
+    group: ["xymy_jingyinjia_draw"],
+    ai: {
+      respondShan: true,
+      skillTagFilter(player) {
+        return player.countCards("h") > 0;
+      },
+    },
+  },
+  xymy_jingyinjia_draw: {
+    equipSkill: true,
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "respond" },
+    forced: true,
+    filter(event) {
+      // 打出非转化【闪】
+      return event.card && event.card.name === "shan" && event.cards && event.cards.length === 1 && event.cards[0].name === "shan";
+    },
+    async content(event, trigger, player) {
+      await player.draw(1);
+    },
+  },
+
+  // ---------------- 新装备：护心镜 ----------------
+  xymy_huxinjing_skill: {
+    equipSkill: true,
+    trigger: { player: "damageBegin4" },
+    filter(event, player) {
+      if (player.hasSkillTag("unequip2")) return false;
+      if (event.source && event.source.hasSkillTag("unequip", false, { name: event.card ? event.card.name : null, target: player, card: event.card })) {
+        return false;
+      }
+      const isFatal = event.num >= player.hp + (event.nohujia ? 0 : player.hujia);
+      return (event.num > 1 || isFatal) && Boolean(player.getEquip("xymy_huxinjing"));
+    },
+    async cost(event, trigger, player) {
+      const res = await player.chooseBool(`护心镜：是否弃置【护心镜】防止此次 ${trigger.num} 点伤害并摸 ${trigger.num} 张牌？`).set("ai", () => true).forResult();
+      event.result = { bool: Boolean(res && res.bool) };
+    },
+    async content(event, trigger, player) {
+      const eq = player.getEquip("xymy_huxinjing");
+      const n = trigger.num;
+      trigger.cancel();
+      if (eq) await player.discard(eq);
+      await player.draw(n);
+    },
+  },
+
+  // ---------------- 新装备：天机图 ----------------
+  xymy_tianjitu_enter: {
+    equipSkill: true,
+    trigger: { player: "equipAfter" },
+    forced: true,
+    filter(event, player) {
+      if (!event.card || event.card.name !== "xymy_tianjitu") return false;
+      const tj = player.getEquip("xymy_tianjitu");
+      return player.countCards("he", (c) => c !== tj) > 0;
+    },
+    async content(event, trigger, player) {
+      const tj = player.getEquip("xymy_tianjitu");
+      await player.chooseToDiscard("he", true, (c) => c !== tj, "天机图：请弃置一张其他牌");
+    },
+  },
+  xymy_tianjitu_leave: {
+    equipSkill: true,
+    trigger: { player: "loseAfter", global: ["equipAfter", "addJudgeAfter", "gainAfter", "loseAsyncAfter", "addToExpansionAfter"] },
+    forced: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_tianjitu"));
+    },
+    async content(event, trigger, player) {
+      const need = 7 - player.countCards("h");
+      if (need > 0) await player.draw(need);
+    },
+  },
+};
+
+const translate = {
+  xymy_deck: "行于迷域牌堆",
+  xymy_shanshan: "闪闪",
+  xymy_shanshan_info: "可以抵消【杀】，也可以如【无懈可击】般抵消任意锦囊牌（且不能被【无懈可击】抵消）；结算后，你获得被抵消的牌。",
+  xymy_zhujin: "逐近弃远",
+  xymy_zhujin_info: "出牌阶段，对一名其他角色使用。若你与其的距离大于1，你弃置其区域里的一张牌；若你与其的距离为1，你获得其区域里的一张牌。",
+  xymy_dongzhu: "洞烛先机",
+  xymy_dongzhu_info: "出牌阶段，对你使用。目标角色卜算2，然后摸两张牌。",
+  xymy_zengbing: "增兵减灶",
+  xymy_zengbing_info: "出牌阶段，对一名角色使用。目标角色摸三张牌，然后选择一项：1.弃置一张非基本牌；2.弃置两张牌。",
+  xymy_fulei: "浮雷",
+  xymy_fulei_info: "出牌阶段，对你使用。将【浮雷】置入你的判定区。若判定结果为黑桃，目标角色受到X点雷电伤害（X为此【浮雷】判定为黑桃的累计次数）。判定完成后将之置入下家的判定区。",
+  xymy_shushang: "树上开花",
+  xymy_shushang_info: "出牌阶段，对你使用。你弃置至多两张牌，然后摸等量的牌；若你以此法弃置了装备牌，则多摸两张牌。",
+  xymy_shuiyan: "水淹七军",
+  xymy_shuiyan_info: "出牌阶段，对一名其他角色使用。目标角色选择一项：1.弃置包含装备区在内的至少两张装备牌；2.受到你造成的1点雷电伤害。",
+  xymy_xieling: "挟令",
+  xymy_xieling_info: "出牌阶段，对你使用。目标角色可结束出牌阶段并于回合结束时选择一项：1.获得一个额外阶段；2.弃置一张牌，获得两个不同的额外阶段（可选判定/摸牌/出牌/弃牌）。",
+  xymy_shezhan: "舌战群儒",
+  xymy_shezhan_info: "出牌阶段，对你使用。目标角色摸一张牌后，所有其他角色选择是否与你同时拼点，若你的拼点牌点数最大（含并列）或无人拼点，你摸两张牌。",
+  xymy_diaobing: "调兵遣将",
+  xymy_diaobing_info: "出牌阶段，对你与所有有手牌的其他角色使用。你摸一张牌，亮出牌堆顶X张牌（X为存活人数一半向上取整），依次可用一张手牌交换亮出牌，最后你将亮出牌按任意顺序放回牌堆顶或牌堆底。",
+  xymy_chuqibuyi: "出其不意",
+  xymy_chuqibuyi_info: "出牌阶段，对一名其他角色使用。目标角色进行判定，若不弃置一张与判定牌同花色的手牌，则受到1点无来源伤害。",
+  xymy_huoshaolianying: "火烧连营",
+  xymy_huoshaolianying_info: "出牌阶段，对与你距离最小的所有其他角色使用。目标角色各受到1点无来源火焰伤害。",
+  xymy_jinchan: "金蝉脱壳",
+  xymy_jinchan_info: "你成为即时牌的目标时，可弃置此牌令之对你无效（不算使用，不能被无懈）。此牌被弃置时，你摸一张牌；若为你的最后一张手牌，改为摸两张。",
+  xymy_yuanjiao: "远交近攻",
+  xymy_yuanjiao_info: "出牌阶段，对手牌数与体力值之和最小的一名其他角色使用。目标角色摸一张牌，然后你摸三张牌。",
+
+  // 魔改与新装备译名与描述
+  wugu_info: "出牌阶段，对所有角色使用。亮出牌堆顶（目标数+2）张牌，每名目标角色依次选择并获得其中一张，余下牌置入弃牌堆。",
+  huogong_info: "出牌阶段，对一名有手牌的角色使用。目标角色展示一张手牌，然后你可重铸一张同花色手牌或弃置一张同颜色手牌，对其造成1点火焰伤害。",
+  cixiong_info: "当你使用【杀】指定一名与你性别不同的角色为目标后，你可令其弃置一张手牌，然后你摸一张牌。",
+  qinggang: "青钢剑",
+  qinggang_skill: "青钢剑",
+  qinggang_info: "攻击范围3。锁定技，你的【杀】无视目标的防具、护甲与技能（【精银甲】除外）。",
+  bagua_info: "当你需要使用或打出【闪】时，可进行判定：若为红色，视为使用或打出一张【闪】；若为红桃或黑桃，你获得判定牌。",
+  baiyin_info: "锁定技，你受到大于1点的伤害时将伤害改为1；当你失去装备区里的【白银狮子】后，你回复1点体力并摸一张牌。",
+  guding_info: "锁定技，当你使用【杀】对目标造成伤害时，若其没有手牌或没有装备牌，此伤害+1。",
+  guanshi_info: "你使用的【杀】被抵消时，你可以熔铸两张牌（弃置两张其他牌并摸一张牌），令此【杀】依然造成伤害。",
+  hanbing_info: "攻击范围3。当你因执行【杀】的效果造成伤害时，若目标有可弃置的牌，可防止此伤害并依次弃置其两张牌。",
+  qilin_info: "当你使用【杀】对目标造成伤害时，你可以弃置其装备区里的一张牌。",
+  renwang_info: "锁定技，黑色【杀】对你无效。轮次技，你成为黑色锦囊牌的目标时，可令之对你无效。",
+  tengjia_info: "锁定技，【南蛮入侵】【万箭齐发】和普【杀】对你无效（不无效刺杀）；受到火焰伤害时伤害+1，然后可弃置此牌摸一张牌。",
+  zhangba_info: "攻击范围3。你可将两张手牌当【杀】使用或打出，用两张类型相同的牌转化的【杀】造成的伤害+1。",
+  zhuque_info: "攻击范围4。当你使用【杀】时，你可将此【杀】改为火【杀】或雷【杀】。",
+
+  xymy_yitianjian: "倚天剑",
+  xymy_yitianjian_skill: "倚天剑",
+  xymy_yitianjian_info: "攻击范围2。当你使用【杀】造成伤害后，你可弃置一张手牌并回复1点体力，或重铸一张牌并获得1点护甲。",
+  xymy_jingyinjia: "精银甲",
+  xymy_jingyinjia_skill: "精银甲",
+  xymy_jingyinjia_info: "你可将一张手牌视为【闪】打出；你打出非转化【闪】时摸一张牌。【精银甲】的技能不会无效且不能被无视。",
+  xymy_huxinjing: "护心镜",
+  xymy_huxinjing_skill: "护心镜",
+  xymy_huxinjing_info: "防具（可对其他角色使用）。当你受到致命或大于1点的伤害时，可弃置此牌防止之，然后摸伤害值张牌。",
+  xymy_tianjitu: "天机图",
+  xymy_tianjitu_info: "宝物。锁定技，此牌进入你的装备区时，你弃置一张其他牌；此牌离开你的装备区时，你将手牌摸至七张。",
+
+  xymy_weishengzhang: "未声张的怒火",
+  xymy_weishengzhang_info: "进攻坐骑（-1马）：你计算与其他角色的距离-1。",
+  xymy_canyanchangren: "灿焰长刃",
+  xymy_canyanchangren_info: "进攻坐骑（-1马）：你计算与其他角色的距离-1。",
+  xymy_huangjinchuan: "黄金船",
+  xymy_huangjinchuan_info: "进攻坐骑（-1马）：你计算与其他角色的距离-1。",
+  xymy_xiaolimao: "小栗帽",
+  xymy_xiaolimao_info: "防御坐骑（+1马）：其他角色计算与你的距离+1。",
+  xymy_ningjiedemeng: "凝结的梦",
+  xymy_ningjiedemeng_info: "防御坐骑（+1马）：其他角色计算与你的距离+1。",
+  xymy_miyu: "米浴",
+  xymy_miyu_info: "防御坐骑（+1马）：其他角色计算与你的距离+1。",
+  xymy_luoxinnante: "罗辛南特",
+  xymy_luoxinnante_info: "防御坐骑（+1马）：其他角色计算与你的距离+1。",
+};
+
+if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
+  lib.arenaReady.push(function () {
+    if (lib.card) {
+      if (lib.card.qinggang) lib.card.qinggang.distance = { attackFrom: -2 };
+      if (lib.card.hanbing) lib.card.hanbing.distance = { attackFrom: -2 };
+      if (lib.card.zhangba) lib.card.zhangba.distance = { attackFrom: -2 };
+      if (lib.card.zhuque) lib.card.zhuque.distance = { attackFrom: -3 };
+    }
+  });
+}
+
+const type = "card";
+const xymy_deck = {
+  name: "xymy_deck",
+  connect: true,
+  card: cards,
+  skill: skills,
+  translate,
+  list: XYMY_DECK_LIST,
+};
+export { xymy_deck as default, type };

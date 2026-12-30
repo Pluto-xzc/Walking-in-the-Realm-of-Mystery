@@ -5,6 +5,7 @@ window.noname_package = {
 	card: {
 		standard: "标准",
 		extra: "军争",
+		xymy_deck: "行于迷域牌堆",
 	},
 	play: {},
 	mode: {
