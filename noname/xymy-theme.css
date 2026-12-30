@@ -222,6 +222,24 @@ html, body {
   filter: grayscale(0.85) opacity(0.68);
 }
 
+/* 铁索连环（横置状态）：仅武将立绘图片轻斜 -4.5° + 琥珀细框，名字/血条/身份/装备均保持端正 */
+.player.linked,
+.player.linked2 {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.player.linked > .avatar,
+.player.linked > .avatar2,
+.player.linked2 > .avatar,
+.player.linked2 > .avatar2 {
+  transform: rotate(-4.5deg) !important;
+  box-shadow: 0 0 0 2px #d97706, 0 8px 18px rgba(217, 119, 6, 0.26) !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
+}
+.player > .chain {
+  display: none !important;
+}
+
 .player > .avatar,
 .player > .avatar2,
 #window #arena .player > .avatar,
@@ -735,7 +753,7 @@ html, body {
 .player > .judges > div,
 .player > .marks > div {
   position: static !important;
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center !important;
   justify-content: center !important;
   width: auto !important;
@@ -755,6 +773,12 @@ html, body {
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+}
+.player > .marks > div[style*="display: none"],
+.player > .marks > div[style*="display:none"],
+.player > .judges > div[style*="display: none"],
+.player > .judges > div[style*="display:none"] {
+  display: none !important;
 }
 .player > .judges > .card > .xymy-card-face,
 .player > .marks > .card > .xymy-card-face {
