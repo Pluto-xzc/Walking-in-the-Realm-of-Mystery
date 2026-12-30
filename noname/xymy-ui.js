@@ -11,7 +11,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
   "use strict";
 
   const SUIT_MAP = { spade: "♠", heart: "♥", club: "♣", diamond: "♦" };
-  const TYPE_MAP = { basic: "基本", trick: "锦囊", delay: "延时锦囊", equip: "装备" };
+  const TYPE_MAP = { basic: "基本", trick: "锦囊", delay: "延时锦囊", equip: "装备", xymy_blessing: "星神赐福" };
   const SUB_MAP = {
     equip1: "装备 · 武器",
     equip2: "装备 · 防具",
@@ -241,7 +241,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
             return String(a);
           });
           const text = parts.join(" ");
-          const kind = /伤害|死亡|濒死|失去.*体力/.test(text) ? "is-dmg" : "";
+          const kind = /【本局轮换牌组】/.test(text) ? "is-turn" : (/伤害|死亡|濒死|失去.*体力/.test(text) ? "is-dmg" : "");
           appendLog(text, kind);
         } catch {}
         return origLog(...args);

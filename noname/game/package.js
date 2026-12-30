@@ -6,6 +6,7 @@ window.noname_package = {
 		standard: "标准",
 		extra: "军争",
 		xymy_deck: "行于迷域牌堆",
+		xymy_rotation: "轮换牌组",
 	},
 	play: {},
 	mode: {

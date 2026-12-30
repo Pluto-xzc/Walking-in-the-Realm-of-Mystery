@@ -6375,9 +6375,6 @@ ${error}`);
       td = document.createElement("td");
       td.innerHTML = "杀敌";
       tr.appendChild(td);
-      td = document.createElement("td");
-      td.innerHTML = "手牌";
-      tr.appendChild(td);
       table.appendChild(tr);
       for (i = 0; i < game.players.length; i++) {
         tr = document.createElement("tr");
@@ -6429,22 +6426,6 @@ ${error}`);
         }
         td.innerHTML = num;
         tr.appendChild(td);
-        td = document.createElement("td");
-        let target = game.players[i];
-        const poptipId = get.id();
-        poptipData.set(target.playerid, [poptipId, hsMap.get(target) ?? []]);
-        game.broadcastAll((item) => lib.poptip.add(item), {
-          id: poptipId,
-          name: `<img style="width:15px; vertical-align: middle;" src="${lib.assetURL}image/card/handcard.png">`,
-          dialog(dialog2) {
-            let hs = hsMap.get(target) ?? [];
-            dialog2.add(`${get.translation(target)}的手牌`);
-            dialog2[hs.length > 0 ? "addSmall" : "addText"](hs.length > 0 ? hs : "（没有手牌）");
-            return dialog2;
-          }
-        });
-        td.innerHTML = get.poptip(poptipId);
-        tr.appendChild(td);
         table.appendChild(tr);
       }
       dialog.add(ui.create.div(".placeholder"));
@@ -6470,9 +6451,6 @@ ${error}`);
         tr.appendChild(td);
         td = document.createElement("td");
         td.innerHTML = "杀敌";
-        tr.appendChild(td);
-        td = document.createElement("td");
-        td.innerHTML = "手牌";
         tr.appendChild(td);
         table.appendChild(tr);
       }
@@ -6525,22 +6503,6 @@ ${error}`);
           }
         }
         td.innerHTML = num;
-        tr.appendChild(td);
-        td = document.createElement("td");
-        let target = game.dead[i];
-        const poptipId = get.id();
-        poptipData.set(target.playerid, [poptipId, hsMap.get(target) ?? []]);
-        game.broadcastAll((item) => lib.poptip.add(item), {
-          id: poptipId,
-          name: `<img style="width:15px; vertical-align: middle;" src="${lib.assetURL}image/card/handcard.png">`,
-          dialog(dialog2) {
-            let hs = hsMap.get(target) ?? [];
-            dialog2.add(`${get.translation(target)}的手牌`);
-            dialog2[hs.length > 0 ? "addSmall" : "addText"](hs.length > 0 ? hs : "（没有手牌）");
-            return dialog2;
-          }
-        });
-        td.innerHTML = get.poptip(poptipId);
         tr.appendChild(td);
         table.appendChild(tr);
       }

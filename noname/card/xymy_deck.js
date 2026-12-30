@@ -1725,12 +1725,16 @@ const translate = {
 
 if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
   lib.arenaReady.push(function () {
+    // 确保魔改牌、技能与译文始终覆盖 standard/extra 原版定义
     if (lib.card) {
+      Object.assign(lib.card, cards);
       if (lib.card.qinggang) lib.card.qinggang.distance = { attackFrom: -2 };
       if (lib.card.hanbing) lib.card.hanbing.distance = { attackFrom: -2 };
       if (lib.card.zhangba) lib.card.zhangba.distance = { attackFrom: -2 };
       if (lib.card.zhuque) lib.card.zhuque.distance = { attackFrom: -3 };
     }
+    if (lib.skill) Object.assign(lib.skill, skills);
+    if (lib.translate) Object.assign(lib.translate, translate);
   });
 }
 

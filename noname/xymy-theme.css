@@ -58,13 +58,13 @@ html, body {
   text-shadow: none !important;
 }
 
-/* 全宽规范牌桌坐标系（消除 long2 负偏移，预留顶部系统栏与顶行武将外置名字安全区） */
+/* 规范牌桌坐标系：左右留出安全留白，防止最右侧座位的外置血条/身份/手牌数被屏幕裁切 */
 #window #arena,
 #window #arena.long,
 #window #arena.long2 {
-  left: 0 !important;
-  right: 0 !important;
-  width: 100% !important;
+  left: 44px !important;
+  right: 54px !important;
+  width: calc(100% - 98px) !important;
   top: 82px !important;
   height: calc(100% - 86px) !important;
 }
@@ -474,7 +474,7 @@ html, body {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14) !important;
 }
 
-/* 身份角标：挪到名字右侧与血条/护甲上侧的外部交接处，不遮挡立绘 */
+/* 身份角标：名字右侧与血条/护甲上侧外部交接处，干净利落苹果微章（无怪框、无拉伸字体） */
 .player > .identity,
 #window #arena .player > .identity {
   position: absolute !important;
@@ -482,47 +482,112 @@ html, body {
   right: auto !important;
   top: auto !important;
   bottom: calc(100% + 6px) !important;
-  width: 24px !important;
-  height: 24px !important;
-  line-height: 24px !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   border-radius: 8px !important;
   background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid var(--xymy-border-strong) !important;
-  box-shadow: var(--xymy-shadow-sm) !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  text-align: center !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1) !important;
   color: #4b5563 !important;
+  transform: none !important;
+  overflow: hidden !important;
   z-index: 21 !important;
 }
-.player > .identity > div {
+.player > .identity > div,
+#window #arena .player > .identity > div {
   position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   width: 100% !important;
   height: 100% !important;
-  line-height: 22px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--xymy-font) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  transform: none !important;
   color: inherit !important;
 }
-.player > .identity[data-color="r"] { color: #d93025 !important; }
-.player > .identity[data-color="y"] { color: #d97706 !important; }
-.player > .identity[data-color="g"] { color: #16a34a !important; }
-.player > .identity[data-color="b"] { color: #0071e3 !important; }
+.player > .identity[data-color="r"] {
+  background: #fef2f2 !important;
+  border-color: rgba(217, 48, 37, 0.32) !important;
+  color: #c81e1e !important;
+}
+.player > .identity[data-color="y"] {
+  background: #fffbeb !important;
+  border-color: rgba(217, 119, 6, 0.34) !important;
+  color: #b45309 !important;
+}
+.player > .identity[data-color="g"] {
+  background: #f0fdf4 !important;
+  border-color: rgba(22, 163, 74, 0.32) !important;
+  color: #15803d !important;
+}
+.player > .identity[data-color="b"] {
+  background: #eff6ff !important;
+  border-color: rgba(0, 113, 227, 0.32) !important;
+  color: #0071e3 !important;
+}
 
-.player > .count {
+/* 手牌数：挪到武将图片外侧右下（贴着右边，血条下方） */
+.player > .count,
+#window #arena .player > .count {
   position: absolute !important;
-  right: 6px !important;
-  bottom: 6px !important;
-  left: auto !important;
-  min-width: 22px !important;
+  left: calc(100% + 8px) !important;
+  right: auto !important;
+  bottom: 0 !important;
+  top: auto !important;
+  min-width: 24px !important;
   height: 22px !important;
   line-height: 22px !important;
-  padding: 0 5px !important;
+  padding: 0 6px !important;
   border-radius: 7px !important;
   background: rgba(29, 29, 31, 0.86) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16) !important;
   color: #ffffff !important;
   font-size: 12px !important;
   font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
   text-align: center !important;
-  z-index: 16 !important;
+  z-index: 19 !important;
+}
+
+/* 判定区（延时锦囊）与标记区（木牛流马等）：统一外置到武将图片正下方，最宽不超过角色牌宽度 */
+.player > .judges,
+.player > .marks,
+#window #arena .player > .judges,
+#window #arena .player > .marks {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: calc(100% + 5px) !important;
+  bottom: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  z-index: 19 !important;
+  pointer-events: auto !important;
+}
+.player > .judges:not(:empty) ~ .marks {
+  top: calc(100% + 32px) !important;
 }
 
 /* ==========================================================================
@@ -532,10 +597,10 @@ html, body {
 #window #arena > .player[data-position="0"],
 #window #arena.long > .player[data-position="0"],
 #window #arena.long2 > .player[data-position="0"] {
-  left: 124px !important;
+  left: 78px !important;
   right: auto !important;
   top: auto !important;
-  bottom: 14px !important;
+  bottom: 28px !important;
   width: 118px !important;
   height: 158px !important;
 }
@@ -548,11 +613,11 @@ html, body {
 #window #arena.long:not(.chess) > #me,
 #window #arena.long2:not(.chess) > #me,
 #window #arena.oblongcard:not(.chess) > #me {
-  left: 302px !important;
-  right: 16px !important;
+  left: 256px !important;
+  right: 8px !important;
   width: auto !important;
   top: auto !important;
-  bottom: 14px !important;
+  bottom: 28px !important;
   height: 158px !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -586,7 +651,7 @@ html, body {
   right: 0 !important;
   width: 100% !important;
   top: auto !important;
-  bottom: 188px !important;
+  bottom: 200px !important;
   height: auto !important;
   min-height: 44px !important;
   text-align: center !important;
@@ -664,23 +729,32 @@ html, body {
   overflow: hidden !important;
   transition: transform 0.18s ease, box-shadow 0.18s ease !important;
 }
-/* 判定区（乐/兵/闪电）与标记区（木牛流马等）保持小巧胶囊，不被放大为手牌 */
+/* 判定区（乐/兵/闪电/浮雷）与标记区（木牛流马等）保持小巧柔和胶囊 */
 .player > .judges > .card,
 .player > .marks > .card,
 .player > .judges > div,
 .player > .marks > div {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   width: auto !important;
   min-width: 24px !important;
-  height: 24px !important;
-  padding: 0 6px !important;
+  max-width: 118px !important;
+  height: 22px !important;
+  padding: 0 7px !important;
+  margin: 0 !important;
   border-radius: 7px !important;
   background: rgba(255, 255, 255, 0.94) !important;
   color: var(--xymy-ink) !important;
   border: 1px solid var(--xymy-border-strong) !important;
   box-shadow: var(--xymy-shadow-sm) !important;
-  font-size: 12px !important;
+  font-size: 11.5px !important;
   font-weight: 700 !important;
-  line-height: 22px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 .player > .judges > .card > .xymy-card-face,
 .player > .marks > .card > .xymy-card-face {
@@ -858,7 +932,33 @@ html, body {
   line-height: 1.65 !important;
 }
 
-/* 选将卡片与 28 扩展势力横排胶囊 */
+/* 轻量化悬浮提示条（如“请选择要使用的牌”）：柔和半透，不再突兀刺白 */
+#arena > .dialog.nobutton,
+#arena > .dialog.prompt,
+.dialog.prompt {
+  background: rgba(255, 255, 255, 0.66) !important;
+  backdrop-filter: saturate(160%) blur(14px) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(14px) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 99px !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
+  padding: 2px 18px !important;
+  width: auto !important;
+  min-width: 180px !important;
+  max-width: 460px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+#arena > .dialog.nobutton .caption,
+#arena > .dialog.prompt .caption,
+.dialog.prompt .caption {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #3a4150 !important;
+  padding: 6px 8px !important;
+}
+
+/* 选将卡片：纯净展示卡图本身，移除表面覆盖文字/势力/血条（详情全部右键查看） */
 .button.character {
   border-radius: 12px !important;
   background-size: cover !important;
@@ -868,37 +968,18 @@ html, body {
   box-shadow: var(--xymy-shadow-sm) !important;
   border: 1px solid var(--xymy-border) !important;
   overflow: hidden !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease !important;
 }
-.button.character > .name {
-  background: rgba(255, 255, 255, 0.92) !important;
-  color: var(--xymy-ink) !important;
-  border-radius: 6px !important;
-  padding: 2px 4px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  max-height: calc(100% - 34px) !important;
-  overflow: hidden !important;
-  line-height: 1.15 !important;
+.button.character:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--xymy-shadow-md) !important;
 }
+.button.character > .name,
 .button.character > .identity,
-.button.character > .group {
-  position: absolute !important;
-  top: 5px !important;
-  right: 5px !important;
-  left: auto !important;
-  width: auto !important;
-  height: auto !important;
-  padding: 2px 6px !important;
-  border-radius: 6px !important;
-  background: rgba(29, 29, 31, 0.84) !important;
-  color: #ffffff !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  line-height: 1.25 !important;
-  white-space: nowrap !important;
-  writing-mode: horizontal-tb !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25) !important;
-  z-index: 6 !important;
+.button.character > .group,
+.button.character > .hp,
+.button.character > .intro {
+  display: none !important;
 }
 .button.character.selected {
   box-shadow: 0 0 0 3px var(--xymy-accent), var(--xymy-shadow-md) !important;

@@ -29,7 +29,8 @@ function loadCard(cardConfig) {
       case "list":
         if (lib.config.mode === "connect") {
           lib.cardPackList[cardConfigName] ??= [];
-          lib.cardPackList[cardConfigName].addArray(configItem);
+          const resolved = typeof configItem == "function" ? configItem() : configItem;
+          lib.cardPackList[cardConfigName].addArray(resolved);
         } else if (lib.config.cards.includes(cardConfigName)) {
           let pile = typeof configItem == "function" ? configItem() : configItem;
           lib.cardPile[cardConfigName] ??= [];

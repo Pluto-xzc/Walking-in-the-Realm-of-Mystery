@@ -701,6 +701,8 @@ class Card extends HTMLDivElement {
           isExactArt = true;
         } else if (Card._xymyArtSet.has(rawKey)) {
           artUrl = `../images/cardimages/${encodeURIComponent(rawKey)}.webp`;
+          // 60张轮换牌原图均已印有专属精准花色点数，不叠加角标
+          if (String(card[2]).startsWith("xymy_rot_")) isExactArt = true;
         }
 
         if (!this.node.xymyFace) {

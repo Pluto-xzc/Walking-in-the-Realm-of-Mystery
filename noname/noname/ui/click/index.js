@@ -936,21 +936,11 @@ class Click {
     } else {
       num = ui.cardPile.childNodes.length;
     }
-    uiintro.add('剩余 <span style="font-family:xinwei">' + num);
+    uiintro.add('<div class="text center" style="font-size:15px;font-weight:700;">剩余 ' + num + " 张</div>");
     if (_status.connectMode) {
       return uiintro;
     }
-    uiintro.add('<div class="text center">轮数 <span style="font-family:xinwei">' + game.roundNumber + '</span>&nbsp;&nbsp;&nbsp;&nbsp;洗牌 <span style="font-family:xinwei">' + game.shuffleNumber + "</div>");
-    uiintro.add('<div class="text center">弃牌堆</div>');
-    if (ui.discardPile.childNodes.length) {
-      var list = [];
-      for (var i = 0; i < ui.discardPile.childNodes.length; i++) {
-        list.unshift(ui.discardPile.childNodes[i]);
-      }
-      uiintro.addSmall([list, "card"]);
-    } else {
-      uiintro.add('<div class="text center" style="padding-bottom:3px">无</div>');
-    }
+    uiintro.add('<div class="text center" style="font-size:13px;color:#5c6270;">轮数 <b>' + game.roundNumber + "</b> &nbsp;·&nbsp; 洗牌 <b>" + game.shuffleNumber + "</b></div>");
     return uiintro;
   }
   commonCardPileButton() {
