@@ -67,6 +67,12 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
    *    注：“← 返回图鉴”已原生置于顶部“选项”按钮左侧
    * ======================================================================== */
   function buildShell() {
+    if (!document.getElementById("xymy-boot-loader")) {
+      const loader = document.createElement("div");
+      loader.id = "xymy-boot-loader";
+      loader.innerHTML = '<div class="xymy-boot-card"><span class="xymy-boot-spin"></span><span>行于迷域 · 正在加载牌桌…</span></div>';
+      document.body.appendChild(loader);
+    }
     if (document.getElementById("xymy-toolbar")) return;
 
     const tb = document.createElement("div");
@@ -257,6 +263,18 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
           if (ui.deckMonitor && ui.deckMonitor.style.display !== "none") {
             ui.deckMonitor.style.display = "none";
           }
+
+          // 控制启动加载遮罩淡出 & 局内工具栏（中央区/弃牌堆/日志）仅在进入对局后显示
+          const splashEl = document.getElementById("splash");
+          const splashVisible = Boolean(splashEl && getComputedStyle(splashEl).display !== "none" && splashEl.childElementCount > 0);
+          const arenaReady = Boolean(document.getElementById("arena") && document.querySelector("#system1"));
+          const loader = document.getElementById("xymy-boot-loader");
+          if (loader && (splashVisible || arenaReady)) {
+            loader.classList.add("is-done");
+            setTimeout(() => loader.remove(), 320);
+          }
+          const inGame = !splashVisible && arenaReady;
+          document.body.classList.toggle("xymy-in-game", inGame);
 
           const curPhase = _status && _status.currentPhase;
           const curNum = curPhase ? curPhase.phaseNumber : -1;

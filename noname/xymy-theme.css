@@ -140,14 +140,14 @@ html, body {
   color: var(--xymy-accent) !important;
 }
 
-/* 顶部中央功能胶囊：中央区 / 弃牌堆 / 日志 */
+/* 顶部中央功能胶囊：中央区 / 弃牌堆 / 日志（仅局内显示，启动选模式页隐藏） */
 #xymy-toolbar {
   position: fixed !important;
   top: 8px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
   z-index: 99990 !important;
-  display: inline-flex !important;
+  display: none !important;
   align-items: center !important;
   gap: 4px !important;
   padding: 3px 5px !important;
@@ -157,6 +157,9 @@ html, body {
   border: 1px solid var(--xymy-border) !important;
   border-radius: 99px !important;
   box-shadow: var(--xymy-shadow-md) !important;
+}
+body.xymy-in-game #xymy-toolbar {
+  display: inline-flex !important;
 }
 .xymy-tb-btn {
   appearance: none;
@@ -1578,22 +1581,171 @@ html, body {
 }
 
 /* ==========================================================================
- * 10. 启动模式选择页（Splash）
+ * 10. 启动模式选择页（Apple HIG 卡片网格，横排清晰标题 + 副标题 + 左上角返回图鉴）
  * ========================================================================== */
 #splash {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  left: 0 !important;
+  top: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 28px !important;
+  padding: 28px !important;
+  box-sizing: border-box !important;
   background: transparent !important;
+  z-index: 80 !important;
+  overflow: auto !important;
 }
-#splash > div {
-  background: var(--xymy-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--xymy-border) !important;
-  border-radius: 16px !important;
-  box-shadow: var(--xymy-shadow-md) !important;
+#splash .xymy-splash-header {
+  position: static !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  text-align: center !important;
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+#splash .xymy-splash-brand {
+  position: static !important;
+  display: block !important;
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
   color: var(--xymy-ink) !important;
 }
-#splash > div:hover {
-  transform: translateY(-3px);
+#splash .xymy-splash-sub {
+  position: static !important;
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  color: var(--xymy-ink-2) !important;
+}
+#splash .xymy-splash-back {
+  position: fixed !important;
+  top: 14px !important;
+  left: 16px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 36px !important;
+  padding: 0 15px !important;
+  border-radius: 10px !important;
+  background: var(--xymy-surface) !important;
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border: 1px solid var(--xymy-border) !important;
+  box-shadow: var(--xymy-shadow-sm) !important;
+  color: var(--xymy-accent) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease !important;
+}
+#splash .xymy-splash-back:hover {
+  background: #ffffff !important;
+  transform: translateY(-1px);
+  box-shadow: var(--xymy-shadow-md) !important;
+}
+#splash .xymy-splash-grid {
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(176px, 204px)) !important;
+  gap: 16px !important;
+  width: auto !important;
+  max-width: 92vw !important;
+  height: auto !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+@media (max-width: 820px) {
+  #splash .xymy-splash-grid {
+    grid-template-columns: repeat(2, minmax(148px, 196px)) !important;
+  }
+}
+#splash .xymy-splash-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  width: auto !important;
+  height: 158px !important;
+  margin: 0 !important;
+  padding: 18px 18px 16px !important;
+  box-sizing: border-box !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  background-image: none !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--xymy-border) !important;
+  border-top: 3px solid var(--card-accent, var(--xymy-accent)) !important;
+  border-radius: 18px !important;
+  box-shadow: var(--xymy-shadow-md) !important;
+  color: var(--xymy-ink) !important;
+  cursor: pointer !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+}
+#splash .xymy-splash-card:hover {
+  transform: translateY(-4px) !important;
+  background: #ffffff !important;
+  border-color: var(--card-accent, var(--xymy-accent)) !important;
   box-shadow: var(--xymy-shadow-lg) !important;
+}
+#splash .xymy-splash-card.hidden {
+  opacity: 0 !important;
+  transform: translateY(10px) !important;
+  pointer-events: none !important;
+}
+#splash .xymy-splash-card .xymy-splash-tag {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 9px !important;
+  border-radius: 99px !important;
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: var(--card-accent, var(--xymy-accent)) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+}
+#splash .xymy-splash-card .xymy-splash-title {
+  position: static !important;
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  left: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  margin: 10px 0 6px !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  color: var(--xymy-ink) !important;
+  writing-mode: horizontal-tb !important;
+  text-align: left !important;
+}
+#splash .xymy-splash-card .xymy-splash-desc {
+  position: static !important;
+  display: block !important;
+  width: 100% !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  color: var(--xymy-ink-2) !important;
+  text-align: left !important;
+  white-space: normal !important;
+  word-break: break-word !important;
 }
 
 /* 隐藏不再使用的原版记牌器与右下角冗杂状态栏 */
