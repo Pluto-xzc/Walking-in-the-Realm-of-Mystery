@@ -1,4 +1,5 @@
 import { lib, game, ui, get, ai, _status } from "noname";
+import { terraHymnSkills, terraHymnTranslate } from "./skills/terra_hymn.js";
 
 const characters = {
   "xymy_c001": {
@@ -7,8 +8,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_yinyun",
-      "xymy_xianzou"
+      "xymy_fuxian",
+      "xymy_yingxiongzange"
     ],
     "img": "../images/character/埃拉托.webp"
   },
@@ -18,7 +19,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_shanchuan",
+      "xymy_yingyong"
     ],
     "img": "../images/character/帕拉斯.webp"
   },
@@ -28,17 +30,19 @@ const characters = {
     "hp": 5,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_rongxin",
+      "xymy_xuanlie"
     ],
     "img": "../images/character/火神.webp"
   },
   "xymy_c004": {
-    "sex": "female",
+    "sex": "none",
     "group": "xymy_g01",
     "hp": 4,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_duanzui",
+      "xymy_wentuo"
     ],
     "img": "../images/character/断罪者.webp"
   },
@@ -3288,7 +3292,7 @@ if (typeof lib !== "undefined") {
   lib.xymyGroupColors = {"xymy_g01":"#2563eb","xymy_g02":"#7c3aed","xymy_g03":"#059669","xymy_g04":"#db2777","xymy_g05":"#d97706","xymy_g06":"#0284c7","xymy_g07":"#4f46e5","xymy_g08":"#dc2626","xymy_g09":"#0d9488","xymy_g10":"#9333ea","xymy_g11":"#b91c1c","xymy_g12":"#0891b2","xymy_g13":"#475569","xymy_g14":"#e11d48","xymy_g15":"#6d28d9","xymy_g16":"#1d4ed8","xymy_g17":"#c2410c","xymy_g18":"#991b1b","xymy_g19":"#a21caf","xymy_g20":"#4338ca","xymy_g21":"#64748b","xymy_g22":"#b45309","xymy_g23":"#0f766e","xymy_g24":"#374151","xymy_g25":"#6b21a8","xymy_g26":"#be123c","xymy_g27":"#ec4899","xymy_g28":"#1e293b"};
 }
 
-game.import("character", function () {
+  game.import("character", function () {
   return {
     name: "xymy",
     connect: true,
@@ -3296,7 +3300,7 @@ game.import("character", function () {
     characterSort: {
       xymy: characterSort,
     },
-    skill: skills,
-    translate: translates,
+    skill: Object.assign({}, skills, terraHymnSkills),
+    translate: Object.assign({}, translates, terraHymnTranslate),
   };
 });

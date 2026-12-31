@@ -3253,6 +3253,9 @@ ${str}`);
     if (typeof obj != "object") {
       return;
     }
+    if (obj && obj._xymyVulcanSlot) {
+      return obj._xymyVulcanSlot;
+    }
     const name = get.name(obj, player);
     if (!lib.card[name]) {
       return;
