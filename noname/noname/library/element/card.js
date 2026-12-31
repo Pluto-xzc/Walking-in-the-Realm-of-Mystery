@@ -875,7 +875,7 @@ class Card extends HTMLDivElement {
         return true;
       }
     }
-    if (get.is.shownCard(this)) {
+    if (get.is.shownCard(this) || (this.hasGaintag && this.hasGaintag("xymy_mingzhi"))) {
       return true;
     }
     if (this._knowers && checkKnowers) {

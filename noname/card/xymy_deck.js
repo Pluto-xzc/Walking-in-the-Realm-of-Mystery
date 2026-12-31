@@ -1002,6 +1002,7 @@ const cards = {
 
 const skills = {
   // ---------------- 闪闪：可当闪（结算后拿杀），也可当不可被无懈的无懈（结算后拿被抵消的锦囊/无懈） ----------------
+  // 若被抵消的是实体牌或带实体底牌的转化牌，获得其底牌；纯虚空虚拟牌则不获得
   _xymy_shanshan_shan: {
     enable: ["chooseToRespond", "chooseToUse"],
     filterCard(card) {
@@ -1033,41 +1034,54 @@ const skills = {
     prompt: "将【闪闪】当不可被无懈的【无懈可击】使用（结算后获得被抵消的牌）",
     check() { return 1; },
   },
-  _xymy_shanshan_gain: {
-    trigger: { player: ["shaMiss", "useCardAfter"] },
+  _xymy_shanshan_gain_sha: {
+    trigger: { target: "shaMiss" },
     forced: true,
     silent: true,
     filter(event, player) {
-      if (event.name === "shaMiss") {
-        return event.responded && event.responded.card && event.responded.card.storage?.fromShanshan && event.cards && event.cards.length > 0;
-      }
-      if (event.name === "useCardAfter" && event.card && event.card.name === "wuxie" && event.card.storage?.fromShanshan) {
-        const respondTo = event.respondTo;
-        return respondTo && respondTo[1];
-      }
-      return false;
+      const respCard = event.responded?.card || event._result?.card || event._result?.result?.card;
+      return Boolean(respCard?.storage?.fromShanshan && ((event.cards && event.cards.length) || (event.card?.cards && event.card.cards.length)));
     },
     async content(event, trigger, player) {
-      let toGain = [];
-      if (trigger.name === "shaMiss") {
-        toGain = trigger.cards.filter((c) => get.position(c) === "d" || get.position(c) === "o" || ui.discardPile.contains(c));
-      } else {
-        const targetCard = trigger.respondTo[1];
-        const raw = targetCard.cards && targetCard.cards.length ? targetCard.cards : (get.itemtype(targetCard) === "card" ? [targetCard] : []);
-        toGain = raw.filter((c) => get.itemtype(c) === "card");
+      const raw = (trigger.cards && trigger.cards.length) ? trigger.cards.slice() : (trigger.card?.cards || []).slice();
+      const toGain = raw.filter((c) => get.itemtype(c) === "card");
+      if (toGain.length) {
+        await player.gain(toGain, "gain2");
       }
+    },
+  },
+  _xymy_shanshan_gain_wuxie: {
+    trigger: { player: "useCardAfter" },
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Boolean(event.card?.name === "wuxie" && event.card.storage?.fromShanshan && event.respondTo && event.respondTo[1]);
+    },
+    async content(event, trigger, player) {
+      let rawCards = [];
+      const targetCard = trigger.respondTo[1];
+      if (targetCard && Array.isArray(targetCard.cards) && targetCard.cards.length) {
+        rawCards = targetCard.cards.slice();
+      } else if (get.itemtype(targetCard) === "card") {
+        rawCards = [targetCard];
+      } else {
+        const wuxieEvt = trigger.getParent("_wuxie");
+        const parentCards = wuxieEvt?.getParent()?.cards;
+        if (Array.isArray(parentCards) && parentCards.length) rawCards = parentCards.slice();
+      }
+      const toGain = rawCards.filter((c) => get.itemtype(c) === "card");
       if (toGain.length) {
         await player.gain(toGain, "gain2");
       }
     },
   },
 
-  // ---------------- 金蝉脱壳：成为即时牌目标时弃置无效；被弃置时摸1（最后手牌摸2） ----------------
+  // ---------------- 金蝉脱壳：成为即时牌目标时弃置无效；任何弃置途径（含重铸/熔铸/过河/弃牌阶段）均摸1（最后手牌摸2） ----------------
   _xymy_jinchan_dodge: {
     trigger: { target: "useCardToTarget" },
     filter(event, player) {
       const t = get.type(event.card);
-      if (t !== "basic" && t !== "trick") return false; // 即时牌：基本牌 + 非延时锦囊牌
+      if (t !== "basic" && t !== "trick") return false;
       return player.countCards("h", { name: "xymy_jinchan" }) > 0;
     },
     async cost(event, trigger, player) {
@@ -1087,22 +1101,111 @@ const skills = {
     },
   },
   _xymy_jinchan_discard_draw: {
-    trigger: { player: "loseAfter", global: ["loseAsyncAfter", "cardsDiscardAfter"] },
+    trigger: { player: "loseAfter", global: ["loseAsyncAfter"] },
     forced: true,
     filter(event, player) {
-      if (event.name === "lose" && event.type !== "discard") return false;
       const evtl = event.getl ? event.getl(player) : null;
-      const cards = evtl ? evtl.cards2 : (event.cards || []);
+      const cards = evtl ? evtl.cards2 : [];
       if (!cards || !cards.length) return false;
-      if (event.name !== "lose" && event.getParent()?.name !== "discard" && event.name !== "cardsDiscard") {
-        // 避免非弃置途径重复触发
-        if (event.type !== "discard") return false;
-      }
-      return cards.some((c) => c.name === "xymy_jinchan");
+      if (!cards.some((c) => c.name === "xymy_jinchan")) return false;
+      // 涵盖一切弃置途径：弃牌阶段、自身弃置、重铸、熔铸、过河拆桥、逐近弃远、技能弃置等
+      const pname = event.getParent()?.name || "";
+      const isDiscard = event.type === "discard" || pname === "discard" || pname === "recast" || pname === "chooseToDiscard" || pname === "discardPlayerCard" || event.stock;
+      return Boolean(isDiscard || event.type === "discard");
     },
     async content(event, trigger, player) {
+      const evtl = trigger.getl ? trigger.getl(player) : null;
+      const cnt = (evtl?.cards2 || []).filter((c) => c.name === "xymy_jinchan").length;
       const isLast = player.countCards("h") === 0;
-      await player.draw(isLast ? 2 : 1);
+      for (let i = 0; i < cnt; i++) {
+        await player.draw(isLast ? 2 : 1);
+      }
+    },
+  },
+
+  // ---------------- 全局共享扩展机制：除外区 / 明置转移 / 调离 / 溢出体力转护甲 ----------------
+  xymy_exile_zone: {
+    marktext: "除",
+    intro: {
+      name: "除外区",
+      content(storage, player) {
+        const list = player.storage.xymy_exile || [];
+        if (!list.length) return "当前无除外牌";
+        if (player === game.me || !game.me) {
+          return `共 ${list.length} 张：` + list.map((c) => get.translation(c)).join("、");
+        }
+        return `共 ${list.length} 张（仅持有者可见具体内容）`;
+      },
+    },
+  },
+  _xymy_exile_on_die: {
+    trigger: { player: "dieAfter" },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return Array.isArray(player.storage.xymy_exile) && player.storage.xymy_exile.length > 0;
+    },
+    async content(event, trigger, player) {
+      const cards = player.storage.xymy_exile.splice(0);
+      player.unmarkSkill("xymy_exile_zone");
+      if (cards.length) {
+        await game.cardsDiscard(cards);
+        game.log(player, "阵亡，除外区的", cards, "置入弃牌堆");
+      }
+    },
+  },
+  _xymy_mingzhi_transfer: {
+    trigger: { player: "loseAfter", global: ["loseAsyncAfter", "gainAfter"] },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.hasGaintag && c.hasGaintag("xymy_mingzhi")));
+    },
+    async content(event, trigger, player) {
+      const evtl = trigger.getl(player);
+      for (const c of evtl.hs) {
+        if (c.hasGaintag && c.hasGaintag("xymy_mingzhi") && get.owner(c) !== player) {
+          c.removeGaintag("xymy_mingzhi");
+        }
+      }
+    },
+  },
+  xymy_diaoli_state: {
+    mark: true,
+    marktext: "离",
+    intro: { content: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到本回合结束后调回。" },
+    init(player) {
+      player.classList.add("out");
+      player._xymyDiaoli = true;
+    },
+    onremove(player) {
+      player.classList.remove("out");
+      delete player._xymyDiaoli;
+    },
+    mod: {
+      targetEnabled() { return false; },
+      cardEnabled() { return false; },
+      cardRespondable() { return false; },
+    },
+  },
+  _xymy_overflow_hp_armor: {
+    trigger: { player: "recoverBefore" },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return event.num > 0 && player.hp + event.num > player.maxHp;
+    },
+    async content(event, trigger, player) {
+      trigger._xymyReachedMaxHp = true;
+      const overflow = player.hp + trigger.num - player.maxHp;
+      trigger.num = Math.max(0, player.maxHp - player.hp);
+      if (overflow > 0) {
+        await player.changeHujia(overflow);
+      }
+      if (trigger.num <= 0) {
+        trigger.cancel();
+      }
     },
   },
 
@@ -1161,6 +1264,7 @@ const skills = {
   },
 
   // ---------------- 魔改装备：青钢剑（范围3；无视防具[除精银甲]、护甲与首行技能） ----------------
+  // 按 special.md：无视技能仅限首行（指定/成为目标、使用牌时），进入造成/受到伤害等次行阶段即自动解除
   qinggang_skill: {
     equipSkill: true,
     trigger: { player: "useCardToPlayered" },
@@ -1177,8 +1281,8 @@ const skills = {
         target.storage.qinggang2.add(trigger.card);
         target.markSkill("qinggang2");
       }
-      // 2. 无视目标武将技能（按规则仅无视首行阶段：指定/成为目标、使用牌时，排除精银甲）
-      target.addTempSkill("xymy_qinggang_noskill", { global: ["useCardAfter", "shaAfter"] });
+      // 2. 仅首行无视目标技能（进入伤害/命中/未命中/用牌后立刻解除，不封卖血技）
+      target.addTempSkill("xymy_qinggang_noskill", { global: ["damageBefore", "shaHit", "shaMiss", "useCardAfter"] });
       // 3. 标记此杀无视护甲
       trigger.getParent().xymyIgnoreHujia = true;
     },
@@ -1722,6 +1826,89 @@ const translate = {
   xymy_luoxinnante: "罗辛南特",
   xymy_luoxinnante_info: "防御坐骑（+1马）：其他角色计算与你的距离+1。",
 };
+
+// 注册全局共享扩展机制工具函数（供轮换牌与后续214名武将统一复用）
+if (typeof lib !== "undefined") {
+  lib.xymyExileCards = async function (player, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
+    if (!list.length) return [];
+    player.storage.xymy_exile = player.storage.xymy_exile || [];
+    await player.lose(list, ui.special);
+    for (const c of list) {
+      player.storage.xymy_exile.add(c);
+    }
+    player.markSkill("xymy_exile_zone");
+    game.log(player, "除外了", list.length, "张牌");
+    return list;
+  };
+
+  lib.xymyRevealHand = function (player, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
+    for (const c of list) {
+      if (c.addGaintag) c.addGaintag("xymy_mingzhi");
+    }
+    return list;
+  };
+
+  lib.xymyConcealHand = function (player, cards) {
+    const list = cards ? (Array.isArray(cards) ? cards : [cards]) : player.getCards("h");
+    for (const c of list) {
+      if (c.removeGaintag) c.removeGaintag("xymy_mingzhi");
+    }
+  };
+
+  lib.xymyDiaoli = function (player, expire = { global: "phaseAfter" }) {
+    if (!player || !player.isIn()) return;
+    player.addTempSkill("xymy_diaoli_state", expire);
+    game.log(player, "被调离了当前牌局");
+  };
+
+  lib.xymyIsPublicHandLeave = function (event, player, card) {
+    if (!event) return false;
+    const pname = event.getParent()?.name || "";
+    if (["discard", "useCard", "respond", "recast", "chooseToDiscard", "discardPlayerCard", "chooseToCompare", "judge"].includes(pname)) {
+      return true;
+    }
+    if (event.type === "discard" || event.type === "use" || event.type === "respond" || event.visible) {
+      return true;
+    }
+    if (card && card.hasGaintag && card.hasGaintag("xymy_mingzhi")) {
+      return true;
+    }
+    return false;
+  };
+
+  // 通用“须支付 Cost 否则不能使用/打出”技能工厂（供塔伊兹育罗斯及后续武将复用）
+  lib.xymyCreateUseCostSkill = function ({ checkCanPay, payCost, markText = "限", intro = "使用或打出牌前须支付额外代价" }) {
+    return {
+      mark: true,
+      marktext: markText,
+      intro: { content: intro },
+      mod: {
+        cardEnabled(card, player) {
+          if (checkCanPay && !checkCanPay(player, card)) return false;
+        },
+        cardRespondable(card, player) {
+          if (checkCanPay && !checkCanPay(player, card)) return false;
+        },
+      },
+      trigger: { player: ["useCardBefore", "respondBefore"] },
+      priority: 100,
+      forced: true,
+      filter(event, player) {
+        return !event._xymyCostPaid;
+      },
+      async content(event, trigger, player) {
+        const ok = await payCost(player, trigger);
+        if (ok) {
+          trigger._xymyCostPaid = true;
+        } else {
+          trigger.cancel();
+        }
+      },
+    };
+  };
+}
 
 if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
   lib.arenaReady.push(function () {

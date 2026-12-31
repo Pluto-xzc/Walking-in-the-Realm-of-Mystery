@@ -1,7 +1,7 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 
 /**
- * 行于迷域 · 12张轮换牌组系统（5大轮换套牌，共60张）
+ * 行于迷域 · 12张轮换牌组系统（5大轮换套牌，共60张，按卡面原文与逐项确认规则完整实现）
  * 每局开始随机选取 1 套（12张）加入196张主牌堆 → 精准凑齐 208 张（4副扑克牌），并在对局日志中公告
  */
 const ROTATION_PACKS = [
@@ -98,7 +98,7 @@ const ROTATION_PACKS = [
 ];
 
 const DAMAGE_CARD_NAMES = new Set([
-  "sha", "juedou", "nanman", "wanjian", "jiedao", "shandian", "huogong",
+  "sha", "jiu", "juedou", "nanman", "wanjian", "jiedao", "shandian", "huogong",
   "xymy_fulei", "xymy_huoshaolianying", "xymy_shuiyan", "xymy_chuqibuyi",
   "xymy_rot_chenhuodajie", "xymy_rot_xiaolicangdao", "xymy_rot_dajiang", "xymy_rot_zhushenhuanghun",
 ]);
@@ -112,6 +112,17 @@ function isDamageClassCard(card) {
   return Boolean(get.tag(card, "damage"));
 }
 
+function primaryType(card) {
+  if (!card) return "other";
+  const t = get.type(card);
+  if (t === "basic") return "basic";
+  if (t === "trick") return "trick";
+  if (t === "delay") return "delay";
+  if (t === "equip") return "equip";
+  if (t === "xymy_blessing") return "xymy_blessing";
+  return t || "other";
+}
+
 function pickRotationPack() {
   const idx = Math.floor(Math.random() * ROTATION_PACKS.length);
   const chosen = ROTATION_PACKS[idx];
@@ -119,7 +130,6 @@ function pickRotationPack() {
   return chosen;
 }
 
-// 辅助：星神赐福通用过滤（本局未受星神赐福）
 function notBlessed(card, player, target) {
   return !target.storage.xymy_blessed;
 }
@@ -127,9 +137,26 @@ function markBlessed(target) {
   target.storage.xymy_blessed = true;
 }
 
+// 登记召唤随从武将：奥斯提（1/1，法则技）
+function registerOstiCharacter() {
+  if (!lib || !lib.character) return;
+  if (!lib.character.xymy_osti) {
+    lib.character.xymy_osti = {
+      sex: "none",
+      group: "xymy_g20",
+      hp: 1,
+      maxHp: 1,
+      skills: ["xymy_osti_rule"],
+      img: "../images/excards/奥斯提.webp",
+      isUnseen: true,
+    };
+    lib.translate.xymy_osti = "奥斯提";
+  }
+}
+
 const cards = {
   /* ========================================================================
-   * 轮换 1：星神赐福（12张，不可无懈、非基本/锦囊/装备、不可转化）
+   * 轮换 1：星神赐福（12张）
    * ======================================================================== */
   xymy_rot_ix: {
     fullskin: true, type: "xymy_blessing", enable: false, notarget: true, wuxieable: false,
@@ -138,11 +165,11 @@ const cards = {
   xymy_rot_aha: {
     fullskin: true, type: "xymy_blessing", enable: true, wuxieable: false,
     filterTarget: notBlessed,
-    async content(event, trigger, player) {
+    async content(event) {
       const t = event.target;
       markBlessed(t);
       const j = await t.judge().forResult();
-      if (j.color === "red") { if (t.isDamaged()) await t.recover(1); }
+      if (j.color === "red") { await t.recover(1); }
       else if (j.color === "black") { await t.loseHp(1); }
       if (j.number % 2 === 0) await t.draw(1);
       else if (t.countCards("he") > 0) await t.chooseToDiscard("he", true);
@@ -164,13 +191,17 @@ const cards = {
     async content(event) {
       const t = event.target;
       markBlessed(t);
+      const watched = [];
       let cur = t.next;
       while (cur && cur !== t) {
+        watched.push(cur);
         if (cur.countCards("h") > 0) {
           await t.gainPlayerCard(cur, "h", true, "visible");
         }
         cur = cur.next;
       }
+      t.storage.xymy_boshizun_watched = watched;
+      t.addTempSkill("xymy_rot_boshizun_view");
     },
     ai: { basic: { order: 8.5, useful: 6, value: 9 }, result: { target: 3 } },
   },
@@ -263,12 +294,19 @@ const cards = {
     async content(event, trigger, player) {
       const t = event.target;
       markBlessed(t);
-      if (t.isDamaged()) await t.recover(2);
-      if (t.hp >= t.maxHp && t.countCards("h") > 0 && t !== player) {
-        await player.gainPlayerCard(t, "h", true, "visible");
+      const willReachMax = t.hp + 2 >= t.maxHp;
+      await t.recover(2);
+      if ((willReachMax || t.hp >= t.maxHp) && t.countCards("h") > 0) {
+        // 对自己使用时也按原文观看并选拿一张手牌
+        if (t === player) {
+          const pick = await player.chooseCardButton(t.getCards("h"), true, "药师：观看并选择获得自己的一张手牌").forResult();
+          if (pick && pick.links && pick.links.length) await player.gain(pick.links, "gain2");
+        } else {
+          await player.gainPlayerCard(t, "h", true, "visible");
+        }
       }
     },
-    ai: { basic: { order: 6.5, useful: 7, value: 8 }, result: { target(p, t) { return t.isDamaged() ? 2.8 : 0.5; } } },
+    ai: { basic: { order: 6.5, useful: 7, value: 8 }, result: { target(p, t) { return t.isDamaged() ? 2.8 : 0.8; } } },
   },
 
   /* ========================================================================
@@ -277,10 +315,11 @@ const cards = {
   xymy_rot_baimianhua: {
     fullskin: true, type: "trick", enable: true,
     filterTarget(card, player, target) {
-      return target.isTurnedOver() || target.isLinked();
+      return target.isTurnedOver() || target.isLinked() || target.storage.xymy_hidden;
     },
     async content(event) {
       const t = event.target;
+      if (t.storage.xymy_hidden) { t.storage.xymy_hidden = false; } // 退出隐匿且不触发隐匿技
       if (t.isTurnedOver()) await t.turnOver(false);
       if (t.isLinked()) await t.link(false);
       await t.loseHp(1);
@@ -338,8 +377,10 @@ const cards = {
       const t = event.target;
       const hs = t.getCards("h");
       if (!hs.length) return;
+      lib.xymyRevealHand(t, hs);
       await t.showCards(hs, `${get.translation(t)} 因【夜视镜】明置所有手牌`);
-      const types = new Set(hs.map((c) => get.type(c)));
+      t.addTempSkill("xymy_rot_yeshijing_conceal", { player: "phaseEnd" });
+      const types = new Set(hs.map((c) => primaryType(c)));
       player.storage.xymy_yeshijing_bonus = (player.storage.xymy_yeshijing_bonus || 0) + types.size;
       player.addTempSkill("xymy_rot_yeshijing_eff");
     },
@@ -410,7 +451,7 @@ const cards = {
   },
   xymy_rot_jinhe: {
     fullskin: true, type: "equip", subtype: "equip5", selectTarget: 1, filterTarget: true, modTarget: true,
-    skills: ["xymy_rot_jinhe_skill"],
+    skills: ["xymy_rot_jinhe_enter", "xymy_rot_jinhe_active", "xymy_rot_jinhe_punish"],
     ai: { basic: { equipValue: 5 } },
   },
   xymy_rot_sanshou: {
@@ -476,25 +517,32 @@ const cards = {
   },
   xymy_rot_baizaoshengjing: {
     fullskin: true, type: "equip", subtype: "equip2",
-    skills: ["xymy_rot_baizaoshengjing_skill"],
+    skills: ["xymy_rot_baizaoshengjing_store", "xymy_rot_baizaoshengjing_use", "xymy_rot_baizaoshengjing_leave"],
     ai: { basic: { equipValue: 7.5 } },
   },
   xymy_rot_dayantongbao: {
-    fullskin: true, type: "equip", subtype: "equip2", selectTarget: 1, filterTarget: true, modTarget: true,
-    skills: ["xymy_rot_dayantongbao_skill"],
-    ai: { basic: { order: 5, equipValue: 4.5 }, result: { target: 1 } },
+    fullskin: true, type: "equip", subtype: "equip5", subtypes: ["equip2", "equip5"],
+    selectTarget: 1, filterTarget: true, modTarget: true,
+    ai: { basic: { order: 5, equipValue: 5 }, result: { target: 1 } },
   },
   xymy_rot_yuliangyi: {
     fullskin: true, type: "trick", enable: true,
     filterTarget(card, player, target) { return target !== player; },
     async content(event, trigger, player) {
       const t = event.target;
-      const g1 = 8 - player.countCards("h");
-      const g2 = 8 - t.countCards("h");
-      const gainedP = g1 > 0 ? (await player.draw(g1).forResult()) || [] : [];
-      const gainedT = g2 > 0 ? (await t.draw(g2).forResult()) || [] : [];
+      const g1 = Math.max(0, 8 - player.countCards("h"));
+      const g2 = Math.max(0, 8 - t.countCards("h"));
+      const r1 = g1 > 0 ? await player.draw(g1).forResult() : null;
+      const r2 = g2 > 0 ? await t.draw(g2).forResult() : null;
+      const gainedP = Array.isArray(r1) ? r1 : (r1?.cards || []);
+      const gainedT = Array.isArray(r2) ? r2 : (r2?.cards || []);
+      // 调离除你与目标外的所有角色（本回合结束后自动调回）
+      for (const cur of game.filterPlayer((p) => p !== player && p !== t)) {
+        lib.xymyDiaoli(cur, { global: "phaseAfter" });
+      }
       player.storage.xymy_yuliangyi = { target: t, cardsP: gainedP, cardsT: gainedT };
-      player.addTempSkill("xymy_rot_yuliangyi_eff", { player: "phaseUseAfter" });
+      player.addTempSkill("xymy_rot_yuliangyi_eff", { player: "phaseAfter" });
+      player.addTempSkill("xymy_rot_yuliangyi_cleanup", { player: "phaseUseAfter" });
     },
     ai: { basic: { order: 7, useful: 5, value: 7.5 }, result: { player: 2 } },
   },
@@ -546,7 +594,7 @@ const cards = {
       const t = event.target;
       const hs = t.getCards("h");
       if (!hs.length) return;
-      const types = new Set(hs.map((c) => get.type(c))).size;
+      const types = new Set(hs.map((c) => primaryType(c))).size;
       const suits = new Set(hs.map((c) => get.suit(c))).size;
       const drawN = types + Math.floor(suits / 2) * 3;
       const ok = await t.chooseBool(`争商机：是否弃置全部手牌(${hs.length}张)并摸${drawN}张牌？`).set("ai", () => drawN > hs.length).forResult();
@@ -568,7 +616,7 @@ const cards = {
   },
   xymy_rot_chuishao: {
     fullskin: true, type: "trick", enable: true, filterTarget: true,
-    async content(event, trigger, player) {
+    async content(event) {
       const t = event.target;
       const elig = t.getCards("h", (c) => get.type(c) === "basic" && get.name(c) !== "sha");
       let count = 0;
@@ -613,23 +661,35 @@ const cards = {
     async content(event) {
       const t = event.target;
       const hs = t.getCards("h");
-      if (hs.length) await t.showCards(hs);
+      if (hs.length) await t.showCards(hs, `${get.translation(t)} 展示手牌（恶魔之焰）`);
+      // 按卡面原文：除外你区域内（手牌+装备+判定）所有非伤害类牌
       const nonDmg = t.getCards("hej", (c) => !isDamageClassCard(c));
       if (nonDmg.length) {
-        await t.lose(nonDmg, ui.special);
+        await lib.xymyExileCards(t, nonDmg);
         const drawN = Math.floor(nonDmg.length / 3) * 2;
         if (drawN > 0) {
-          await t.draw(drawN);
-          t.addTempSkill("xymy_rot_emo_unlimited");
+          const drawRes = await t.draw(drawN).forResult();
+          const gained = Array.isArray(drawRes) ? drawRes : (drawRes?.cards || []);
+          const dmgGained = gained.filter((c) => isDamageClassCard(c));
+          if (dmgGained.length) {
+            const pick = await t.chooseCardButton(dmgGained, [1, dmgGained.length], "恶魔之焰：展示所获得牌中的伤害类牌（仅展示的牌本回合无距离次数限制）").set("ai", () => 1).forResult();
+            if (pick && pick.bool && pick.links && pick.links.length) {
+              await t.showCards(pick.links, "恶魔之焰 · 展示无限制伤害牌");
+              for (const c of pick.links) {
+                if (c.addGaintag) c.addGaintag("xymy_emo_free");
+              }
+              t.addTempSkill("xymy_rot_emo_unlimited");
+            }
+          }
         }
       }
     },
     ai: { basic: { order: 6, useful: 3.5, value: 5.5 }, result: { target: 0.8 } },
   },
   xymy_rot_laisheng: {
-    fullskin: true, type: "equip", subtype: "equip5",
-    skills: ["xymy_rot_laisheng_skill"],
-    ai: { basic: { equipValue: 7.5 } },
+    fullskin: true, type: "equip", subtype: "equip5", subtypes: ["equip2", "equip5"],
+    skills: ["xymy_rot_laisheng_summon", "xymy_rot_laisheng_armor", "xymy_rot_laisheng_leave"],
+    ai: { basic: { equipValue: 8 } },
   },
   xymy_rot_meiyun: {
     fullskin: true, type: "trick", enable: false, notarget: true,
@@ -639,7 +699,9 @@ const cards = {
     fullskin: true, type: "trick", enable: true,
     filterTarget(c, p, t) { return t !== p; },
     async content(event) {
-      const cnt = Math.max(1, event.card?.storage?.xymy_sheyao_shown || 1);
+      const realCard = (event.cards && event.cards[0]) || event.card;
+      const cnt = (realCard && realCard.storage && realCard.storage.xymy_sheyao_shown) || 0;
+      if (cnt <= 0) return;
       const dus = [];
       for (let i = 0; i < cnt; i++) dus.push(game.createCard2("xymy_rot_du", "spade", 1));
       await event.target.gain(dus, "gain2");
@@ -652,9 +714,10 @@ const cards = {
       const t = event.target;
       await t.draw(1);
       if (t.countCards("h") > 0) {
-        const res = await t.chooseCard("h", true, "未掘宝石：将一张手牌正面朝上洗入牌堆").forResult();
+        const res = await t.chooseCard("h", true, "未掘宝石：将一张手牌正面朝上放回牌堆").forResult();
         if (res && res.cards && res.cards.length) {
           const c = res.cards[0];
+          await t.showCards([c], `${get.translation(t)} 正面向上放回牌堆（未掘宝石）`);
           c._xymyGemCard = true;
           await t.lose([c], ui.cardPile, "insert");
           ui.cardPile.appendChild(c);
@@ -674,16 +737,18 @@ const cards = {
   },
   xymy_rot_zhanhuozhujiu: {
     fullskin: true, type: "equip", subtype: "equip1", distance: { attackFrom: -2 },
-    skills: ["xymy_rot_zhanhuozhujiu_skill"],
-    ai: { basic: { equipValue: 7.2 } },
+    skills: ["xymy_rot_zhanhuozhujiu_put", "xymy_rot_zhanhuozhujiu_burst"],
+    ai: { basic: { equipValue: 7.5 } },
   },
   xymy_rot_zhiliangzhiyan: {
     fullskin: true, type: "trick", enable: true, filterTarget: true,
     async content(event) {
-      await event.target.draw(3);
-      event.target.addTempSkill("xymy_rot_zhiliang_eff");
+      const t = event.target;
+      await t.draw(3);
+      t.addTempSkill("xymy_rot_zhiliang_eff");
+      t.addSkill("xymy_rot_zhiliang_nextloss");
     },
-    ai: { basic: { order: 8, useful: 5.5, value: 8 }, result: { target: 2 } },
+    ai: { basic: { order: 8, useful: 5.5, value: 8 }, result: { target: 2.2 } },
   },
   xymy_rot_zhushenhuanghun: {
     fullskin: true, type: "delay", enable: true, selectTarget: -1, toself: true,
@@ -706,53 +771,82 @@ const cards = {
 };
 
 const skills = {
-  // ---- 全局公告本局轮换牌组 ----
+  // ---- 全局公告本局轮换牌组 & 追踪本回合首张红色牌 ----
   _xymy_rotation_announce: {
     trigger: { global: "gameStart" },
     forced: true,
     silent: true,
     filter() { return Boolean(lib.xymyActiveRotation && !_status.xymyRotationAnnounced); },
     async content() {
+      registerOstiCharacter();
       _status.xymyRotationAnnounced = true;
       const p = lib.xymyActiveRotation;
       game.log(`【本局轮换牌组】${p.name}（12张）已加入牌堆，牌堆总计 ${lib.card.list.length} 张`);
     },
   },
-
-  // ---- 星神赐福辅助技能 ----
-  _xymy_rot_ix_trigger: {
-    trigger: { global: "useCard" },
-    filter(event, player) {
-      return event.player !== player && event.card.name !== "xymy_rot_ix" && player.countCards("h", { name: "xymy_rot_ix" }) > 0;
-    },
-    async cost(event, trigger, player) {
-      const res = await player.chooseToDiscard("h", { name: "xymy_rot_ix" }, `IX：是否使用【IX】令${get.translation(trigger.player)}使用的【${get.translation(trigger.card)}】无效？`).set("ai", () => {
-        return get.attitude(player, trigger.player) < 0 ? 8 : 0;
-      }).forResult();
-      event.result = { bool: Boolean(res && res.bool) };
-    },
-    async content(event, trigger, player) {
-      trigger.targets.length = 0;
-      trigger.all_excluded = true;
-      game.log(player, "发动星神赐福【IX】，令", trigger.card, "无效");
+  _xymy_track_first_red: {
+    trigger: { global: ["phaseBegin", "useCard1"] },
+    forced: true,
+    silent: true,
+    async content(event, trigger) {
+      if (trigger.name === "phase") {
+        _status.xymyFirstRedCardThisTurn = null;
+      } else if (!_status.xymyFirstRedCardThisTurn && trigger.card && get.color(trigger.card) === "red") {
+        _status.xymyFirstRedCardThisTurn = trigger.card;
+      }
     },
   },
+
+  // ---- 星神赐福：IX（响应任意使用或打出，含装备牌） ----
+  _xymy_rot_ix_trigger: {
+    trigger: { global: ["useCard", "respond"] },
+    filter(event, player) {
+      return event.card && event.card.name !== "xymy_rot_ix" && player.countCards("h", { name: "xymy_rot_ix" }) > 0;
+    },
+    async cost(event, trigger, player) {
+      const card = player.getCards("h", { name: "xymy_rot_ix" })[0];
+      const act = trigger.name === "respond" ? "打出" : "使用";
+      const ok = await player.chooseBool(`IX：是否对${get.translation(trigger.player)}${act}的【${get.translation(trigger.card)}】使用【IX】令其效果无效？`).set("ai", () => {
+        return get.attitude(player, trigger.player) < 0;
+      }).forResult();
+      event.result = { bool: Boolean(ok && ok.bool), cards: card ? [card] : [] };
+    },
+    async content(event, trigger, player) {
+      if (event.cards && event.cards.length) {
+        await player.useCard(event.cards[0], [], false);
+      }
+      if (trigger.name === "respond") {
+        trigger.cancel();
+      } else {
+        trigger.targets.length = 0;
+        trigger.all_excluded = true;
+        trigger.cancel();
+      }
+      game.log(player, "使用星神赐福【IX】，令", trigger.card, "的效果无效");
+    },
+  },
+
+  // ---- 星神赐福：希佩（使用【希佩】免伤 + 本回合全场伤害-1 + 三方摸1） ----
   _xymy_rot_xipei_trigger: {
     trigger: { global: "damageBegin4" },
     filter(event, player) {
       return !event.player.storage.xymy_blessed && player.countCards("h", { name: "xymy_rot_xipei" }) > 0;
     },
     async cost(event, trigger, player) {
-      const res = await player.chooseToDiscard("h", { name: "xymy_rot_xipei" }, `希佩：是否对${get.translation(trigger.player)}使用【希佩】免除此次伤害？`).set("ai", () => {
-        return get.attitude(player, trigger.player) > 0 && trigger.num >= 1 ? 9 : 0;
+      const card = player.getCards("h", { name: "xymy_rot_xipei" })[0];
+      const ok = await player.chooseBool(`希佩：是否对${get.translation(trigger.player)}使用【希佩】令此次伤害变为0？`).set("ai", () => {
+        return get.attitude(player, trigger.player) > 0 && trigger.num >= 1;
       }).forResult();
-      event.result = { bool: Boolean(res && res.bool) };
+      event.result = { bool: Boolean(ok && ok.bool), cards: card ? [card] : [] };
     },
     async content(event, trigger, player) {
       markBlessed(trigger.player);
+      if (event.cards && event.cards.length) {
+        await player.useCard(event.cards[0], [], false);
+      }
       trigger.cancel();
       game.addGlobalSkill("xymy_rot_xipei_global");
-      player.addTempSkill("xymy_rot_xipei_cleanup");
+      player.addTempSkill("xymy_rot_xipei_cleanup", { global: "phaseAfter" });
       const drawers = [player, trigger.player];
       if (trigger.source && !drawers.includes(trigger.source)) drawers.push(trigger.source);
       for (const p of drawers) await p.draw(1);
@@ -767,44 +861,124 @@ const skills = {
   xymy_rot_xipei_cleanup: {
     onremove() { game.removeGlobalSkill("xymy_rot_xipei_global"); },
   },
+
+  // ---- 星神赐福：奥博洛斯 ----
   xymy_rot_aoboluosi_eff: {
     mod: { maxHandcardFinal() { return 1; } },
     trigger: { source: "damageSource", player: "drawBegin" },
     async content(event, trigger, player) {
       if (trigger.name === "damage") {
         const ok = await player.chooseBool(`奥博洛斯：是否摸 ${trigger.num} 张牌？`).set("ai", () => true).forResult();
-        if (ok && ok.bool) await player.draw(trigger.num);
-      } else if (trigger.num > 0 && player.isDamaged() && trigger.getParent().name !== "xymy_rot_aoboluosi_eff") {
-        const ok = await player.chooseBool("奥博洛斯：是否少摸一张牌并回复1点体力？").set("ai", () => true).forResult();
-        if (ok && ok.bool) { trigger.num--; await player.recover(1); }
+        if (ok && ok.bool) {
+          const d = player.draw(trigger.num);
+          d._xymyFromAoboluosi = true;
+          await d;
+        }
+      } else if (trigger.num > 0 && !trigger._xymyFromAoboluosi) {
+        const ok = await player.chooseBool("奥博洛斯：是否少摸一张牌并回复1点体力？").set("ai", () => player.isDamaged()).forResult();
+        if (ok && ok.bool) {
+          trigger.num--;
+          await player.recover(1);
+        }
       }
     },
   },
+
+  // ---- 星神赐福：博识尊（本回合被观看手牌持续可见） ----
+  xymy_rot_boshizun_view: {
+    ai: {
+      viewHandcard: true,
+      skillTagFilter(player, tag, arg) {
+        return Array.isArray(player.storage.xymy_boshizun_watched) && player.storage.xymy_boshizun_watched.includes(arg);
+      },
+    },
+    onremove(player) { delete player.storage.xymy_boshizun_watched; },
+  },
+
+  // ---- 星神赐福：迷思（下两次用牌可扣置声明牌名，他人质疑一级类型真假） ----
   xymy_rot_misi_eff: {
     trigger: { player: "useCard" },
-    filter(event, player) { return (player.storage.xymy_misi_left || 0) > 0; },
+    filter(event, player) { return (player.storage.xymy_misi_left || 0) > 0 && event.card; },
     async content(event, trigger, player) {
       player.storage.xymy_misi_left--;
       if (player.storage.xymy_misi_left <= 0) player.removeSkill("xymy_rot_misi_eff");
+      const realType = primaryType(trigger.card);
+      const declOpts = [
+        { label: "声明：杀（基本）", type: "basic" },
+        { label: "声明：无中生有（锦囊）", type: "trick" },
+        { label: "声明：乐不思蜀（延时锦囊）", type: "delay" },
+        { label: "声明：八卦阵（装备）", type: "equip" },
+      ];
+      const chooseDecl = await player.chooseControl([...declOpts.map((o) => o.label), "不扣置声明"]).set("prompt", `迷思：是否扣置【${get.translation(trigger.card)}】并声明牌名？`).set("ai", () => {
+        const match = declOpts.find((o) => o.type === realType);
+        return match ? match.label : declOpts[0].label;
+      }).forResult();
+      if (!chooseDecl || chooseDecl.control === "不扣置声明") return;
+      const declared = declOpts.find((o) => o.label === chooseDecl.control);
+      const isTruth = declared.type === realType;
+      game.log(player, "发动【迷思】扣置此牌并", declared.label);
+
       const others = game.filterPlayer((p) => p !== player);
       for (const cur of others) {
-        const q = await cur.chooseBool(`迷思：是否质疑${get.translation(player)}使用的【${get.translation(trigger.card)}】？`).set("ai", () => false).forResult();
+        const q = await cur.chooseBool(`迷思：${get.translation(player)}「${declared.label}」，是否质疑二者是否同类型？（为真该牌额外结算1次，为假你结算后摸1张）`).set("ai", () => {
+          return get.attitude(cur, player) < 0 && Math.random() < 0.35;
+        }).forResult();
         if (q && q.bool) {
-          trigger.effectCount = (trigger.effectCount || 1) + 1;
+          game.log(cur, "选择了质疑！翻开确认真实牌为", trigger.card, isTruth ? "（为真！）" : "（为假！）");
+          if (isTruth) {
+            trigger.effectCount = (trigger.effectCount || 1) + 1;
+          } else {
+            cur.storage.xymy_misi_reward = trigger.card;
+            cur.addTempSkill("xymy_rot_misi_reward", { global: "useCardAfter" });
+          }
           break;
         }
       }
     },
   },
-  xymy_rot_tayi_eff: {
-    trigger: { player: ["useCardBegin", "respondBegin"] },
+  xymy_rot_misi_reward: {
+    trigger: { global: "useCardAfter" },
     forced: true,
+    filter(event, player) { return event.card === player.storage.xymy_misi_reward; },
     async content(event, trigger, player) {
-      if (player.countCards("he") > 0) {
-        const res = await player.chooseToDiscard("he", "塔伊兹育罗斯：弃置一张牌，否则失去1点体力").set("ai", (c) => 7 - get.value(c, player)).forResult();
-        if (res && res.bool) return;
+      player.removeSkill("xymy_rot_misi_reward");
+      delete player.storage.xymy_misi_reward;
+      await player.draw(1);
+    },
+  },
+
+  // ---- 星神赐福：塔伊兹育罗斯（严格 Cost 框架：使用/打出前须弃1牌或失1血，不支付则不能用） ----
+  xymy_rot_tayi_eff: {
+    mark: true,
+    marktext: "虫",
+    intro: { content: "本回合使用或打出牌前须弃置一张牌或失去1点体力，否则不能使用或打出。" },
+    trigger: { player: ["useCardBefore", "respondBefore"] },
+    priority: 100,
+    forced: true,
+    filter(event) { return !event._xymyTayiPaid; },
+    async content(event, trigger, player) {
+      const opts = [];
+      if (player.countCards("he") > 0) opts.push("弃置一张牌");
+      opts.push("失去1点体力", "取消使用/打出");
+      const pick = await player.chooseControl(opts).set("prompt", `塔伊兹育罗斯：支付代价以继续使用/打出【${get.translation(trigger.card)}】`).set("ai", () => {
+        if (player.countCards("he") > 1) return "弃置一张牌";
+        if (player.hp > 2) return "失去1点体力";
+        return "取消使用/打出";
+      }).forResult();
+      if (pick.control === "弃置一张牌") {
+        const res = await player.chooseToDiscard("he", "塔伊兹育罗斯：请弃置一张牌作为代价").forResult();
+        if (res && res.bool) { trigger._xymyTayiPaid = true; return; }
+      } else if (pick.control === "失去1点体力") {
+        await player.loseHp(1);
+        trigger._xymyTayiPaid = true;
+        return;
       }
-      await player.loseHp(1);
+      // 未支付 Cost：取消此次使用/打出并退还实体牌
+      trigger.cancel();
+      if (trigger.cards && trigger.cards.length) {
+        const back = trigger.cards.filter((c) => get.itemtype(c) === "card" && get.owner(c) !== player);
+        if (back.length) await player.gain(back, "draw");
+      }
     },
   },
 
@@ -813,9 +987,7 @@ const skills = {
     equipSkill: true,
     trigger: { global: "phaseDiscardAfter" },
     forced: true,
-    filter(event, player) {
-      return event.player !== player && event.cards && event.cards.length > 0;
-    },
+    filter(event, player) { return event.player !== player && event.cards && event.cards.length > 0; },
     async content(event, trigger, player) { await player.draw(1); },
     global: "xymy_rot_baoyu_mod",
   },
@@ -851,16 +1023,30 @@ const skills = {
     trigger: { player: "useCardToPlayered" },
     filter(event, player) {
       const t = event.target;
-      const diff = Math.max(player.countCards("h") - t.countCards("h"), player.hp - t.hp);
-      if (diff <= 0) return false;
-      const x = Math.max(1, 3 - diff);
-      return player.countCards("he") >= x;
+      const dh = player.countCards("h") - t.countCards("h");
+      const dhp = player.hp - t.hp;
+      if (dh <= 0 && dhp <= 0) return false;
+      const minX = Math.min(dh > 0 ? Math.max(1, 3 - dh) : 99, dhp > 0 ? Math.max(1, 3 - dhp) : 99);
+      return player.countCards("he") >= minX;
     },
     async cost(event, trigger, player) {
       const t = trigger.target;
-      const diff = Math.max(player.countCards("h") - t.countCards("h"), player.hp - t.hp);
-      const x = Math.max(1, 3 - diff);
-      const res = await player.chooseToDiscard("he", x, `卯足：是否熔铸${x}张牌令此牌对${get.translation(t)}造成的伤害+1？`).set("ai", (c) => {
+      const dh = player.countCards("h") - t.countCards("h");
+      const dhp = player.hp - t.hp;
+      let x;
+      if (dh > 0 && dhp > 0) {
+        const xh = Math.max(1, 3 - dh), xhp = Math.max(1, 3 - dhp);
+        const pick = await player.chooseControl(`按手牌差熔铸${xh}张`, `按体力差熔铸${xhp}张`, "cancel2").set("prompt", `卯足：选择熔铸方案令对${get.translation(t)}伤害+1`).set("ai", () => {
+          if (get.attitude(player, t) >= 0) return "cancel2";
+          return xh <= xhp ? `按手牌差熔铸${xh}张` : `按体力差熔铸${xhp}张`;
+        }).forResult();
+        if (!pick || pick.control === "cancel2") { event.result = { bool: false }; return; }
+        x = pick.control.includes("手牌") ? xh : xhp;
+      } else {
+        x = Math.max(1, 3 - Math.max(dh, dhp));
+      }
+      if (player.countCards("he") < x) { event.result = { bool: false }; return; }
+      const res = await player.chooseToDiscard("he", x, `卯足：熔铸${x}张牌令此牌对${get.translation(t)}造成的伤害+1`).set("ai", (c) => {
         return get.attitude(player, t) < 0 ? 6.5 - get.value(c, player) : 0;
       }).forResult();
       event.result = { bool: Boolean(res && res.bool) };
@@ -888,14 +1074,14 @@ const skills = {
     equipSkill: true,
     mod: {
       attackRange(player, num) {
-        const used = new Set(player.getHistory("useCard").map((e) => get.type(e.card)));
+        const used = new Set(player.getHistory("useCard").map((e) => primaryType(e.card)));
         return used.size >= 1 ? num + 2 : num;
       },
     },
     trigger: { source: "damageBegin1", player: "useCardToPlayered" },
     forced: true,
     filter(event, player) {
-      const used = new Set(player.getHistory("useCard").map((e) => get.type(e.card)));
+      const used = new Set(player.getHistory("useCard").map((e) => primaryType(e.card)));
       if (event.name === "damage") return used.size >= 2;
       return used.size >= 3;
     },
@@ -904,18 +1090,47 @@ const skills = {
       else trigger.getParent().directHit.add(trigger.target);
     },
   },
+
+  // ---- EGO：某种哲学（首次判定未触发牌面效果后，本局内你判定必触发牌面效果） ----
   xymy_rot_zhexue_skill: {
     equipSkill: true,
-    trigger: { player: ["judgeAfter", "judgeBegin"] },
+    group: ["xymy_rot_zhexue_record", "xymy_rot_zhexue_force"],
+  },
+  xymy_rot_zhexue_record: {
+    equipSkill: true,
+    trigger: { player: "judgeAfter" },
     forced: true,
     async content(event, trigger, player) {
-      if (trigger.name === "judge" && trigger.result && trigger.result.bool === false) {
-        player.storage.xymy_zhexue_on = true;
-      } else if (trigger.name === "judgeBegin" && player.storage.xymy_zhexue_on) {
-        trigger.judge2 = () => true;
+      const jname = trigger.judgestr || trigger.card?.name || "";
+      const isNegativeEffect = ["lebu", "bingliang", "shandian", "xymy_fulei", "xymy_rot_zhushenhuanghun"].includes(jname);
+      if (trigger.result) {
+        const triggeredEffect = isNegativeEffect ? (trigger.result.bool === false) : (trigger.result.bool !== false);
+        if (!triggeredEffect && !player.storage.xymy_zhexue_on) {
+          player.storage.xymy_zhexue_on = true;
+          game.log(player, "触发【某种哲学】，本局内判定结果必为成功！");
+        }
       }
     },
   },
+  xymy_rot_zhexue_force: {
+    equipSkill: true,
+    trigger: { player: "judgeBegin" },
+    forced: true,
+    filter(event, player) { return Boolean(player.storage.xymy_zhexue_on); },
+    async content(event, trigger) {
+      const jname = trigger.judgestr || trigger.card?.name || "";
+      const isNegativeEffect = ["lebu", "bingliang", "shandian", "xymy_fulei", "xymy_rot_zhushenhuanghun"].includes(jname);
+      trigger.judge = isNegativeEffect ? () => -4 : () => 4;
+      trigger.judge2 = isNegativeEffect ? () => false : () => true;
+      if (jname === "bagua") {
+        trigger.callback = async (ev) => {
+          if (ev.judgeResult) { ev.judgeResult.color = "red"; ev.judgeResult.bool = true; }
+        };
+      }
+    },
+  },
+
+  // ---- EGO：平等（你的回合内，所有角色不能使用/发动技能与其他装备效果；纯永续 mod 效果不受影响） ----
   xymy_rot_pingdeng_skill: {
     equipSkill: true,
     global: "xymy_rot_pingdeng_block",
@@ -927,39 +1142,99 @@ const skills = {
       if (skill === "xymy_rot_pingdeng_skill" || skill === "xymy_rot_pingdeng_block") return false;
       const info = lib.skill[skill];
       if (!info || info.charlotte || info.superCharlotte) return false;
+      // 仅封锁需要“使用/发动”的技能（含 enable / trigger），保留纯永续被动（如仅含 mod 且无 trigger/enable）
+      const isPurePassive = Boolean(info.mod && !info.enable && !info.trigger);
+      if (isPurePassive) return false;
       return true;
     },
   },
+
+  // ---- EGO：破布（失牌获1回合末失去的护甲；触发回合手牌数只能因使用或打出而减少，跳过弃牌阶段） ----
   xymy_rot_pobu_skill: {
     equipSkill: true,
-    trigger: { player: ["loseAfter", "phaseEnd"] },
+    group: ["xymy_rot_pobu_gain", "xymy_rot_pobu_clear"],
+  },
+  xymy_rot_pobu_gain: {
+    equipSkill: true,
+    trigger: { player: "loseAfter" },
     forced: true,
+    filter(event) { return Boolean(event.cards && event.cards.length); },
     async content(event, trigger, player) {
-      if (trigger.name === "phaseEnd") {
-        const tmp = player.storage.xymy_pobu_armor || 0;
-        if (tmp > 0 && player.hujia > 0) await player.changeHujia(-Math.min(tmp, player.hujia));
-        player.storage.xymy_pobu_armor = 0;
-      } else if (trigger.cards && trigger.cards.length) {
-        await player.changeHujia(1);
-        player.storage.xymy_pobu_armor = (player.storage.xymy_pobu_armor || 0) + 1;
+      await player.changeHujia(1);
+      player.storage.xymy_pobu_armor = (player.storage.xymy_pobu_armor || 0) + 1;
+      player.addTempSkill("xymy_rot_pobu_protect", { global: "phaseAfter" });
+    },
+  },
+  xymy_rot_pobu_clear: {
+    equipSkill: true,
+    trigger: { global: "phaseEnd" },
+    forced: true,
+    filter(event, player) { return (player.storage.xymy_pobu_armor || 0) > 0; },
+    async content(event, trigger, player) {
+      const tmp = player.storage.xymy_pobu_armor || 0;
+      if (tmp > 0 && player.hujia > 0) await player.changeHujia(-Math.min(tmp, player.hujia));
+      player.storage.xymy_pobu_armor = 0;
+    },
+  },
+  xymy_rot_pobu_protect: {
+    mark: true,
+    marktext: "布",
+    intro: { content: "本回合你的手牌数只能因你使用或打出牌而减少（跳过弃牌阶段且免疫弃置/顺手等减少手牌）。" },
+    trigger: { player: ["phaseDiscardBefore", "loseBefore"] },
+    forced: true,
+    priority: 90,
+    filter(event, player) {
+      if (event.name === "phaseDiscard") return true;
+      if (!event.hs || !event.hs.length) return false;
+      const pname = event.getParent()?.name || "";
+      if (["useCard", "respond", "useSkill"].includes(pname) || event.type === "use" || event.type === "respond") return false;
+      return true;
+    },
+    async content(event, trigger) {
+      if (trigger.name === "phaseDiscard") {
+        trigger.cancel();
+      } else {
+        // 移除手牌部分，保留装备/判定区变动
+        trigger.cards = trigger.cards.filter((c) => !trigger.hs.includes(c));
+        trigger.hs.length = 0;
+        if (!trigger.cards.length) trigger.cancel();
       }
     },
   },
+
+  // ---- EGO：锈蚀的纪念币（首张单体伤害牌循环结算直到造成伤害，最多重复15次防死循环） ----
   xymy_rot_jinianbi_skill: {
     equipSkill: true,
     usable: 1,
     trigger: { player: "useCardAfter" },
     forced: true,
-    filter(event) {
-      return isDamageClassCard(event.card) && event.targets && event.targets.length === 1 && !event.player.getHistory("sourceDamage", (e) => e.card === event.card).length && !event.card._xymyCoinDone;
+    filter(event, player) {
+      if (event.card?._xymyCoinLoop) return false;
+      if (!isDamageClassCard(event.card) || !event.targets || event.targets.length !== 1) return false;
+      const dealt = player.getHistory("sourceDamage", (e) => e.card === event.card).length > 0;
+      return !dealt;
     },
     async content(event, trigger, player) {
       const t = trigger.targets[0];
-      if (t && t.isIn()) {
+      for (let i = 0; i < 15; i++) {
+        if (!t || !t.isIn() || !player.isIn()) break;
         const vcard = get.autoViewAs({ name: trigger.card.name, nature: trigger.card.nature }, []);
-        vcard._xymyCoinDone = true;
+        vcard._xymyCoinLoop = true;
+        const beforeCount = player.getHistory("sourceDamage").length;
         await player.useCard(vcard, t, false);
+        if (player.getHistory("sourceDamage").length > beforeCount) break;
       }
+    },
+  },
+
+  // ---- EGO：夜视镜 ----
+  xymy_rot_yeshijing_conceal: {
+    trigger: { player: "phaseEnd" },
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      lib.xymyConcealHand(player);
+      player.removeSkill("xymy_rot_yeshijing_conceal");
     },
   },
   xymy_rot_yeshijing_eff: {
@@ -975,6 +1250,8 @@ const skills = {
     },
     onremove(player) { player.storage.xymy_yeshijing_bonus = 0; },
   },
+
+  // ---- EGO：永恒的缘分锁链（离场不清除指；对有X指的目标前X张牌无次数限制；攻击距离+X） ----
   xymy_rot_suolian_skill: {
     equipSkill: true,
     trigger: { global: "damageEnd" },
@@ -993,6 +1270,12 @@ const skills = {
         const maxZhi = Math.max(0, ...game.filterPlayer().map((p) => p.storage.xymy_zhi || 0));
         return num + maxZhi;
       },
+      cardUsableTarget(card, player, target) {
+        const x = target?.storage?.xymy_zhi || 0;
+        if (x <= 0 || target === player) return;
+        const usedAgainst = player.getHistory("useCard", (e) => e.targets && e.targets.includes(target)).length;
+        if (usedAgainst < x) return true;
+      },
     },
   },
   xymy_rot_suolian_mark: {
@@ -1000,35 +1283,99 @@ const skills = {
     intro: { content: (st, p) => `当前拥有 ${p.storage.xymy_zhi || 0} 枚“指”` },
   },
 
-  // ---- 官方牌拓展技能 ----
+  // ---- 官方牌拓展：毒（摸牌阶段摸到可免触发直接交给他人；正面离开失1血） ----
+  _xymy_rot_du_draw_give: {
+    trigger: { player: "gainAfter" },
+    filter(event, player) {
+      if (!event.getParent("phaseDraw")) return false;
+      return Boolean(event.cards && event.cards.some((c) => c.name === "xymy_rot_du" && player.getCards("h").includes(c)));
+    },
+    async cost(event, trigger, player) {
+      const dus = trigger.cards.filter((c) => c.name === "xymy_rot_du" && player.getCards("h").includes(c));
+      const res = await player.chooseTarget(`毒：摸牌阶段摸到【毒】，是否不触发效果直接交给一名其他角色？`, (c, p, t) => t !== p).set("ai", (t) => -get.attitude(player, t)).forResult();
+      event.result = { bool: Boolean(res && res.bool), targets: res?.targets || [], cards: dus };
+    },
+    async content(event, trigger, player) {
+      const target = event.targets[0];
+      for (const c of event.cards) c._xymySafeDu = true;
+      await target.gain(event.cards, player, "giveAuto");
+      for (const c of event.cards) delete c._xymySafeDu;
+    },
+  },
   _xymy_rot_du_lose: {
     trigger: { player: "loseAfter" },
     forced: true,
     filter(event, player) {
       const evtl = event.getl ? event.getl(player) : null;
-      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.name === "xymy_rot_du" && !c._xymySafeDu));
+      if (!evtl || !evtl.hs) return false;
+      return evtl.hs.some((c) => c.name === "xymy_rot_du" && !c._xymySafeDu && lib.xymyIsPublicHandLeave(event, player, c));
     },
     async content(event, trigger, player) {
       const evtl = trigger.getl(player);
-      const cnt = evtl.hs.filter((c) => c.name === "xymy_rot_du" && !c._xymySafeDu).length;
+      const cnt = evtl.hs.filter((c) => c.name === "xymy_rot_du" && !c._xymySafeDu && lib.xymyIsPublicHandLeave(trigger, player, c)).length;
       if (cnt > 0) await player.loseHp(cnt);
     },
   },
-  xymy_rot_jinhe_skill: {
+
+  // ---- 官方牌拓展：锦盒（选牌堆顶/底看3扣1为礼获2；出牌主动弃礼+同花色手牌+锦盒；异常入弃牌堆弃全手牌） ----
+  xymy_rot_jinhe_enter: {
     equipSkill: true,
     trigger: { player: "equipAfter" },
     forced: true,
     filter(event) { return event.card && event.card.name === "xymy_rot_jinhe"; },
     async content(event, trigger, player) {
-      const top3 = get.cards(3);
+      const side = await player.chooseControl("牌堆顶", "牌堆底").set("prompt", "锦盒：选择观看牌堆哪一侧的三张牌").set("ai", () => "牌堆顶").forResult();
+      const top3 = side.control === "牌堆底" ? get.bottomCards(3) : get.cards(3);
       await game.cardsGotoOrdering(top3);
       const pick = await player.chooseCardButton(top3, true, "锦盒：选择一张扣置为“礼”，获得其余两张").forResult();
       const li = pick.links[0];
       const rest = top3.filter((c) => c !== li);
+      await player.addToExpansion([li], "giveAuto").set("gaintag", ["xymy_jinhe_li"]);
       player.storage.xymy_jinhe_li = li;
+      player.markSkill("xymy_rot_jinhe_mark");
       if (rest.length) await player.gain(rest, "gain2");
     },
   },
+  xymy_rot_jinhe_mark: {
+    marktext: "礼",
+    intro: { content: (st, p) => p.storage.xymy_jinhe_li ? `扣置“礼”：${get.translation(p.storage.xymy_jinhe_li)}` : "无" },
+  },
+  xymy_rot_jinhe_active: {
+    equipSkill: true,
+    enable: "phaseUse",
+    filter(event, player) { return Boolean(player.storage.xymy_jinhe_li && player.getEquip("xymy_rot_jinhe")); },
+    async content(event, trigger, player) {
+      const li = player.storage.xymy_jinhe_li;
+      const suit = get.suit(li);
+      const eq = player.getEquip("xymy_rot_jinhe");
+      delete player.storage.xymy_jinhe_li;
+      player.unmarkSkill("xymy_rot_jinhe_mark");
+      await game.cardsDiscard([li]);
+      const sameSuit = player.getCards("h", { suit });
+      const toDisc = [...sameSuit];
+      if (eq) { eq._xymyJinheClean = true; toDisc.push(eq); }
+      if (toDisc.length) await player.discard(toDisc);
+    },
+  },
+  xymy_rot_jinhe_punish: {
+    trigger: { player: "loseAfter", global: ["loseAsyncAfter"] },
+    forced: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      if (!evtl || !evtl.es) return false;
+      return evtl.es.some((c) => c.name === "xymy_rot_jinhe" && !c._xymyJinheClean && (event.type === "discard" || ui.discardPile.contains(c)));
+    },
+    async content(event, trigger, player) {
+      if (player.storage.xymy_jinhe_li) {
+        await game.cardsDiscard([player.storage.xymy_jinhe_li]);
+        delete player.storage.xymy_jinhe_li;
+        player.unmarkSkill("xymy_rot_jinhe_mark");
+      }
+      const hs = player.getCards("h");
+      if (hs.length) await player.discard(hs);
+    },
+  },
+
   xymy_rot_sanshou_skill: {
     equipSkill: true,
     trigger: { player: "damageBegin4" },
@@ -1039,42 +1386,63 @@ const skills = {
     async content(event, trigger, player) {
       const top3 = get.cards(3);
       await player.showCards(top3, "三首 · 亮出牌堆顶3张");
-      const usedTypes = new Set(game.getGlobalHistory("useCard").map((e) => get.type(e.card)));
-      if (top3.some((c) => !usedTypes.has(get.type(c)))) trigger.cancel();
+      const usedTypes = new Set(game.getGlobalHistory("useCard").map((e) => primaryType(e.card)));
+      if (top3.some((c) => !usedTypes.has(primaryType(c)))) trigger.cancel();
       await game.cardsDiscard(top3);
     },
   },
   xymy_rot_taigong_skill: {
     equipSkill: true,
-    trigger: { player: ["phaseUseBegin", "phaseUseEnd"], source: "damageBegin1" },
+    group: ["xymy_rot_taigong_begin", "xymy_rot_taigong_end", "xymy_rot_taigong_thunder"],
+  },
+  xymy_rot_taigong_begin: {
+    equipSkill: true,
+    trigger: { player: "phaseUseBegin" },
     async content(event, trigger, player) {
-      if (trigger.name === "damage") {
-        if (trigger.hasNature("thunder") && !player.storage.xymy_taigong_used) {
-          player.storage.xymy_taigong_used = true;
-          trigger.num++;
-        }
-      } else if (trigger.name === "phaseUseBegin") {
-        player.storage.xymy_taigong_used = false;
-        const pick = await player.chooseTarget("太公阴符：是否横置或重置一名角色？").set("ai", (t) => (t.isLinked() ? get.attitude(player, t) : -get.attitude(player, t))).forResult();
-        if (pick && pick.bool && pick.targets && pick.targets.length) await pick.targets[0].link();
-      } else if (trigger.name === "phaseUseEnd" && player.countCards("h") > 0) {
-        const res = await player.chooseCard("h", [1, Infinity], "太公阴符：是否重铸任意张手牌？").set("ai", (c) => 5.5 - get.value(c, player)).forResult();
-        if (res && res.bool && res.cards && res.cards.length) await player.recast(res.cards);
-      }
+      player.storage.xymy_taigong_used = false;
+      const pick = await player.chooseTarget("太公阴符：是否横置或重置一名角色？").set("ai", (t) => (t.isLinked() ? get.attitude(player, t) : -get.attitude(player, t))).forResult();
+      if (pick && pick.bool && pick.targets && pick.targets.length) await pick.targets[0].link();
+    },
+  },
+  xymy_rot_taigong_end: {
+    equipSkill: true,
+    trigger: { player: "phaseUseEnd" },
+    filter(event, player) { return player.countCards("h") > 0; },
+    async content(event, trigger, player) {
+      const res = await player.chooseCard("h", [1, Infinity], "太公阴符：是否重铸任意张手牌？").set("ai", (c) => 5.5 - get.value(c, player)).forResult();
+      if (res && res.bool && res.cards && res.cards.length) await player.recast(res.cards);
+    },
+  },
+  xymy_rot_taigong_thunder: {
+    equipSkill: true,
+    trigger: { source: "damageBegin1" },
+    forced: true,
+    filter(event, player) { return event.hasNature("thunder") && !player.storage.xymy_taigong_used; },
+    async content(event, trigger, player) {
+      player.storage.xymy_taigong_used = true;
+      trigger.num++;
     },
   },
   xymy_rot_tiejili_skill: {
     equipSkill: true,
-    trigger: { source: ["damageBegin1", "damageSource"] },
+    group: ["xymy_rot_tiejili_dmg", "xymy_rot_tiejili_lose"],
+  },
+  xymy_rot_tiejili_dmg: {
+    equipSkill: true,
+    trigger: { source: "damageBegin1" },
     forced: true,
-    async content(event, trigger, player) {
-      if (trigger.name === "damageBegin1") {
-        if (trigger.card && get.color(trigger.card) === "black") trigger.num++;
-        else if (trigger.card && get.color(trigger.card) === "red" && trigger.num > 0) trigger.num--;
-      } else if (player.hp > 1) {
-        await player.loseHp(1);
-      }
+    filter(event) { return Boolean(event.card); },
+    async content(event, trigger) {
+      if (get.color(trigger.card) === "black") trigger.num++;
+      else if (get.color(trigger.card) === "red" && trigger.num > 0) trigger.num--;
     },
+  },
+  xymy_rot_tiejili_lose: {
+    equipSkill: true,
+    trigger: { source: "damageSource" },
+    forced: true,
+    filter(event, player) { return player.hp > 1; },
+    async content(event, trigger, player) { await player.loseHp(1); },
   },
   xymy_rot_yinfengjia_skill: {
     equipSkill: true,
@@ -1093,27 +1461,85 @@ const skills = {
     filter(event, player) { return Boolean(player.getEquip(3) && isDamageClassCard(event.card)); },
     async content(event, trigger, player) { await player.draw(1); },
   },
-  xymy_rot_baizaoshengjing_skill: {
+  xymy_rot_baizaoshengjing_store: {
     equipSkill: true,
     usable: 1,
     trigger: { player: "loseAfter" },
     forced: true,
     filter(event, player) {
-      return event.cards && event.cards.length > 0 && !event.cards.some((c) => c.name === "xymy_rot_baizaoshengjing");
+      const evtl = event.getl ? event.getl(player) : null;
+      const list = (evtl?.cards2 || []).filter((c) => c.name !== "xymy_rot_baizaoshengjing" && (ui.discardPile.contains(c) || get.position(c) === "d"));
+      return list.length > 0;
     },
     async content(event, trigger, player) {
-      player.storage.xymy_baizao_cnt = (player.storage.xymy_baizao_cnt || 0) + 1;
+      const evtl = trigger.getl(player);
+      const list = evtl.cards2.filter((c) => c.name !== "xymy_rot_baizaoshengjing" && (ui.discardPile.contains(c) || get.position(c) === "d"));
+      if (!list.length) return;
+      const card = list[0];
+      await player.addToExpansion([card], "giveAuto").set("gaintag", ["xymy_rot_baizaoshengjing_mark"]);
+      player.markSkill("xymy_rot_baizaoshengjing_mark");
     },
   },
-  xymy_rot_dayantongbao_skill: {
+  xymy_rot_baizaoshengjing_mark: {
+    marktext: "灶",
+    intro: { content: "expansion", markcount: "expansion" },
+  },
+  xymy_rot_baizaoshengjing_use: {
     equipSkill: true,
+    round: 1,
+    enable: ["chooseToUse", "chooseToRespond"],
+    filter(event, player) {
+      return player.getExpansions("xymy_rot_baizaoshengjing_mark").some((c) => event.filterCard && event.filterCard(c, player, event));
+    },
+    chooseButton: {
+      dialog(event, player) {
+        return ui.create.dialog("百灶盛景（轮次技）：移去一张扣置牌以视为使用或打出", player.getExpansions("xymy_rot_baizaoshengjing_mark"));
+      },
+      filter(button, player) {
+        const evt = _status.event.getParent();
+        return evt.filterCard && evt.filterCard(button.link, player, evt);
+      },
+      backup(links) {
+        const c = links[0];
+        return {
+          viewAs: { name: c.name, nature: c.nature, suit: c.suit, number: c.number },
+          filterCard: () => false,
+          selectCard: -1,
+          async precontent(event, trigger, player) {
+            await game.cardsDiscard([c]);
+          },
+        };
+      },
+    },
+  },
+  xymy_rot_baizaoshengjing_leave: {
     trigger: { player: "loseAfter", global: ["equipAfter", "loseAsyncAfter"] },
     forced: true,
     filter(event, player) {
       const evtl = event.getl ? event.getl(player) : null;
-      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_rot_dayantongbao"));
+      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_rot_baizaoshengjing"));
     },
-    async content(event, trigger, player) { await player.draw(1); },
+    async content(event, trigger, player) {
+      const stored = player.getExpansions("xymy_rot_baizaoshengjing_mark");
+      const typeCount = new Set(stored.map((c) => primaryType(c))).size;
+      if (stored.length) await game.cardsDiscard(stored);
+      player.unmarkSkill("xymy_rot_baizaoshengjing_mark");
+      if (typeCount > 0) await player.draw(typeCount * 2);
+    },
+  },
+  // 大炎通宝：离开你任意区域（手牌/装备/判定，包括从手牌装备出去！）均摸1张
+  _xymy_rot_dayantongbao_leave_any: {
+    trigger: { player: "loseAfter", global: ["equipAfter", "loseAsyncAfter"] },
+    forced: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      if (!evtl) return false;
+      const left = [...(evtl.hs || []), ...(evtl.es || []), ...(evtl.js || [])];
+      return left.some((c) => c.name === "xymy_rot_dayantongbao");
+    },
+    async content(event, trigger, player) {
+      await player.draw(1);
+    },
   },
   xymy_rot_yuliangyi_eff: {
     mod: {
@@ -1122,32 +1548,78 @@ const skills = {
         if (st && st.target && target !== st.target && target !== player) return false;
       },
     },
-    onremove(player) { delete player.storage.xymy_yuliangyi; },
   },
-  xymy_rot_guiyidaibi_skill: {
-    equipSkill: true,
-    trigger: { player: ["equipAfter", "loseAfter"] },
+  xymy_rot_yuliangyi_cleanup: {
+    trigger: { player: "phaseUseEnd" },
     forced: true,
     async content(event, trigger, player) {
-      if (trigger.name === "equipAfter" && trigger.card?.name === "xymy_rot_guiyidaibi") {
-        await player.draw(2);
-      } else if (trigger.name === "loseAfter") {
-        const evtl = trigger.getl ? trigger.getl(player) : null;
-        if (evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_rot_guiyidaibi") && player.countCards("he") > 0) {
-          await player.chooseToDiscard("he", Math.min(2, player.countCards("he")), true);
-        }
+      const st = player.storage.xymy_yuliangyi;
+      if (!st) return;
+      const discP = (st.cardsP || []).filter((c) => player.getCards("h").includes(c));
+      if (discP.length) await player.discard(discP);
+      if (st.target && st.target.isIn()) {
+        const discT = (st.cardsT || []).filter((c) => st.target.getCards("h").includes(c));
+        if (discT.length) await st.target.discard(discT);
       }
+      delete player.storage.xymy_yuliangyi;
+    },
+  },
+
+  // 诡异代币：进摸2/离弃2；造成伤害不会被减少
+  xymy_rot_guiyidaibi_skill: {
+    equipSkill: true,
+    group: ["xymy_rot_guiyidaibi_enter", "xymy_rot_guiyidaibi_leave", "xymy_rot_guiyidaibi_floor", "xymy_rot_guiyidaibi_guard"],
+  },
+  xymy_rot_guiyidaibi_enter: {
+    equipSkill: true,
+    trigger: { player: "equipAfter" },
+    forced: true,
+    filter(event) { return event.card?.name === "xymy_rot_guiyidaibi"; },
+    async content(event, trigger, player) { await player.draw(2); },
+  },
+  xymy_rot_guiyidaibi_leave: {
+    trigger: { player: "loseAfter", global: ["equipAfter", "loseAsyncAfter"] },
+    forced: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_rot_guiyidaibi") && player.countCards("he") > 0);
+    },
+    async content(event, trigger, player) {
+      await player.chooseToDiscard("he", Math.min(2, player.countCards("he")), true);
+    },
+  },
+  xymy_rot_guiyidaibi_floor: {
+    equipSkill: true,
+    trigger: { source: "damageBegin1" },
+    priority: 100,
+    forced: true,
+    silent: true,
+    async content(event, trigger) {
+      trigger._xymyMinDmg = Math.max(trigger._xymyMinDmg || 0, trigger.num);
+    },
+  },
+  xymy_rot_guiyidaibi_guard: {
+    equipSkill: true,
+    trigger: { source: "damageBegin4" },
+    priority: -100,
+    forced: true,
+    silent: true,
+    filter(event) { return Boolean(event._xymyMinDmg && event.num < event._xymyMinDmg); },
+    async content(event, trigger) {
+      trigger.num = trigger._xymyMinDmg;
     },
   },
   xymy_rot_hanchuangzhi_eff: {
     mod: { cardEnabled() { return false; }, cardRespondable() { return false; } },
   },
+  // 旱热：本回合首张被使用的红色牌对你造成的伤害-1
   xymy_rot_hanre_skill: {
     equipSkill: true,
-    usable: 1,
     trigger: { player: "damageBegin4" },
     forced: true,
-    filter(event) { return event.card && get.color(event.card) === "red" && event.num > 0; },
+    filter(event) {
+      return Boolean(event.card && _status.xymyFirstRedCardThisTurn && event.card === _status.xymyFirstRedCardThisTurn && event.num > 0);
+    },
     async content(event, trigger) { trigger.num--; },
   },
   xymy_rot_hongni_skill: {
@@ -1183,10 +1655,38 @@ const skills = {
     trigger: { source: "damageBefore" }, forced: true,
     async content(event, trigger) { trigger.cancel(); await trigger.player.loseHp(trigger.num); },
   },
+  // 一字落：摸牌阶段外不能获得牌 + 摸牌阶段不会被跳过 + 额定摸牌数+2
   xymy_rot_yiziluo_skill: {
+    equipSkill: true,
+    group: ["xymy_rot_yiziluo_block", "xymy_rot_yiziluo_noskip", "xymy_rot_yiziluo_draw"],
+  },
+  xymy_rot_yiziluo_block: {
+    equipSkill: true,
+    trigger: { player: "gainBefore" },
+    forced: true,
+    filter(event, player) {
+      if (!_status.gameStarted || !game.roundNumber) return false;
+      return !event.getParent("phaseDraw") || _status.currentPhase !== player;
+    },
+    async content(event, trigger) { trigger.cancel(); },
+  },
+  xymy_rot_yiziluo_noskip: {
+    equipSkill: true,
+    trigger: { player: "phaseDrawSkipped" },
+    forced: true,
+    filter(event) { return !event._xymyYiziluoReplay; },
+    async content(event, trigger, player) {
+      // 摸牌阶段不会被跳过：立即执行摸牌阶段
+      const next = player.phaseDraw();
+      next._xymyYiziluoReplay = true;
+      await next;
+    },
+  },
+  xymy_rot_yiziluo_draw: {
     equipSkill: true,
     trigger: { player: "phaseDrawBegin2" },
     forced: true,
+    filter(event) { return !event.numFixed; },
     async content(event, trigger) { trigger.num += 2; },
   },
   xymy_rot_zhanxueliu_skill: {
@@ -1219,44 +1719,236 @@ const skills = {
   },
   xymy_rot_emo_unlimited: {
     mod: {
-      targetInRange(card) { if (isDamageClassCard(card)) return true; },
-      cardUsable(card) { if (isDamageClassCard(card)) return Infinity; },
+      targetInRange(card) { if (card && card.hasGaintag && card.hasGaintag("xymy_emo_free")) return true; },
+      cardUsable(card) { if (card && card.hasGaintag && card.hasGaintag("xymy_emo_free")) return Infinity; },
+    },
+    onremove(player) {
+      for (const c of player.getCards("h")) {
+        if (c.removeGaintag) c.removeGaintag("xymy_emo_free");
+      }
     },
   },
-  xymy_rot_laisheng_skill: {
+
+  // ---- 来生 + 召唤奥斯提（完整法则技） ----
+  xymy_rot_laisheng_summon: {
+    equipSkill: true,
+    trigger: { player: "equipAfter" },
+    forced: true,
+    filter(event) { return event.card?.name === "xymy_rot_laisheng"; },
+    async content(event, trigger, player) {
+      registerOstiCharacter();
+      if (player.storage.xymy_osti && player.storage.xymy_osti.isIn()) return;
+      const side = await player.chooseControl("下家位置", "上家位置").set("prompt", "来生：选择召唤【奥斯提】的位置").set("ai", () => "下家位置").forResult();
+      try {
+        const pos = side.control === "上家位置" ? player.getPrevious() : player;
+        const fellow = game.addFellow(pos.dataset.position ? Number(pos.dataset.position) + 1 : 1, "xymy_osti");
+        if (fellow) {
+          fellow.identity = player.identity;
+          fellow.side = player.side;
+          fellow.storage.xymy_summoner = player;
+          player.storage.xymy_osti = fellow;
+          game.log(player, "召唤了", fellow);
+        }
+      } catch (e) {
+        // 回退：若当前模式不支持动态加座，则以护甲镜像代替
+        await player.changeHujia(2);
+      }
+    },
+  },
+  xymy_rot_laisheng_armor: {
     equipSkill: true,
     enable: "phaseUse",
     usable: 1,
     filterCard: true,
     selectCard: 2,
     position: "he",
-    prompt: "来生：弃置两张牌令护甲+2（奥斯提护盾）",
-    async content(event, trigger, player) { await player.changeHujia(2); },
-    trigger: { player: "equipAfter" },
-    filter(event) { return event.card?.name === "xymy_rot_laisheng"; },
+    filter(event, player) {
+      return player.countCards("he") >= 2 && Boolean(player.storage.xymy_osti && player.storage.xymy_osti.isIn());
+    },
+    prompt: "来生：弃置两张牌令“奥斯提”获得2点护甲",
+    async content(event, trigger, player) {
+      const osti = player.storage.xymy_osti;
+      if (osti && osti.isIn()) await osti.changeHujia(2);
+    },
   },
-  xymy_rot_zhanhuozhujiu_skill: {
+  xymy_rot_laisheng_leave: {
+    trigger: { player: "loseAfter", global: ["equipAfter", "loseAsyncAfter"] },
+    forced: true,
+    filter(event, player) {
+      const evtl = event.getl ? event.getl(player) : null;
+      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_rot_laisheng"));
+    },
+    async content(event, trigger, player) {
+      const osti = player.storage.xymy_osti;
+      if (osti && osti.isIn()) {
+        game.removePlayer(osti);
+        game.log(osti, "离开了游戏");
+      }
+      delete player.storage.xymy_osti;
+    },
+  },
+  xymy_osti_rule: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: ["changeMaxHpBefore", "dyingBegin", "phaseBegin"], global: "damageBefore" },
+    forced: true,
+    filter(event, player) {
+      if (event.name === "changeMaxHp") return true;
+      if (event.name === "dying") return true;
+      if (event.name === "phase") return Boolean(player.storage.xymy_osti_rest);
+      if (event.name === "damage") {
+        const summoner = player.storage.xymy_summoner;
+        return Boolean(summoner && event.player === summoner && !player.storage.xymy_osti_rest && player.isIn());
+      }
+      return false;
+    },
+    async content(event, trigger, player) {
+      if (trigger.name === "changeMaxHp") {
+        trigger.cancel();
+        player.maxHp = 1;
+      } else if (trigger.name === "dying") {
+        // 没有濒死结算，死亡时改为恢复所有体力并休整至下个额定回合开始
+        trigger.cancel();
+        player.hp = player.maxHp;
+        player.update();
+        player.storage.xymy_osti_rest = true;
+        player.addTempSkill("xymy_diaoli_state", { player: "phaseBegin" });
+        game.log(player, "触发法则技：恢复所有体力并进入休整至下个额定回合开始");
+      } else if (trigger.name === "phase") {
+        player.storage.xymy_osti_rest = false;
+        player.removeSkill("xymy_diaoli_state");
+      } else if (trigger.name === "damage") {
+        // 召唤者受到的所有伤害由奥斯提代受
+        trigger.player = player;
+        game.log(player, "为召唤者代受了此次伤害");
+      }
+    },
+  },
+
+  // ---- 蛇咬：弃牌阶段主动展示计数且不计入手牌上限 ----
+  _xymy_rot_sheyao_discard: {
+    mod: {
+      ignoredHandcard(card) {
+        if (card && card.name === "xymy_rot_sheyao" && card._xymySheyaoKept) return true;
+      },
+    },
+    trigger: { player: "phaseDiscardBegin" },
+    filter(event, player) { return player.countCards("h", { name: "xymy_rot_sheyao" }) > 0; },
+    async cost(event, trigger, player) {
+      const sy = player.getCards("h", { name: "xymy_rot_sheyao" });
+      const ok = await player.chooseBool("蛇咬：是否在弃牌阶段展示【蛇咬】（展示次数+1，且本阶段不计入手牌数）？").set("ai", () => true).forResult();
+      event.result = { bool: Boolean(ok && ok.bool), cards: sy };
+    },
+    async content(event, trigger, player) {
+      await player.showCards(event.cards, `${get.translation(player)} 展示【蛇咬】`);
+      for (const c of event.cards) {
+        c.storage = c.storage || {};
+        c.storage.xymy_sheyao_shown = (c.storage.xymy_sheyao_shown || 0) + 1;
+        c._xymySheyaoKept = true;
+      }
+    },
+  },
+
+  // ---- 未掘宝石：带标记牌被获得时询问是否立即视为使用之 ----
+  _xymy_rot_gem_gain: {
+    trigger: { player: "gainAfter" },
+    filter(event, player) {
+      return Boolean(event.cards && event.cards.some((c) => c._xymyGemCard));
+    },
+    async content(event, trigger, player) {
+      const gems = trigger.cards.filter((c) => c._xymyGemCard);
+      for (const c of gems) {
+        delete c._xymyGemCard;
+        if (!player.getCards("h").includes(c)) continue;
+        if (player.hasUseTarget(c)) {
+          const ok = await player.chooseBool(`未掘宝石：获得了正面放回牌堆的【${get.translation(c)}】，是否立即视为使用之？`).set("ai", () => true).forResult();
+          if (ok && ok.bool) {
+            await player.chooseUseTarget(c, false);
+          }
+        }
+      }
+    },
+  },
+
+  // ---- 战火铸就：实体置于其上 + 造成伤害时弃3张令伤害最终变为3 ----
+  xymy_rot_zhanhuozhujiu_put: {
     equipSkill: true,
     enable: "phaseUse",
     filterCard: true,
     selectCard: [2, Infinity],
     position: "he",
-    prompt: "战火铸就：将至少2张牌置于其上，含伤害类牌则摸1张",
+    prompt: "战火铸就：展示并将至少2张牌置于此牌上，若含伤害类牌则摸1张",
     async content(event, trigger, player) {
-      player.storage.xymy_zhanhuo_cnt = (player.storage.xymy_zhanhuo_cnt || 0) + event.cards.length;
+      await player.showCards(event.cards, "战火铸就 · 置牌");
+      await player.addToExpansion(event.cards, "giveAuto").set("gaintag", ["xymy_rot_zhanhuo_mark"]);
+      player.markSkill("xymy_rot_zhanhuo_mark");
       if (event.cards.some((c) => isDamageClassCard(c))) await player.draw(1);
     },
   },
-  xymy_rot_zhiliang_eff: {
-    mod: { cardUsable(card, player, num) { return num + 1; } },
-    trigger: { player: "changeHp" },
-    forced: true,
-    filter(event) { return event.num < 0; },
-    async content(event, trigger, player) {
-      player.removeSkill("xymy_rot_zhiliang_eff");
-      await player.loseHp(1);
+  xymy_rot_zhanhuo_mark: {
+    marktext: "铸",
+    intro: { content: "expansion", markcount: "expansion" },
+  },
+  xymy_rot_zhanhuozhujiu_burst: {
+    equipSkill: true,
+    trigger: { source: "damageBegin4" },
+    filter(event, player) {
+      return player.getExpansions("xymy_rot_zhanhuo_mark").length >= 3;
+    },
+    async cost(event, trigger, player) {
+      const stored = player.getExpansions("xymy_rot_zhanhuo_mark");
+      const pick = await player.chooseCardButton(stored, 3, "战火铸就：是否弃置3张置于其上的牌，令此次伤害最终变为3？").set("ai", () => {
+        return get.attitude(player, trigger.player) < 0 && trigger.num < 3 ? 1 : 0;
+      }).forResult();
+      event.result = { bool: Boolean(pick && pick.bool && pick.links?.length === 3), cards: pick?.links || [] };
+    },
+    async content(event, trigger) {
+      await game.cardsDiscard(event.cards);
+      trigger.num = 3;
     },
   },
+
+  // ---- 至亮之焰：本回合有次数限制的牌和技能可用次数均+1；下次体力减少时额外失1血 ----
+  xymy_rot_zhiliang_eff: {
+    mark: true,
+    marktext: "焰",
+    intro: { content: "本回合有次数限制的牌与技能可用次数均+1" },
+    mod: {
+      cardUsable(card, player, num) {
+        if (typeof num === "number" && Number.isFinite(num)) return num + 1;
+      },
+    },
+    init(player) {
+      // 同步为玩家当前回合所有带 usable 限制的技能增加 +1 可用次数
+      player.storage.xymy_zhiliang_skills = [];
+      for (const sk of player.getSkills(null, false, false)) {
+        const info = lib.skill[sk];
+        if (info && typeof info.usable === "number") {
+          player.storage.xymy_zhiliang_skills.push([sk, info.usable]);
+          info.usable += 1;
+        }
+      }
+    },
+    onremove(player) {
+      for (const [sk, orig] of (player.storage.xymy_zhiliang_skills || [])) {
+        if (lib.skill[sk]) lib.skill[sk].usable = orig;
+      }
+      delete player.storage.xymy_zhiliang_skills;
+    },
+  },
+  xymy_rot_zhiliang_nextloss: {
+    trigger: { player: "changeHp" },
+    forced: true,
+    filter(event) { return event.num < 0 && !event._xymyFromZhiliang; },
+    async content(event, trigger, player) {
+      player.removeSkill("xymy_rot_zhiliang_nextloss");
+      const next = player.loseHp(1);
+      next._xymyFromZhiliang = true;
+      await next;
+    },
+  },
+
+  // ---- 杀戮尖塔诅咒（霉运 / 愚行）：公开方式离开手牌区（含转化牌）不可无效 ----
   _xymy_rot_curse_lose: {
     trigger: { player: "loseAfter" },
     forced: true,
@@ -1264,20 +1956,46 @@ const skills = {
     superCharlotte: true,
     filter(event, player) {
       const evtl = event.getl ? event.getl(player) : null;
-      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.name === "xymy_rot_meiyun" || c.name === "xymy_rot_yuxing"));
+      if (!evtl || !evtl.hs) return false;
+      return evtl.hs.some((c) => (c.name === "xymy_rot_meiyun" || c.name === "xymy_rot_yuxing") && !c._xymyCurseBusy && lib.xymyIsPublicHandLeave(event, player, c));
     },
     async content(event, trigger, player) {
       const evtl = trigger.getl(player);
-      const curses = evtl.hs.filter((c) => c.name === "xymy_rot_meiyun" || c.name === "xymy_rot_yuxing");
+      const curses = evtl.hs.filter((c) => (c.name === "xymy_rot_meiyun" || c.name === "xymy_rot_yuxing") && !c._xymyCurseBusy && lib.xymyIsPublicHandLeave(trigger, player, c));
       for (const c of curses) {
+        c._xymyCurseBusy = true;
         if (c.name === "xymy_rot_meiyun") {
-          if (player.hp > 0) await player.loseHp(player.hp);
+          // 霉运：保持原体力，进行一次濒死求桃判定（救1桃/自酒即活并回1血，否则阵亡）
+          game.log(player, "触发【霉运】濒死判定！（需1张【桃】或自己的【酒】救援）");
+          let saved = false;
+          const order = game.filterPlayer().sortBySeat(_status.currentPhase || player);
+          for (const rescuer of order) {
+            const allowJiu = rescuer === player;
+            const res = await rescuer.chooseToUse({
+              prompt: `霉运濒死判定：是否对${get.translation(player)}使用1张【桃】${allowJiu ? "或【酒】" : ""}救援？`,
+              filterCard(card, p) {
+                const nm = get.name(card);
+                return nm === "tao" || (allowJiu && nm === "jiu");
+              },
+              filterTarget(card, p, t) { return t === player; },
+              selectTarget: -1,
+            }).forResult();
+            if (res && res.bool) {
+              saved = true;
+              break;
+            }
+          }
+          if (!saved && player.isIn()) {
+            await player.die();
+          }
         } else if (c.name === "xymy_rot_yuxing") {
+          // 愚行：回收此牌并弃置1张此牌以外的其他牌（若无其他牌则不弃）
           await player.gain(c, "gain2");
           if (player.countCards("he", (x) => x !== c) > 0) {
-            await player.chooseToDiscard("he", true, (x) => x !== c);
+            await player.chooseToDiscard("he", true, (x) => x !== c, "愚行：请弃置一张【愚行】以外的牌");
           }
         }
+        delete c._xymyCurseBusy;
       }
     },
   },
@@ -1286,76 +2004,79 @@ const skills = {
 const translate = {
   xymy_rotation: "轮换牌组",
   xymy_blessing: "星神赐福",
+  xymy_osti: "奥斯提",
+  xymy_osti_rule: "法则技",
+  xymy_osti_rule_info: "你的体力上限始终为1；你的回合由召唤者操控；你没有濒死结算，死亡时改为恢复所有体力并休整至下个额定回合开始；你不于休整期间，召唤者受到的所有伤害由你代受。",
 
   // 星神赐福
-  xymy_rot_ix: "IX", xymy_rot_ix_info: "星神赐福。对一名角色使用或打出的一张牌使用，那张牌的效果无效。",
-  xymy_rot_aha: "阿哈", xymy_rot_aha_info: "星神赐福。对一名本局未受赐福的角色使用，判定并依次执行：红回1血/黑失1血；偶摸1牌/奇弃1牌。",
-  xymy_rot_aoboluosi: "奥博洛斯", xymy_rot_aoboluosi_info: "星神赐福。目标本回合手牌上限变为1，造成伤害时可摸伤害值张牌，除此之外摸牌时可少摸1张并回复1点体力。",
-  xymy_rot_boshizun: "博识尊", xymy_rot_boshizun_info: "星神赐福。目标从下家起依次观看其余所有角色手牌并各获得其中一张。",
-  xymy_rot_fuli: "浮黎", xymy_rot_fuli_info: "星神赐福。目标从弃牌堆至多获得【基本/锦囊】、【武器/防具】、【坐骑/宝物】三组各一张。",
+  xymy_rot_ix: "IX", xymy_rot_ix_info: "星神赐福。对一名角色使用或打出的一张牌使用。那张牌的效果无效。",
+  xymy_rot_aha: "阿哈", xymy_rot_aha_info: "星神赐福。出牌阶段，对一名本局未受星神赐福的角色使用。目标角色进行一次判定，并按结果依次执行：红色回复1点体力；黑色失去1点体力；偶数摸一张牌；奇数弃置一张牌。",
+  xymy_rot_aoboluosi: "奥博洛斯", xymy_rot_aoboluosi_info: "星神赐福。目标角色本回合手牌上限变为1，造成伤害时可摸伤害值张牌，用这张牌效果以外摸牌时可少摸一张牌并回复1点体力。",
+  xymy_rot_boshizun: "博识尊", xymy_rot_boshizun_info: "星神赐福。目标角色从下家开始依次观看其余所有角色手牌并获得其中一张，本回合被观看角色的手牌对目标角色可见。",
+  xymy_rot_fuli: "浮黎", xymy_rot_fuli_info: "星神赐福。目标角色至多获得弃牌堆中【基本/锦囊】、【武器/防具】、【坐骑/宝物】各一张。",
   xymy_rot_kelipo: "克里珀", xymy_rot_kelipo_info: "星神赐福。目标角色获得3点护甲。",
   xymy_rot_lan: "岚", xymy_rot_lan_info: "星神赐福。目标角色于当前回合结束后获得一个额外回合。",
-  xymy_rot_misi: "迷思", xymy_rot_misi_info: "星神赐福。目标下两次使用牌时其他角色可质疑，为真额外结算一次，为假质疑者摸一张牌。",
-  xymy_rot_nanuke: "纳努克", xymy_rot_nanuke_info: "星神赐福。目标失去1点体力，你可弃置两张手牌令之改为失去2点体力。",
-  xymy_rot_tayiziyuluosi: "塔伊兹育罗斯", xymy_rot_tayiziyuluosi_info: "星神赐福。目标摸6张牌，本回合使用或打出牌前须弃1牌或失1血。",
-  xymy_rot_xipei: "希佩", xymy_rot_xipei_info: "星神赐福。未受赐福角色受伤时对其使用：该次伤害变为0，本回合所有角色造成伤害-1，你/受伤者/伤害来源各摸一张牌。",
-  xymy_rot_yaoshi: "药师", xymy_rot_yaoshi_info: "星神赐福。目标回复2点体力，若因此恢复至体力上限，你观看其手牌并获得其中一张。",
+  xymy_rot_misi: "迷思", xymy_rot_misi_info: "星神赐福。目标角色下两次使用牌时可扣置后声明牌名，其他角色依次质疑二者是否同类型：为真，该牌额外结算一次；为假，质疑角色于结算后摸一张牌。",
+  xymy_rot_nanuke: "纳努克", xymy_rot_nanuke_info: "星神赐福。目标角色失去1点体力，你可弃置两张手牌令之改为失去2点体力。",
+  xymy_rot_tayiziyuluosi: "塔伊兹育罗斯", xymy_rot_tayiziyuluosi_info: "星神赐福。目标角色摸六张牌，这个回合使用或打出牌前须弃置一张牌或失去1点体力，否则不能使用或打出牌。",
+  xymy_rot_xipei: "希佩", xymy_rot_xipei_info: "星神赐福。未受赐福的角色受伤时对其使用：那次伤害变为0，本回合所有角色造成的伤害-1，然后你、受伤角色、伤害来源各摸一张牌。",
+  xymy_rot_yaoshi: "药师", xymy_rot_yaoshi_info: "星神赐福。目标角色回复2点体力，若因此恢复至体力上限，你观看目标角色的手牌后获得其一张牌。",
 
   // EGO饰品
-  xymy_rot_baimianhua: "白棉花", xymy_rot_baimianhua_info: "对一名反面向上/横置/隐匿的角色使用，重置武将牌并令其失去1点体力。",
-  xymy_rot_baoyu: "暴雨", xymy_rot_baoyu_info: "宝物。锁定技，其他角色手牌上限-1，其他角色弃牌阶段弃牌后你摸一张牌。",
-  xymy_rot_pipatui: "火热多汁琵琶腿", xymy_rot_pipatui_info: "武器(范围3)。造成火焰伤害时可选：伤害+1 / 重铸两张牌。",
-  xymy_rot_maozu: "卯足", xymy_rot_maozu_info: "防御坐骑(+1马)。使用牌指定目标时，若手牌或体力大于目标，可熔铸X张牌令伤害+1。",
-  xymy_rot_dianziyang: "梦中的电子羊", xymy_rot_dianziyang_info: "武器(范围4)。有角色死亡则出【杀】次数+1；装备区牌数>3则抵消你的【杀】需【闪】数+1。",
-  xymy_rot_mingjing: "明镜止水", xymy_rot_mingjing_info: "武器(范围1)。本回合每使用过一种类型牌依次获得：1.攻击范围+2；2.造成伤害+1；3.使用牌不可被响应。",
-  xymy_rot_zhexue: "某种哲学", xymy_rot_zhexue_info: "宝物。锁定技，首次与你有关的判定失败后，本局内你进行判定必成功。",
-  xymy_rot_pingdeng: "平等", xymy_rot_pingdeng_info: "武器(范围2)。锁定技，你的回合内所有角色不能使用技能与除此牌外的装备效果。",
-  xymy_rot_pobu: "破布", xymy_rot_pobu_info: "宝物。锁定技，你每次失去牌后获得1点本回合结束失去的护甲。",
-  xymy_rot_jinianbi: "锈蚀的纪念币", xymy_rot_jinianbi_info: "宝物。锁定技，每回合你使用的首张单体伤害类牌未造成伤害时重复结算。",
-  xymy_rot_yeshijing: "夜视镜", xymy_rot_yeshijing_info: "对一名角色使用，明置其所有手牌，每明置一种类型，本回合你可令一次造成伤害+1。",
-  xymy_rot_suolian: "永恒的缘分锁链", xymy_rot_suolian_info: "进攻坐骑(-1马)。有角色受伤后可令伤害来源获1枚“指”（至多3），你的攻击距离+X。",
+  xymy_rot_baimianhua: "白棉花", xymy_rot_baimianhua_info: "出牌阶段，对一名武将牌反面向上/被横置/隐匿的角色使用。目标角色退出隐匿，重置武将牌，失去1点体力（隐匿技不触发）。",
+  xymy_rot_baoyu: "暴雨", xymy_rot_baoyu_info: "宝物。锁定技，其他角色的手牌上限-1，其他角色于弃牌阶段弃置牌后，你摸一张牌。",
+  xymy_rot_pipatui: "火热多汁琵琶腿", xymy_rot_pipatui_info: "武器(范围3)。你造成火属性伤害时可选择一项：伤害+1；你重铸两张牌。",
+  xymy_rot_maozu: "卯足", xymy_rot_maozu_info: "防御坐骑(+1马)。你使用牌指定目标时，若手牌数或体力值大于目标，你可熔铸X张牌令该牌对其造成的伤害+1（X为3-你对应项大于值，至少为1）。",
+  xymy_rot_dianziyang: "梦中的电子羊", xymy_rot_dianziyang_info: "武器(范围4)。锁定技，若有角色死亡，你的出【杀】次数+1；若你的装备区牌数大于3，抵消你的【杀】需要【闪】数+1。",
+  xymy_rot_mingjing: "明镜止水", xymy_rot_mingjing_info: "武器(范围1)。锁定技，你每使用过一种类型的牌，本回合依次获得：1.攻击范围+2；2.造成伤害+1；3.使用的牌不可被响应。",
+  xymy_rot_zhexue: "某种哲学", xymy_rot_zhexue_info: "宝物。锁定技，首次与你有关的判定失败后，本局游戏内你进行判定，结果必为成功。",
+  xymy_rot_pingdeng: "平等", xymy_rot_pingdeng_info: "武器(范围2)。锁定技，你的回合内，所有角色不能使用技能，不能发动除此牌以外的装备效果。",
+  xymy_rot_pobu: "破布", xymy_rot_pobu_info: "宝物。锁定技，你每次失去牌后，获得1点本回合结束失去的护甲；这个效果触发的回合，你的手牌数只能因你使用或打出而减少。",
+  xymy_rot_jinianbi: "锈蚀的纪念币", xymy_rot_jinianbi_info: "宝物。锁定技，每回合你使用的首张单体伤害类牌重复结算直到造成伤害为止（至多重复15次）。",
+  xymy_rot_yeshijing: "夜视镜", xymy_rot_yeshijing_info: "出牌阶段，对一名角色使用。目标角色本回合明置所有手牌，每因此明置一种类，你本回合可令一次造成的伤害+1，其回合结束暗置所有手牌。",
+  xymy_rot_suolian: "永恒的缘分锁链", xymy_rot_suolian_info: "进攻坐骑(-1马)。有角色受到伤害后，你可令伤害来源获得1枚“指”（至多3枚）。你的攻击距离+X，对其他角色使用的前X张牌无次数限制（X为其拥有的“指”数）。",
 
   // 官方牌拓展
-  xymy_rot_baiyidujiang: "白衣渡江", xymy_rot_baiyidujiang_info: "令一名其他角色将手牌摸至与全场最多相同，或弃至与全场最少相同。",
-  xymy_rot_chenhuodajie: "趁火打劫", xymy_rot_chenhuodajie_info: "展示一名其他角色1张手牌，令其选择：交给你 / 受到你造成的1点伤害。",
-  xymy_rot_du: "毒", xymy_rot_du_info: "当此牌正面离开你的手牌区时，你失去1点体力。",
-  xymy_rot_guaguliaodu: "刮骨疗毒", xymy_rot_guaguliaodu_info: "令一名已受伤角色回复1点体力，其可无代价弃置一张【毒】。",
-  xymy_rot_jinhe: "锦盒", xymy_rot_jinhe_info: "宝物(赠)。装备时看牌堆顶3张扣1为“礼”获其余2张。",
-  xymy_rot_sanshou: "三首", xymy_rot_sanshou_info: "防具。你受到伤害时可亮出牌堆顶3张，若有本回合未使用过的牌类型则防止此伤害。",
-  xymy_rot_taigong: "太公阴符", xymy_rot_taigong_info: "宝物。出牌阶段开始可横置/重置1名角色；结束可重铸任意手牌；每回合首次雷伤+1。",
-  xymy_rot_tiejili: "铁蒺藜骨朵", xymy_rot_tiejili_info: "武器(范围5)。黑牌伤害+1、红牌伤害-1，造成伤害后失去1点体力（不致濒死）。",
-  xymy_rot_tuixinzhifu: "推心置腹", xymy_rot_tuixinzhifu_info: "获得一名其他角色区域里至多两张牌，然后交给其等量手牌。",
-  xymy_rot_xiaolicangdao: "笑里藏刀", xymy_rot_xiaolicangdao_info: "令一名其他角色摸已损体力值（至多5）张牌，然后对其造成1点伤害。",
+  xymy_rot_baiyidujiang: "白衣渡江", xymy_rot_baiyidujiang_info: "出牌阶段，对一名其他角色使用。你令目标角色将手牌数摸至与手牌数最多的角色相同，或者弃置至于手牌数最少的角色相同。",
+  xymy_rot_chenhuodajie: "趁火打劫", xymy_rot_chenhuodajie_info: "出牌阶段，对一名其他角色使用。你展示其1张手牌，令其选择一项：1.将展示牌交给你；2.你对其造成1点伤害。",
+  xymy_rot_du: "毒", xymy_rot_du_info: "当此牌正面朝上或被转化牌而离开你的手牌区时，你失去1点体力；当你因摸牌阶段摸牌而获得【毒】后，你可不触发该牌效果的将之交给其他角色。",
+  xymy_rot_guaguliaodu: "刮骨疗毒", xymy_rot_guaguliaodu_info: "出牌阶段，对一名已受伤角色使用。目标角色回复1点体力，然后其可以弃置一张【毒】（以此法弃置【毒】无须失去体力）。",
+  xymy_rot_jinhe: "锦盒", xymy_rot_jinhe_info: "宝物(赠)。装备时观看牌堆一侧3张牌并扣置1张为“礼”，获得余下2张；出牌阶段可将“礼”入弃牌堆并弃所有同花色手牌和【锦盒】；未以此法入弃牌堆时弃置所有手牌。",
+  xymy_rot_sanshou: "三首", xymy_rot_sanshou_info: "防具。当你受到伤害时，你可亮出牌堆顶三张牌，若其中有本回合没使用过的牌的类型，则防止此伤害。",
+  xymy_rot_taigong: "太公阴符", xymy_rot_taigong_info: "宝物。出牌阶段开始时你可横置或重置一名角色；出牌阶段结束时可重铸任意张手牌；锁定技，每回合首次造成的雷属性伤害+1。",
+  xymy_rot_tiejili: "铁蒺藜骨朵", xymy_rot_tiejili_info: "武器(范围5)。锁定技，你的黑色牌伤害+1，红色牌伤害-1，你造成伤害后失去1点体力（不会因此濒死）。",
+  xymy_rot_tuixinzhifu: "推心置腹", xymy_rot_tuixinzhifu_info: "出牌阶段，对一名其他角色使用。你获得目标角色区域里至多两张牌，然后交给其等量的手牌。",
+  xymy_rot_xiaolicangdao: "笑里藏刀", xymy_rot_xiaolicangdao_info: "出牌阶段，对一名其他角色使用。其摸已损失体力值（至多为5）张牌，然后你对其造成1点伤害。",
   xymy_rot_yinfengjia: "引蜂甲", xymy_rot_yinfengjia_info: "防具(赠)。锁定技，你受到锦囊牌的伤害+1。",
   xymy_rot_zheji: "折戟", xymy_rot_zheji_info: "武器(范围0，赠)。这是一把坏掉的武器……",
 
   // 大炎通宝
-  xymy_rot_baiyejuxing: "百业俱兴", xymy_rot_baiyejuxing_info: "防具。防御距离+1；若有防御马，每回合首次成为伤害类牌目标结算后摸1张。",
-  xymy_rot_baizaoshengjing: "百灶盛景", xymy_rot_baizaoshengjing_info: "防具。每回合首次不因此牌失去牌后扣置于其上，离场按类型数摸牌。",
-  xymy_rot_dayantongbao: "大炎通宝", xymy_rot_dayantongbao_info: "防具/宝物（可对他人使用）。离开你的区域时摸一张牌。",
-  xymy_rot_yuliangyi: "遇良弈", xymy_rot_yuliangyi_info: "与一名其他角色各将手牌摸至8张，本回合你仅能对其使用手牌。",
-  xymy_rot_guiyidaibi: "诡异代币", xymy_rot_guiyidaibi_info: "武器(范围5)。进场摸2张，离场弃2张；你造成的伤害不会被减少。",
-  xymy_rot_hanchuangzhi: "寒窗志", xymy_rot_hanchuangzhi_info: "对手牌数最少的所有角色使用，目标各摸两张牌后本回合不能使用或打出牌。",
+  xymy_rot_baiyejuxing: "百业俱兴", xymy_rot_baiyejuxing_info: "防具。锁定技，你的防御距离+1，若你有防御马，每回合首次成为伤害类牌目标结算后摸一张牌。",
+  xymy_rot_baizaoshengjing: "百灶盛景", xymy_rot_baizaoshengjing_info: "防具。每回合首次不因此牌失去牌后扣置于该牌上，离装备区时摸两倍扣置牌种类数量的牌；轮次技，可移去一张扣置牌以视为使用或打出之。",
+  xymy_rot_dayantongbao: "大炎通宝", xymy_rot_dayantongbao_info: "宝物/防具（同时占用防具区与宝物区，可对其他角色使用）。锁定技，此牌离开你的任意区域时你摸一张牌。",
+  xymy_rot_yuliangyi: "遇良弈", xymy_rot_yuliangyi_info: "出牌阶段，对一名其他角色使用。目标与你各将手牌摸至8张后，本回合你仅能对其使用手牌，其余角色调离，出牌阶段结束后双方弃置以此法获得的牌。",
+  xymy_rot_guiyidaibi: "诡异代币", xymy_rot_guiyidaibi_info: "武器(范围5)。锁定技，进/离装备区时摸/弃两张牌；你造成的伤害不会被减少。",
+  xymy_rot_hanchuangzhi: "寒窗志", xymy_rot_hanchuangzhi_info: "出牌阶段，对手牌数最少的所有角色使用。目标角色各摸两张牌后，这个回合不能使用或打出牌。",
   xymy_rot_hanre: "旱热", xymy_rot_hanre_info: "宝物。锁定技，每回合首张被使用的红色牌对你造成的伤害-1。",
-  xymy_rot_hongni: "虹霓", xymy_rot_hongni_info: "防具。锁定技，你成为过红黑两色牌目标的回合结束后，摸两张牌。",
-  xymy_rot_wurenzhizheng: "武人之争", xymy_rot_wurenzhizheng_info: "武器(范围3)。使用【杀】结算后可判定：红→本回合伤害类牌伤害+1；黑→伤害视为失去体力。",
-  xymy_rot_yiziluo: "一字落", xymy_rot_yiziluo_info: "宝物。锁定技，你的摸牌阶段额定摸牌数+2。",
-  xymy_rot_zhanxueliu: "战血流", xymy_rot_zhanxueliu_info: "宝物。你的手牌上限-1；你成为牌目标时，使用者本回合手牌上限-1。",
-  xymy_rot_zhengshangji: "争商机", xymy_rot_zhengshangji_info: "对所有角色使用，依次选择是否弃置所有手牌，每弃1种类型摸1张、每弃2种花色摸3张。",
+  xymy_rot_hongni: "虹霓", xymy_rot_hongni_info: "防具。锁定技，你成为过所有颜色牌目标的回合结束后，你摸两张牌。",
+  xymy_rot_wurenzhizheng: "武人之争", xymy_rot_wurenzhizheng_info: "武器(范围3)。使用【杀】结算后可判定：红→本回合伤害类牌伤害+1；黑→本回合造成伤害视为失去体力。",
+  xymy_rot_yiziluo: "一字落", xymy_rot_yiziluo_info: "宝物。锁定技，你不能于摸牌阶段外获得牌，你的摸牌阶段不会被跳过且额定摸牌数+2。",
+  xymy_rot_zhanxueliu: "战血流", xymy_rot_zhanxueliu_info: "宝物。锁定技，你的手牌上限-1，你成为牌的目标时，使用者本回合手牌上限-1。",
+  xymy_rot_zhengshangji: "争商机", xymy_rot_zhengshangji_info: "出牌阶段，对所有角色使用。依次选择是否弃置所有手牌，每弃1种类型摸1张，每弃2种花色摸3张。",
 
   // 杀戮尖塔
-  xymy_rot_chuangzaoxingai: "创造性AI", xymy_rot_chuangzaoxingai_info: "宝物。回合开始时随机获得一张非诅咒的“杀戮尖塔”牌，或摸两张牌。",
-  xymy_rot_chuishao: "吹哨", xymy_rot_chuishao_info: "目标可熔铸至多3张非【杀】基本牌，每少1张依次执行：1.翻面；2.受1伤；3.受1伤。",
-  xymy_rot_dajiang: "大奖", xymy_rot_dajiang_info: "对一名其他角色造成1点伤害并选一项（点数<5伤害类 / 点数>9非伤害类），翻开牌堆顶3张获符合者。",
-  xymy_rot_emozhiyan: "恶魔之焰", xymy_rot_emozhiyan_info: "展示手牌并移除区域内所有非伤害类牌，每移除3张摸2张，本回合伤害类牌无距离次数限制。",
-  xymy_rot_laisheng: "来生", xymy_rot_laisheng_info: "宝物。出牌阶段限一次，可弃置两张牌获得2点护甲（奥斯提护盾）。",
-  xymy_rot_meiyun: "霉运", xymy_rot_meiyun_info: "诅咒（不可无效）。以公开方式离开手牌区后进行一次濒死判定。",
-  xymy_rot_sheyao: "蛇咬", xymy_rot_sheyao_info: "对一名其他角色使用，令其获得X张【毒】。",
-  xymy_rot_weijuebaoshi: "未掘宝石", xymy_rot_weijuebaoshi_info: "所有角色依次摸1张并将1张手牌正面洗入牌堆。",
-  xymy_rot_yuxing: "愚行", xymy_rot_yuxing_info: "诅咒（不可无效）。以公开方式离开手牌区后须回收此牌并弃置1张其他牌。",
-  xymy_rot_zhanhuozhujiu: "战火铸就", xymy_rot_zhanhuozhujiu_info: "武器(范围3)。可将至少2张牌置于其上，若含伤害类牌则摸1张。",
-  xymy_rot_zhiliangzhiyan: "至亮之焰", xymy_rot_zhiliangzhiyan_info: "对一名角色使用，目标摸3张牌、本回合可用牌次数+1，下次体力减少时额外失1血。",
-  xymy_rot_zhushenhuanghun: "诸神之黄昏", xymy_rot_zhushenhuanghun_info: "延时锦囊。判定为方块则随机3次，每次令1名随机角色受到1~3点雷电伤害。",
+  xymy_rot_chuangzaoxingai: "创造性AI", xymy_rot_chuangzaoxingai_info: "宝物。锁定技，你的回合开始时，随机将1张“诅咒”以外的“杀戮尖塔”牌加入手牌，或摸两张牌。",
+  xymy_rot_chuishao: "吹哨", xymy_rot_chuishao_info: "出牌阶段，对一名角色使用。目标可熔铸至多三张【杀】以外的基本牌，每少一张按顺序执行：1.翻面；2.受1伤；3.受1伤。",
+  xymy_rot_dajiang: "大奖", xymy_rot_dajiang_info: "出牌阶段，对一名其他角色使用。造成1点伤害并选一项（点数<5伤害类 / 点数>9非伤害类），翻开牌堆顶3张获得符合选项的牌，弃其余。",
+  xymy_rot_emozhiyan: "恶魔之焰", xymy_rot_emozhiyan_info: "出牌阶段，对你使用。展示手牌，然后除外你区域内所有非伤害类牌，每除外3张摸2张，并可展示获得牌中的伤害类牌并不受距离次数限制的使用之。",
+  xymy_rot_laisheng: "来生", xymy_rot_laisheng_info: "宝物&防具（占用防具区与宝物区）。进装备区时于上/下家召唤“奥斯提”；出牌阶段可弃两张牌令“奥斯提”获2点护甲；离装备区时令“奥斯提”离开游戏。",
+  xymy_rot_meiyun: "霉运", xymy_rot_meiyun_info: "诅咒（效果不会无效）。此牌以所有角色可见的方式离开你的手牌区后，你进行一次濒死判定（保持原体力，需1桃或自酒救援）。",
+  xymy_rot_sheyao: "蛇咬", xymy_rot_sheyao_info: "出牌阶段，对一名其他角色使用。目标获得X张【毒】（X为此牌展示次数）。此牌可于弃牌阶段展示，并于计算手牌数时不计入。",
+  xymy_rot_weijuebaoshi: "未掘宝石", xymy_rot_weijuebaoshi_info: "出牌阶段，对所有角色使用。依次摸一张牌并正面向上将一张手牌放回牌堆后洗切；此法放置的牌被获得时，获得角色可视为使用那张牌。",
+  xymy_rot_yuxing: "愚行", xymy_rot_yuxing_info: "诅咒（效果不会无效）。此牌以所有角色可见的方式离开你的手牌区后，你须回收此牌并弃置1张除此牌以外的其他牌（若有）。",
+  xymy_rot_zhanhuozhujiu: "战火铸就", xymy_rot_zhanhuozhujiu_info: "武器(范围3)。出牌阶段可展示并将至少2张牌置于此牌上，含伤害类牌则摸1张；造成伤害时可弃置3张其上牌令那次伤害最终变为3。",
+  xymy_rot_zhiliangzhiyan: "至亮之焰", xymy_rot_zhiliangzhiyan_info: "出牌阶段，对一名角色使用。目标摸三张牌，本回合有次数限制的牌与技能可用次数均+1，下次体力减少时额外失去1点体力。",
+  xymy_rot_zhushenhuanghun: "诸神之黄昏", xymy_rot_zhushenhuanghun_info: "延时锦囊。置入你的判定区，若判定结果为方块，随机3次每次令1名随机角色受到1~3点雷电伤害。",
 };
 
 const type = "card";
@@ -1366,6 +2087,7 @@ const xymy_rotation = {
   skill: skills,
   translate,
   list() {
+    registerOstiCharacter();
     return pickRotationPack().list.slice();
   },
 };

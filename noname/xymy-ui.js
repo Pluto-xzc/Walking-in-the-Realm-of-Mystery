@@ -422,6 +422,30 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       ? `<span class="xymy-ins-pill">手牌 ${handCount}</span>`
       : "";
 
+    let extraSecHtml = "";
+    if (isPlayer) {
+      // 明置手牌展示
+      if (typeof playerOrBtn.getCards === "function") {
+        const openCards = (playerOrBtn.getCards("h") || []).filter((c) => c.hasGaintag && c.hasGaintag("xymy_mingzhi"));
+        if (openCards.length) {
+          extraSecHtml +=
+            `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">明置手牌（${openCards.length} 张）</div>` +
+            `<div class="xymy-ins-card-desc">${openCards.map((c) => { const m = cardMeta(c); return `${esc(m.suitChar)}${esc(m.numStr)}【${esc(m.title)}】`; }).join("、")}</div></div>`;
+        }
+      }
+      // 除外区展示（本人看具体牌，他人仅看数量）
+      const exiled = playerOrBtn.storage && Array.isArray(playerOrBtn.storage.xymy_exile) ? playerOrBtn.storage.xymy_exile : [];
+      if (exiled.length) {
+        const isOwner = playerOrBtn === game.me;
+        const exileText = isOwner
+          ? exiled.map((c) => { const m = cardMeta(c); return `${esc(m.suitChar)}${esc(m.numStr)}【${esc(m.title)}】`; }).join("、")
+          : `共 ${exiled.length} 张（仅持有者可见具体内容）`;
+        extraSecHtml +=
+          `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">除外区（${exiled.length} 张）</div>` +
+          `<div class="xymy-ins-card-desc">${exileText}</div></div>`;
+      }
+    }
+
     const html =
       `<div class="xymy-ins-head">` +
         `<img class="xymy-ins-portrait" src="${esc(imgSrc)}" alt="${esc(displayName)}" onerror="this.style.display='none'">` +
@@ -435,7 +459,8 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
         `</div>` +
       `</div>` +
       `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">武将技能</div>${skillsHtml}</div>` +
-      equipsHtml;
+      equipsHtml +
+      extraSecHtml;
 
     openInspector(html, ev);
   }
