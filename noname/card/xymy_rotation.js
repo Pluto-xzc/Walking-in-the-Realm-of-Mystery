@@ -160,6 +160,7 @@ const cards = {
    * ======================================================================== */
   xymy_rot_ix: {
     fullskin: true, type: "xymy_blessing", enable: false, notarget: true, wuxieable: false,
+    async content() {},
     ai: { basic: { useful: 8.5, value: 8.5 } },
   },
   xymy_rot_aha: {
@@ -286,6 +287,7 @@ const cards = {
   },
   xymy_rot_xipei: {
     fullskin: true, type: "xymy_blessing", enable: false, notarget: true, wuxieable: false,
+    async content() {},
     ai: { basic: { useful: 8.5, value: 8 } },
   },
   xymy_rot_yaoshi: {
@@ -434,6 +436,7 @@ const cards = {
   },
   xymy_rot_du: {
     fullskin: true, type: "basic", enable: false, notarget: true,
+    async content() {},
     ai: { basic: { useful: -4, value: -4 } },
   },
   xymy_rot_guaguliaodu: {
@@ -693,6 +696,7 @@ const cards = {
   },
   xymy_rot_meiyun: {
     fullskin: true, type: "trick", enable: false, notarget: true,
+    async content() {},
     ai: { basic: { useful: -6, value: -6 } },
   },
   xymy_rot_sheyao: {
@@ -733,6 +737,7 @@ const cards = {
   },
   xymy_rot_yuxing: {
     fullskin: true, type: "trick", enable: false, notarget: true,
+    async content() {},
     ai: { basic: { useful: -5, value: -5 } },
   },
   xymy_rot_zhanhuozhujiu: {
@@ -1287,19 +1292,29 @@ const skills = {
   _xymy_rot_du_draw_give: {
     trigger: { player: "gainAfter" },
     filter(event, player) {
-      if (!event.getParent("phaseDraw")) return false;
-      return Boolean(event.cards && event.cards.some((c) => c.name === "xymy_rot_du" && player.getCards("h").includes(c)));
+      if (player !== _status.currentPhase) return false;
+      if (event.getParent()?.name !== "draw") return false;
+      if (event.getParent(2)?.name !== "phaseDraw") return false;
+      if (event.getParent("_xymy_rot_du_draw_give")) return false;
+      return Boolean(event.cards && event.cards.some((c) => c.name === "xymy_rot_du" && !c._xymyDuGiven && player.getCards("h").includes(c)));
     },
     async cost(event, trigger, player) {
-      const dus = trigger.cards.filter((c) => c.name === "xymy_rot_du" && player.getCards("h").includes(c));
+      const dus = trigger.cards.filter((c) => c.name === "xymy_rot_du" && !c._xymyDuGiven && player.getCards("h").includes(c));
+      if (!dus.length) { event.result = { bool: false }; return; }
       const res = await player.chooseTarget(`毒：摸牌阶段摸到【毒】，是否不触发效果直接交给一名其他角色？`, (c, p, t) => t !== p).set("ai", (t) => -get.attitude(player, t)).forResult();
       event.result = { bool: Boolean(res && res.bool), targets: res?.targets || [], cards: dus };
     },
     async content(event, trigger, player) {
       const target = event.targets[0];
-      for (const c of event.cards) c._xymySafeDu = true;
+      for (const c of event.cards) {
+        c._xymySafeDu = true;
+        c._xymyDuGiven = true;
+      }
       await target.gain(event.cards, player, "giveAuto");
-      for (const c of event.cards) delete c._xymySafeDu;
+      for (const c of event.cards) {
+        delete c._xymySafeDu;
+        delete c._xymyDuGiven;
+      }
     },
   },
   _xymy_rot_du_lose: {
@@ -1488,6 +1503,9 @@ const skills = {
     equipSkill: true,
     round: 1,
     enable: ["chooseToUse", "chooseToRespond"],
+    hiddenCard(player, name) {
+      return player.getExpansions("xymy_rot_baizaoshengjing_mark").some((c) => c.name === name);
+    },
     filter(event, player) {
       return player.getExpansions("xymy_rot_baizaoshengjing_mark").some((c) => event.filterCard && event.filterCard(c, player, event));
     },
@@ -2077,6 +2095,96 @@ const translate = {
   xymy_rot_zhanhuozhujiu: "战火铸就", xymy_rot_zhanhuozhujiu_info: "武器(范围3)。出牌阶段可展示并将至少2张牌置于此牌上，含伤害类牌则摸1张；造成伤害时可弃置3张其上牌令那次伤害最终变为3。",
   xymy_rot_zhiliangzhiyan: "至亮之焰", xymy_rot_zhiliangzhiyan_info: "出牌阶段，对一名角色使用。目标摸三张牌，本回合有次数限制的牌与技能可用次数均+1，下次体力减少时额外失去1点体力。",
   xymy_rot_zhushenhuanghun: "诸神之黄昏", xymy_rot_zhushenhuanghun_info: "延时锦囊。置入你的判定区，若判定结果为方块，随机3次每次令1名随机角色受到1~3点雷电伤害。",
+
+  // 所有轮换牌衍生技能、主动按钮与标记的中文译名（杜绝界面显示英文内部ID）
+  xymy_rot_xipei_global: "希佩（全场减伤）",
+  xymy_rot_xipei_cleanup: "希佩",
+  xymy_rot_aoboluosi_eff: "奥博洛斯",
+  xymy_rot_boshizun_view: "博识尊（手牌可见）",
+  xymy_rot_misi_eff: "迷思",
+  xymy_rot_misi_reward: "迷思（质疑奖励）",
+  xymy_rot_tayi_eff: "塔伊兹育罗斯",
+  xymy_rot_tayi_eff_info: "本回合使用或打出牌前须弃置一张牌或失去1点体力，否则不能使用或打出牌。",
+  xymy_rot_baoyu_skill: "暴雨",
+  xymy_rot_baoyu_mod: "暴雨",
+  xymy_rot_pipatui_skill: "火热多汁琵琶腿",
+  xymy_rot_maozu_skill: "卯足",
+  xymy_rot_dianziyang_skill: "梦中的电子羊",
+  xymy_rot_mingjing_skill: "明镜止水",
+  xymy_rot_zhexue_skill: "某种哲学",
+  xymy_rot_zhexue_record: "某种哲学",
+  xymy_rot_zhexue_force: "某种哲学",
+  xymy_rot_pingdeng_skill: "平等",
+  xymy_rot_pingdeng_block: "平等",
+  xymy_rot_pobu_skill: "破布",
+  xymy_rot_pobu_gain: "破布",
+  xymy_rot_pobu_clear: "破布",
+  xymy_rot_pobu_protect: "破布（手牌保护）",
+  xymy_rot_pobu_protect_info: "本回合你的手牌数只能因你使用或打出而减少（自动跳过弃牌阶段）。",
+  xymy_rot_jinianbi_skill: "锈蚀的纪念币",
+  xymy_rot_yeshijing_conceal: "夜视镜（明置中）",
+  xymy_rot_yeshijing_eff: "夜视镜（增伤）",
+  xymy_rot_suolian_skill: "永恒的缘分锁链",
+  xymy_rot_suolian_mark: "指",
+  xymy_rot_suolian_mark_info: "永恒的缘分锁链标记“指”。",
+  xymy_rot_jinhe_enter: "锦盒",
+  xymy_rot_jinhe_mark: "礼",
+  xymy_rot_jinhe_mark_info: "锦盒扣置的“礼”牌。",
+  xymy_rot_jinhe_active: "锦盒（卸礼）",
+  xymy_rot_jinhe_active_info: "将“礼”置入弃牌堆，并弃置所有与“礼”同花色的手牌及装备区里的【锦盒】。",
+  xymy_rot_jinhe_punish: "锦盒",
+  xymy_rot_sanshou_skill: "三首",
+  xymy_rot_taigong_skill: "太公阴符",
+  xymy_rot_taigong_begin: "太公阴符",
+  xymy_rot_taigong_end: "太公阴符",
+  xymy_rot_taigong_thunder: "太公阴符",
+  xymy_rot_tiejili_skill: "铁蒺藜骨朵",
+  xymy_rot_tiejili_dmg: "铁蒺藜骨朵",
+  xymy_rot_tiejili_lose: "铁蒺藜骨朵",
+  xymy_rot_yinfengjia_skill: "引蜂甲",
+  xymy_rot_baiyejuxing_skill: "百业俱兴",
+  xymy_rot_baizaoshengjing_store: "百灶盛景",
+  xymy_rot_baizaoshengjing_mark: "灶",
+  xymy_rot_baizaoshengjing_mark_info: "百灶盛景上扣置的牌。",
+  xymy_rot_baizaoshengjing_use: "百灶盛景",
+  xymy_rot_baizaoshengjing_use_info: "轮次技，移去一张扣置于【百灶盛景】上的牌以视为使用或打出之。",
+  xymy_rot_baizaoshengjing_use_roundcount: "百灶盛景（本轮已发动）",
+  xymy_rot_baizaoshengjing_use_roundcount_info: "百灶盛景的轮次技本轮已发动过。",
+  xymy_rot_baizaoshengjing_leave: "百灶盛景",
+  xymy_rot_yuliangyi_eff: "遇良弈",
+  xymy_rot_yuliangyi_cleanup: "遇良弈",
+  xymy_rot_guiyidaibi_skill: "诡异代币",
+  xymy_rot_guiyidaibi_enter: "诡异代币",
+  xymy_rot_guiyidaibi_leave: "诡异代币",
+  xymy_rot_guiyidaibi_floor: "诡异代币",
+  xymy_rot_guiyidaibi_guard: "诡异代币",
+  xymy_rot_hanchuangzhi_eff: "寒窗志（禁用牌）",
+  xymy_rot_hanre_skill: "旱热",
+  xymy_rot_hongni_skill: "虹霓",
+  xymy_rot_wurenzhizheng_skill: "武人之争",
+  xymy_rot_wuren_red: "武人之争（红判增伤）",
+  xymy_rot_wuren_black: "武人之争（黑判失血）",
+  xymy_rot_yiziluo_skill: "一字落",
+  xymy_rot_yiziluo_block: "一字落",
+  xymy_rot_yiziluo_noskip: "一字落",
+  xymy_rot_yiziluo_draw: "一字落",
+  xymy_rot_zhanxueliu_skill: "战血流",
+  xymy_rot_zhanxueliu_debuff: "战血流（上限-1）",
+  xymy_rot_chuangzaoxingai_skill: "创造性AI",
+  xymy_rot_emo_unlimited: "恶魔之焰（无限制）",
+  xymy_rot_laisheng_summon: "来生",
+  xymy_rot_laisheng_armor: "来生（赐甲）",
+  xymy_rot_laisheng_armor_info: "出牌阶段限一次，弃置两张牌令“奥斯提”获得2点护甲。",
+  xymy_rot_laisheng_leave: "来生",
+  xymy_rot_zhanhuozhujiu_put: "战火铸就",
+  xymy_rot_zhanhuozhujiu_put_info: "出牌阶段，展示并将至少2张牌置于【战火铸就】上，若含伤害类牌则摸1张。",
+  xymy_rot_zhanhuo_mark: "铸",
+  xymy_rot_zhanhuo_mark_info: "战火铸就上放置的牌。",
+  xymy_rot_zhanhuozhujiu_burst: "战火铸就",
+  xymy_rot_zhiliang_eff: "至亮之焰",
+  xymy_rot_zhiliang_eff_info: "本回合有次数限制的牌与技能可用次数均+1。",
+  xymy_rot_zhiliang_nextloss: "至亮之焰（额外失血）",
+  xymy_rot_zhiliang_nextloss_info: "下次体力减少时额外失去1点体力。",
 };
 
 const type = "card";

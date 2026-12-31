@@ -230,6 +230,7 @@ const cards = {
     type: "basic",
     enable: false,
     notarget: true,
+    async content() {},
     ai: {
       basic: {
         useful: [6.5, 4, 2],
@@ -771,6 +772,7 @@ const cards = {
     type: "trick",
     enable: false,
     notarget: true,
+    async content() {},
     ai: {
       basic: {
         useful: [9, 7, 5],
@@ -1025,6 +1027,9 @@ const skills = {
     enable: ["chooseToUse"],
     filter(event, player) {
       if (event.type !== "wuxie") return false;
+      return player.countCards("h", { name: "xymy_shanshan" }) > 0;
+    },
+    viewAsFilter(player) {
       return player.countCards("h", { name: "xymy_shanshan" }) > 0;
     },
     filterCard(card) {
@@ -1663,14 +1668,14 @@ const skills = {
     equipSkill: true,
     charlotte: true,
     superCharlotte: true,
-    enable: ["chooseToRespond"],
+    enable: ["chooseToUse", "chooseToRespond"],
     filterCard: true,
     position: "h",
     viewAs: { name: "shan" },
     viewAsFilter(player) {
       return player.countCards("h") > 0;
     },
-    prompt: "精银甲：将一张手牌视为【闪】打出",
+    prompt: "精银甲：将一张手牌视为【闪】使用或打出",
     check(card) { return 6 - get.value(card); },
     group: ["xymy_jingyinjia_draw"],
     ai: {
@@ -1684,11 +1689,11 @@ const skills = {
     equipSkill: true,
     charlotte: true,
     superCharlotte: true,
-    trigger: { player: "respond" },
+    trigger: { player: ["useCard", "respond"] },
     forced: true,
     filter(event) {
-      // 打出非转化【闪】
-      return event.card && event.card.name === "shan" && event.cards && event.cards.length === 1 && event.cards[0].name === "shan";
+      // 使用或打出非转化【闪】
+      return event.card && event.card.name === "shan" && event.cards && event.cards.length === 1 && event.cards[0].name === "shan" && !event.skill;
     },
     async content(event, trigger, player) {
       await player.draw(1);
@@ -1809,7 +1814,29 @@ const translate = {
   xymy_huxinjing_skill: "护心镜",
   xymy_huxinjing_info: "防具（可对其他角色使用）。当你受到致命或大于1点的伤害时，可弃置此牌防止之，然后摸伤害值张牌。",
   xymy_tianjitu: "天机图",
+  xymy_tianjitu_enter: "天机图",
+  xymy_tianjitu_leave: "天机图",
   xymy_tianjitu_info: "宝物。锁定技，此牌进入你的装备区时，你弃置一张其他牌；此牌离开你的装备区时，你将手牌摸至七张。",
+
+  // 技能与标记完整中文译名（避免界面出现英文内部ID）
+  xymy_exile_zone: "除外区",
+  xymy_diaoli_state: "调离",
+  xymy_diaoli_state_info: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到本回合结束后调回。",
+  xymy_xieling_pending: "挟令",
+  xymy_xieling_pending_info: "本回合结束时可获得额外阶段。",
+  xymy_qinggang_noskill: "青钢剑封技",
+  xymy_qinggang_noskill_info: "青钢剑：首行结算期间防具与技能暂时失效（【精银甲】除外）。",
+  xymy_renwang_trick: "仁王盾",
+  xymy_renwang_trick_info: "轮次技，你成为黑色锦囊牌的目标时，可令之对你无效。",
+  xymy_renwang_trick_roundcount: "仁王盾（本轮已发动）",
+  xymy_renwang_trick_roundcount_info: "仁王盾的轮次技（无效黑色锦囊）本轮已发动过。",
+  xymy_jingyinjia_draw: "精银甲",
+  baiyin_skill_lose: "白银狮子",
+  tengjia1: "藤甲",
+  tengjia2: "藤甲",
+  tengjia3: "藤甲",
+  _xymy_shanshan_shan: "闪闪",
+  _xymy_shanshan_wuxie: "闪闪",
 
   xymy_weishengzhang: "未声张的怒火",
   xymy_weishengzhang_info: "进攻坐骑（-1马）：你计算与其他角色的距离-1。",

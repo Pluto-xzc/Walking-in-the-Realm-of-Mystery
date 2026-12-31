@@ -583,11 +583,9 @@ body.xymy-in-game #xymy-toolbar {
   z-index: 19 !important;
 }
 
-/* 判定区（延时锦囊）与标记区（木牛流马等）：统一外置到武将图片正下方，最宽不超过角色牌宽度 */
+/* 判定区（延时锦囊）：外置到武将图片正下方；标记区（.marks）彻底隐藏，所有标记信息统一挪至右键面板 */
 .player > .judges,
-.player > .marks,
-#window #arena .player > .judges,
-#window #arena .player > .marks {
+#window #arena .player > .judges {
   position: absolute !important;
   left: 0 !important;
   right: 0 !important;
@@ -607,8 +605,9 @@ body.xymy-in-game #xymy-toolbar {
   z-index: 19 !important;
   pointer-events: auto !important;
 }
-.player > .judges:not(:empty) ~ .marks {
-  top: calc(100% + 32px) !important;
+.player > .marks,
+#window #arena .player > .marks {
+  display: none !important;
 }
 
 /* ==========================================================================
@@ -935,26 +934,36 @@ body.xymy-in-game #xymy-toolbar {
 }
 
 /* ==========================================================================
- * 6. 选将框 / 身份选择 / 自由选将 / 弹窗（彻底解决白底白字，28扩展势力胶囊）
+ * 6. 选将框 / 身份选择 / 自由选将 / 弹窗（禁用模糊 backdrop-filter，保证 Windows 下文字锐利清晰）
  * ========================================================================== */
-.dialog,
-#window > .dialog.popped {
-  background: rgba(255, 255, 255, 0.94) !important;
+.dialog {
+  background: #ffffff !important;
   background-image: none !important;
-  backdrop-filter: saturate(180%) blur(24px);
-  -webkit-backdrop-filter: saturate(180%) blur(24px);
-  border: 1px solid var(--xymy-border) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid var(--xymy-border-strong) !important;
   border-radius: 20px !important;
   box-shadow: var(--xymy-shadow-lg) !important;
   color: var(--xymy-ink) !important;
 }
+/* 彻底隐藏原版鼠标悬停弹出的 nodeintro 介绍框（所有信息已完整移至右键弹窗） */
+#window > .dialog.popped.nodeintro,
+#window > .dialog.popped {
+  display: none !important;
+  pointer-events: none !important;
+}
 .dialog .caption {
-  color: var(--xymy-ink) !important;
+  color: #111827 !important;
   font-size: 18px !important;
   font-weight: 700 !important;
 }
+.dialog .caption.pointerspan,
+.dialog .caption.pointerspan span {
+  color: #111827 !important;
+  opacity: 1 !important;
+}
 .dialog .text {
-  color: var(--xymy-ink) !important;
+  color: #111827 !important;
   font-size: 14.5px !important;
   line-height: 1.65 !important;
 }
@@ -1012,7 +1021,7 @@ body.xymy-in-game #xymy-toolbar {
   box-shadow: 0 0 0 3px var(--xymy-accent), var(--xymy-shadow-md) !important;
 }
 
-/* 所有弹窗内按钮（身份按钮 / 自由选将筛选 / 选项按钮）—— 未选中深色字，选中苹果蓝白字 */
+/* 所有弹窗内按钮（身份按钮 / 自由选将筛选 / 分页 / 选项按钮）—— 锐利深色字，选中苹果蓝白字 */
 .dialog .buttons .button:not(.character):not(.card),
 .dialog .buttons .tdnode,
 .dialog .tdnode,
@@ -1021,15 +1030,19 @@ body.xymy-in-game #xymy-toolbar {
 .choose-character .buttons .tdnode {
   background: #edf1f7 !important;
   background-image: none !important;
-  color: var(--xymy-ink) !important;
-  border: 1px solid var(--xymy-border) !important;
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
   border-radius: 10px !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
-  font-size: 13.5px !important;
-  font-weight: 700 !important;
-  padding: 4px 12px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.35 !important;
+  padding: 5px 13px !important;
   width: auto !important;
   min-width: 52px !important;
+  opacity: 1 !important;
   white-space: nowrap !important;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
@@ -1041,22 +1054,39 @@ body.xymy-in-game #xymy-toolbar {
 .dialog .menubutton:hover {
   background: #dfe7f2 !important;
   color: var(--xymy-accent) !important;
-  border-color: rgba(0, 113, 227, 0.35) !important;
+  -webkit-text-fill-color: var(--xymy-accent) !important;
+  border-color: rgba(0, 113, 227, 0.38) !important;
 }
 .dialog .buttons .button:not(.character):not(.card).selected,
 .dialog .buttons .button:not(.character):not(.card).selectedx,
 .dialog .buttons .tdnode.selected,
 .dialog .buttons .tdnode.active,
+.dialog .buttons .tdnode.thundertext,
 .dialog .tdnode.selected,
 .dialog .tdnode.active,
+.dialog .tdnode.thundertext,
 .tdnode.menubutton.active,
+.tdnode.thundertext,
 .dialog .menubutton.active,
 .dialog .buttons .button.active {
   background: var(--xymy-accent) !important;
   background-image: none !important;
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   border-color: var(--xymy-accent) !important;
-  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.28) !important;
+  box-shadow: 0 3px 10px rgba(0, 113, 227, 0.28) !important;
+}
+/* 自由选将分页禁用态（清晰灰底深灰字，不再白字糊成一团） */
+.dialog .tdnode.disabled,
+.dialog .menubutton.disabled,
+.dialog .buttons .button.disabled {
+  background: #e5e9f0 !important;
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280 !important;
+  border-color: rgba(15, 23, 42, 0.08) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  cursor: default !important;
 }
 
 /* 自由选将搜索输入框 */

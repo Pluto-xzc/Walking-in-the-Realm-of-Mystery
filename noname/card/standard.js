@@ -225,43 +225,63 @@ const standard = {
         if (typeof event.extraDamage !== "number") {
           event.extraDamage = 0;
         }
-        // 行于迷域魔改【刺杀】：响应前目标须先二选一（两张闪抵消，或先弃置一张牌再用一张闪）
-        if (game.hasNature(event.card, "stab")) {
-          const canDisc = target.countCards("he") > 0;
-          if (canDisc) {
-            const pick = await target.chooseControl("使用两张【闪】抵消", "弃置一张牌后再使用【闪】").set("prompt", "刺杀：请选择抵消方式（选完后进入出闪结算）").set("ai", () => {
-              const shans = target.countCards("h", (c) => get.name(c) === "shan" || c.name === "xymy_shanshan");
-              return shans >= 2 ? "使用两张【闪】抵消" : "弃置一张牌后再使用【闪】";
+        // 行于迷域魔改【刺杀】：目标先决定是否使用【闪】抵消；只有决定要闪时才进行二选一（用两张闪 / 弃一张牌再用一张闪），选完后进入出闪结算
+        let stabDeclined = false;
+        if (game.hasNature(event.card, "stab") && !event.directHit && !event.directHit2 && !event.skipShan) {
+          const canTryShan = target.hasShan("use") || target.hasSkill("bagua_skill") || target.hasSkill("xymy_jingyinjia_skill") || target.countCards("h", { name: "xymy_shanshan" }) > 0;
+          if (!canTryShan && !_status.connectMode && lib.config.skip_shan) {
+            stabDeclined = true;
+          } else {
+            const wantDodge = await target.chooseBool(`刺杀：是否使用【闪】抵消${get.translation(player)}的【刺杀】？`).set("ai", () => {
+              if (!canTryShan) return false;
+              if (target.hasSkillTag("noShan", null, "use")) return false;
+              if (get.damageEffect(target, player, target, get.nature(event.card)) >= 0) return false;
+              return true;
             }).forResult();
-            if (pick && pick.control === "弃置一张牌后再使用【闪】") {
-              const disc = await target.chooseToDiscard("he", "刺杀：弃置一张牌以便使用一张【闪】抵消").set("ai", (c) => {
-                if (get.name(c) === "shan") return 1;
-                return 7 - get.value(c, target);
-              }).forResult();
-              if (!disc || !disc.bool) {
+            if (!wantDodge || !wantDodge.bool) {
+              stabDeclined = true;
+            } else {
+              const canDisc = target.countCards("he") > 0;
+              if (canDisc) {
+                const pick = await target.chooseControl("使用两张【闪】抵消", "弃置一张牌后再使用【闪】").set("prompt", "刺杀：请选择抵消方式（选完后进入出闪结算）").set("ai", () => {
+                  const shans = target.countCards("h", (c) => get.name(c) === "shan" || c.name === "xymy_shanshan");
+                  return shans >= 2 ? "使用两张【闪】抵消" : "弃置一张牌后再使用【闪】";
+                }).forResult();
+                if (pick && pick.control === "弃置一张牌后再使用【闪】") {
+                  const disc = await target.chooseToDiscard("he", "刺杀：弃置一张牌以便使用一张【闪】抵消").set("ai", (c) => {
+                    if (get.name(c) === "shan") return 1;
+                    return 7 - get.value(c, target);
+                  }).forResult();
+                  if (!disc || !disc.bool) {
+                    event.shanRequired += 1;
+                  }
+                } else {
+                  event.shanRequired += 1;
+                }
+              } else {
                 event.shanRequired += 1;
               }
-            } else {
-              event.shanRequired += 1;
             }
-          } else {
-            event.shanRequired += 1;
           }
         }
         let result;
-        while (true) {
-          result = await chooseShan();
-          if (!isShaned(result)) {
-            result = await triggerWithFallback("shaHit", result);
+        if (stabDeclined) {
+          result = await triggerWithFallback("shaHit", { bool: false });
+        } else {
+          while (true) {
+            result = await chooseShan();
+            if (!isShaned(result)) {
+              result = await triggerWithFallback("shaHit", result);
+              break;
+            }
+            event.shanRequired--;
+            event.responded = result;
+            if (event.shanRequired > 0) {
+              continue;
+            }
+            result = await triggerWithFallback("shaMiss", result);
             break;
           }
-          event.shanRequired--;
-          event.responded = result;
-          if (event.shanRequired > 0) {
-            continue;
-          }
-          result = await triggerWithFallback("shaMiss", result);
-          break;
         }
         if (!isShaned(result) && !event.unhurt) {
           await damageTarget();

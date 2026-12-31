@@ -8741,9 +8741,7 @@ class Library {
       if (left) {
         node.listen(ui.click.intro);
       }
-      if (lib.config.hover_all && !lib.device) {
-        lib.setHover(node, ui.click.hoverplayer);
-      }
+      // 行于迷域：关闭鼠标悬停自动弹出武将/卡牌介绍框（所有详情统一改为右键查看）
       if (lib.config.right_info) {
         node.oncontextmenu = ui.click.rightplayer;
       }

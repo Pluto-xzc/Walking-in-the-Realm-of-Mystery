@@ -49,7 +49,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     if (name === "sha" && card?.nature && get) {
       if (card.nature === "stab") {
         title = "刺杀";
-        desc = "非属性【杀】。目标使用【闪】抵消此【杀】前须先二选一：1.使用两张【闪】抵消；2.弃置一张牌后再使用一张【闪】抵消。";
+        desc = "非属性【杀】。目标决定使用【闪】抵消时，须先二选一：1.使用两张【闪】抵消；2.弃置一张牌后再使用一张【闪】抵消。";
       } else {
         const nat = get.translation(card.nature);
         if (nat && !title.startsWith(nat)) title = nat + title;
@@ -232,6 +232,11 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
 
   function hookGameRuntime() {
     if (!game || !ui || !lib) return false;
+    // 禁用鼠标悬停弹出介绍框（所有角色/标记/装备信息已整合到右键详情弹窗）
+    if (lib.config) {
+      lib.config.hover_all = false;
+      lib.config.hover_handcard = false;
+    }
     injectGroupStyles();
     polishStartMenu();
 
@@ -383,7 +388,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     if (!skills.length && cinfo) {
       skills = Array.isArray(cinfo.skills) ? cinfo.skills : (Array.isArray(cinfo[3]) ? cinfo[3] : []);
     }
-    skills = [...new Set(skills)].filter((s) => s && !s.startsWith("_") && lib.translate[s]);
+    skills = [...new Set(skills)].filter((s) => s && !s.startsWith("_") && lib.translate[s] && !(lib.skill[s] && lib.skill[s].equipSkill));
 
     let equipsHtml = "";
     if (isPlayer && typeof playerOrBtn.getCards === "function") {
@@ -421,6 +426,81 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const handPill = handCount !== null
       ? `<span class="xymy-ins-pill">手牌 ${handCount}</span>`
       : "";
+    const statusPills = [];
+    if (isPlayer) {
+      if (playerOrBtn.isLinked && playerOrBtn.isLinked()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(217,119,6,0.14);color:#b45309;">横置</span>');
+      if (playerOrBtn.isTurnedOver && playerOrBtn.isTurnedOver()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(124,58,237,0.14);color:#6d28d9;">翻面</span>');
+      if (playerOrBtn._xymyDiaoli) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(100,116,139,0.18);color:#334155;">调离</span>');
+      if (playerOrBtn.isDead && playerOrBtn.isDead()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(217,48,37,0.14);color:#c81e1e;">已阵亡</span>');
+    }
+
+    // 判定区（延时锦囊）
+    let judgesHtml = "";
+    if (isPlayer && typeof playerOrBtn.getCards === "function") {
+      const js = playerOrBtn.getCards("j") || [];
+      if (js.length) {
+        judgesHtml =
+          `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">判定区（${js.length} 张）</div>` +
+          js.map((c) => {
+            const m = cardMeta(c);
+            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.suitChar)}${esc(m.numStr)} 【${esc(m.title)}】</div><div class="xymy-ins-skill-body">${esc(m.desc)}</div></div>`;
+          }).join("") +
+          `</div>`;
+      }
+    }
+
+    // 所有标记 / 扣置牌 / 轮次技状态 / 木牛流马（原武将牌下方标记全部整合到此处）
+    let marksHtml = "";
+    if (isPlayer && playerOrBtn.marks) {
+      const markItems = [];
+      for (const [mkey, mnode] of Object.entries(playerOrBtn.marks)) {
+        if (!mkey || mkey === "ghujia" || mkey === "xymy_exile_zone") continue;
+        if (mnode && mnode.style && mnode.style.display === "none") continue;
+        let label = (lib.translate && lib.translate[mkey]) || "";
+        let detail = "";
+        if (mkey.endsWith("_roundcount")) {
+          const base = mkey.slice(0, -"_roundcount".length);
+          const baseName = (lib.translate && lib.translate[base]) || base;
+          if (!label) label = `${baseName}（本轮已发动）`;
+          detail = (lib.translate && lib.translate[mkey + "_info"]) || `【${baseName}】的轮次技本轮已发动。`;
+        } else {
+          if (!label) label = (lib.skill[mkey] && lib.skill[mkey].marktext) || mkey;
+          const sk = lib.skill && lib.skill[mkey];
+          const intro = sk && sk.intro;
+          if (intro && intro.content === "expansion") {
+            const exps = typeof playerOrBtn.getExpansions === "function" ? playerOrBtn.getExpansions(mkey) : [];
+            if (exps.length) {
+              const showDetail = playerOrBtn === game.me || !intro.markcount;
+              detail = showDetail
+                ? `共 ${exps.length} 张：` + exps.map((c) => { const m = cardMeta(c); return `${m.suitChar}${m.numStr}【${m.title}】`; }).join("、")
+                : `共 ${exps.length} 张`;
+            } else {
+              detail = "当前 0 张";
+            }
+          } else if (mkey === "muniu_skill") {
+            const eq = typeof playerOrBtn.getEquip === "function" ? playerOrBtn.getEquip("muniu") : null;
+            const mc = (eq && eq.cards) || (playerOrBtn.storage && playerOrBtn.storage.muniu_skill) || [];
+            if (mc.length) {
+              detail = playerOrBtn === game.me
+                ? `木牛流马下存牌（${mc.length} 张）：` + mc.map((c) => { const m = cardMeta(c); return `${m.suitChar}${m.numStr}【${m.title}】`; }).join("、")
+                : `木牛流马下存牌 ${mc.length} 张`;
+            } else {
+              detail = "木牛流马下暂无存牌";
+            }
+          } else if (intro && typeof intro.content === "function") {
+            try { detail = stripHtml(intro.content(playerOrBtn.storage && playerOrBtn.storage[mkey], playerOrBtn, mkey)); } catch {}
+          } else if (intro && typeof intro.content === "string") {
+            detail = stripHtml(intro.content);
+          } else if (lib.translate && lib.translate[mkey + "_info"]) {
+            detail = stripHtml(lib.translate[mkey + "_info"]);
+          }
+        }
+        markItems.push(`<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(label)}</div>${detail ? `<div class="xymy-ins-skill-body">${esc(detail)}</div>` : ""}</div>`);
+      }
+      if (markItems.length) {
+        marksHtml = `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">状态与标记</div>${markItems.join("")}</div>`;
+      }
+    }
 
     let extraSecHtml = "";
     if (isPlayer) {
@@ -454,12 +534,14 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
           `<div class="xymy-ins-meta">` +
             groupPill +
             `<span class="xymy-ins-pill">体力 ${esc(hp)} / ${esc(maxHp)}</span>` +
-            armorPill + handPill +
+            armorPill + handPill + statusPills.join("") +
           `</div>` +
         `</div>` +
       `</div>` +
       `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">武将技能</div>${skillsHtml}</div>` +
       equipsHtml +
+      judgesHtml +
+      marksHtml +
       extraSecHtml;
 
     openInspector(html, ev);
