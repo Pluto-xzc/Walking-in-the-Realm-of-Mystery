@@ -583,28 +583,9 @@ body.xymy-in-game #xymy-toolbar {
   z-index: 19 !important;
 }
 
-/* 判定区（延时锦囊）：外置到武将图片正下方；标记区（.marks）彻底隐藏，所有标记信息统一挪至右键面板 */
+/* 判定区（延时锦囊）与标记区：统一彻底隐藏于武将牌下方，全部整合进右键详情弹窗 */
 .player > .judges,
-#window #arena .player > .judges {
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  top: calc(100% + 5px) !important;
-  bottom: auto !important;
-  width: 100% !important;
-  max-width: 100% !important;
-  height: auto !important;
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  overflow: visible !important;
-  z-index: 19 !important;
-  pointer-events: auto !important;
-}
+#window #arena .player > .judges,
 .player > .marks,
 #window #arena .player > .marks {
   display: none !important;
@@ -968,30 +949,65 @@ body.xymy-in-game #xymy-toolbar {
   line-height: 1.65 !important;
 }
 
-/* 轻量化悬浮提示条（如“请选择要使用的牌”）：柔和半透，不再突兀刺白 */
+/* 提示条与技能确认框（如“请选择要使用的牌”“是否发动【飞扬】？”）：苹果卡片圆角，自动贴合单行/多行内容 */
 #arena > .dialog.nobutton,
 #arena > .dialog.prompt,
 .dialog.prompt {
-  background: rgba(255, 255, 255, 0.66) !important;
-  backdrop-filter: saturate(160%) blur(14px) !important;
-  -webkit-backdrop-filter: saturate(160%) blur(14px) !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  border-radius: 99px !important;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.06) !important;
-  padding: 2px 18px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14) !important;
+  padding: 14px 24px !important;
   width: auto !important;
-  min-width: 180px !important;
-  max-width: 460px !important;
+  min-width: 220px !important;
+  max-width: 440px !important;
+  height: auto !important;
+  min-height: 0 !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+#arena > .dialog.nobutton > .content-container,
+#arena > .dialog.prompt > .content-container,
+.dialog.prompt > .content-container,
+#arena > .dialog.nobutton > .content-container > .content,
+#arena > .dialog.prompt > .content-container > .content,
+.dialog.prompt > .content-container > .content {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 #arena > .dialog.nobutton .caption,
 #arena > .dialog.prompt .caption,
 .dialog.prompt .caption {
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  color: #3a4150 !important;
-  padding: 6px 8px !important;
+  position: static !important;
+  display: block !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.45 !important;
+  color: #111827 !important;
+  padding: 2px 4px !important;
+  margin: 0 !important;
+  text-align: center !important;
+}
+#arena > .dialog.nobutton .text,
+#arena > .dialog.prompt .text,
+.dialog.prompt .text {
+  position: static !important;
+  display: block !important;
+  font-size: 13.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  color: #4b5563 !important;
+  padding: 4px 4px 0 !important;
+  margin: 0 !important;
+  text-align: center !important;
 }
 
 /* 选将卡片：纯净展示卡图本身，移除表面覆盖文字/势力/血条（详情全部右键查看） */
@@ -1776,6 +1792,17 @@ body.xymy-in-game #xymy-toolbar {
   text-align: left !important;
   white-space: normal !important;
   word-break: break-word !important;
+}
+
+#splash .xymy-splash-license {
+  position: static !important;
+  display: block !important;
+  max-width: 780px !important;
+  text-align: center !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  color: var(--xymy-ink-2) !important;
+  opacity: 0.88 !important;
 }
 
 /* 隐藏不再使用的原版记牌器与右下角冗杂状态栏 */

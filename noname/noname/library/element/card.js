@@ -723,7 +723,7 @@ class Card extends HTMLDivElement {
 
         if (artUrl) {
           this.node.xymyFace.innerHTML =
-            `<img class="xymy-card-art" src="${artUrl}" alt="${displayName}" draggable="false" />` +
+            `<img class="xymy-card-art" src="${artUrl}" alt="${displayName}" loading="lazy" decoding="async" draggable="false" />` +
             (isExactArt ? "" : (
               `<div class="xymy-card-corner">` +
                 `<span class="xymy-num">${numStr}</span>` +

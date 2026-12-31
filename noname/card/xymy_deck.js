@@ -375,8 +375,9 @@ const cards = {
     judge2(result) {
       return result.bool === false;
     },
-    async effect(event, trigger, player) {
-      if (event.result.bool === false) {
+    async effect(event, trigger, player, result) {
+      const jres = result || event.result;
+      if (jres && jres.bool === false) {
         const vcard = event.card;
         const realCard = (event.cards && event.cards[0]) || vcard;
         if (realCard) {

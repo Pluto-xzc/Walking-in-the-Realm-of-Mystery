@@ -67,7 +67,8 @@ const _sfc_main = /* @__PURE__ */ defineComponent({
               createElementVNode("div", { class: "xymy-splash-desc" }, toDisplayString(meta.desc), 1),
             ], 8, _hoisted_1);
           }), 128))
-        ])
+        ]),
+        createElementVNode("div", { class: "xymy-splash-license" }, "内核基于开源项目 libnoname/noname（GPL-3.0 协议）移植 · 武将与牌堆为「行于迷域」同人扩展")
       ], 64);
     };
   }

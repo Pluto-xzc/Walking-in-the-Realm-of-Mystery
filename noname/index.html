@@ -1,5 +1,5 @@
 <!doctype html>
-
+<html lang="zh-CN">
 <head>
   <script type="importmap">{
   "imports": {
@@ -9,20 +9,14 @@
     "dedent": "./mods/pnpm/dedent@1.7.1/mods/dedent/dist/dedent.js"
   }
 }</script>
-  
-
-
-
-	<meta charset="UTF-8" />
-	<!-- 不自动检查电话号码 -->
-	<meta name="format-detection" content="telephone=no" />
-	<!-- 手机端网页不显示地址栏 -->
-	<meta name="mobile-web-app-capable" content="yes" />
-	<!-- 禁止缩放 手机端全屏 -->
-	<meta name="viewport" content="user-scalable=no, viewport-fit=cover" />
-	<title>行于迷域 · 无名杀</title>
+  <meta charset="UTF-8" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="viewport" content="user-scalable=no, viewport-fit=cover" />
+  <title>行于迷域 · 无名杀</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230071e3'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' fill='%23fff' font-size='34' font-family='sans-serif' font-weight='700'%3E迷%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fonts/wenkai/wenkai.css" />
+  <link rel="stylesheet" crossorigin href="./noname/library/help/GamePoptip.css" />
   <style>
     html, body {
       margin: 0;
@@ -36,7 +30,6 @@
       color: #1d1d1f;
       font-family: "LXGW WenKai Lite", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
     }
-    /* 首屏样式加载前防止任何未着色 DOM 闪烁 */
     #xymy-toolbar, #xymy-log-drawer, #xymy-pile-modal, #xymy-inspector {
       display: none;
     }
@@ -49,400 +42,196 @@
       align-items: center;
       justify-content: center;
       gap: 14px;
+      padding: 20px;
+      box-sizing: border-box;
       background: radial-gradient(ellipse 82% 72% at 50% 44%, #e5ebf3 0%, #d3dce8 54%, #bcc8d9 100%);
       transition: opacity 0.28s ease;
-      pointer-events: none;
     }
     #xymy-boot-loader.is-done {
       opacity: 0;
+      pointer-events: none;
     }
     #xymy-boot-loader .xymy-boot-card {
-      display: inline-flex;
+      display: flex;
+      flex-direction: column;
       align-items: center;
       gap: 12px;
-      padding: 12px 22px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.9);
+      max-width: 420px;
+      padding: 18px 26px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.96);
       border: 1px solid rgba(15, 23, 42, 0.1);
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
       font-size: 14.5px;
       font-weight: 600;
       color: #1d1d1f;
+      text-align: center;
+    }
+    #xymy-boot-loader .xymy-boot-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
     }
     #xymy-boot-loader .xymy-boot-spin {
       width: 16px;
       height: 16px;
+      flex: 0 0 auto;
       border-radius: 50%;
       border: 2px solid rgba(0, 113, 227, 0.22);
       border-top-color: #0071e3;
       animation: xymySpin 0.75s linear infinite;
+    }
+    #xymy-boot-loader .xymy-boot-sub {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: #5c6270;
+      line-height: 1.55;
+      display: none;
+    }
+    #xymy-boot-loader .xymy-boot-actions {
+      display: none;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    #xymy-boot-loader .xymy-boot-btn {
+      appearance: none;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      background: #edf1f7;
+      color: #1d1d1f;
+      border-radius: 10px;
+      padding: 7px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    #xymy-boot-loader .xymy-boot-btn.primary {
+      background: #0071e3;
+      border-color: #0071e3;
+      color: #ffffff;
     }
     @keyframes xymySpin {
       to { transform: rotate(360deg); }
     }
   </style>
   <script>
-    (function() {
+    // 兼容旧版 Chromium(<119) 与国产壳浏览器：内联 Promise.withResolvers 兜底
+    if (typeof Promise.withResolvers !== "function") {
+      Promise.withResolvers = function () {
+        var resolve, reject;
+        var promise = new Promise(function (res, rej) { resolve = res; reject = rej; });
+        return { promise: promise, resolve: resolve, reject: reject };
+      };
+    }
+    (function () {
       try {
         var params = new URLSearchParams(location.search);
         var srv = params.get("server") || params.get("ip") || "";
-        if (srv) {
-          window.__XYMY_AUTO_SERVER__ = srv.trim();
-        }
+        if (srv) window.__XYMY_AUTO_SERVER__ = srv.trim();
       } catch (e) {}
+
+      window.__XYMY_BOOT_OK__ = false;
+      window.__XYMY_BOOT_FAIL__ = function (reason) {
+        if (window.__XYMY_BOOT_OK__) return;
+        var title = document.getElementById("xymy-boot-title");
+        var sub = document.getElementById("xymy-boot-sub");
+        var acts = document.getElementById("xymy-boot-actions");
+        var spin = document.getElementById("xymy-boot-spin");
+        if (spin) spin.style.display = "none";
+        if (title) title.textContent = "加载未完成，可能是当前网络波动";
+        if (sub) {
+          sub.style.display = "block";
+          sub.textContent = reason || "部分游戏模块下载超时或浏览器不支持 importmap，请尝试刷新重试或换用 Edge / Chrome 浏览器。";
+        }
+        if (acts) acts.style.display = "inline-flex";
+      };
+
+      // 捕获 <script type="module"> 网络下载失败（普通 window.onerror 捕不到资源加载 404/断连）
+      window.addEventListener("error", function (ev) {
+        var t = ev && ev.target;
+        if (!window.__XYMY_BOOT_OK__ && t && t.tagName === "SCRIPT" && t.src) {
+          window.__XYMY_BOOT_FAIL__("资源下载失败：" + t.src.split("/").pop() + "（请点击刷新重试）");
+        }
+      }, true);
+
+      // 14 秒兜底看门狗：避免加载卡死在空白蓝屏
+      setTimeout(function () {
+        if (!window.__XYMY_BOOT_OK__) {
+          window.__XYMY_BOOT_FAIL__("首次加载超过 14 秒，可能是访问 Cloudflare Pages 网络波动或浏览器版本较旧。");
+        }
+      }, 14000);
     })();
   </script>
-  <script type="module" src="./xymy-ui.js"></script>
-	<script>
-		"use strict";
-		(() => {
-			window.onerror = function (msg, src, line, column, err) {
-				let str = `错误文件: ${typeof src == "string" && src.length > 0 ? decodeURI(src) : "未知文件"}`;
-				str += `\n错误信息: ${msg}`;
-				str += `\n行号: ${line}`;
-				str += `\n列号: ${column}`;
-				if (err && err.stack) str += "\n" + decodeURI(err.stack);
-				console.error(str);
-				alert(str);
-			};
-			const STACK_REGEXP = /^\s*at .*(\S+:\d+|\(native\))/m;
-			const errorList = [];
-			function extractLocation(urlLike) {
-				// 不存在地址信息的字符串
-				if (!/:/.test(urlLike)) {
-					return [urlLike];
-				}
-
-				// 捕获位置用到的正则
-				const regExp = /(.+?)(?::(\d+))?(?::(\d+))?$/;
-				const parts = regExp.exec(urlLike.replace(/[()]/g, ""));
-
-				// @ts-ignore
-				return [parts[1], parts[2] || void 0, parts[3] || void 0];
-			}
-			window.onunhandledrejection = async event => {
-				event.promise.catch(error => {
-					console.log(error);
-					// 如果`error`是个错误，则继续处理
-					if (error instanceof Error) {
-						// 如果已经处理过该错误，则不再处理
-						if (errorList.includes(error)) return;
-						errorList.push(error);
-						// 如果`error`拥有字符串形式的报错栈堆，且报错栈堆确实符合v8的stack
-						if (typeof error.stack === "string" && STACK_REGEXP.test(error.stack)) {
-							// 获取符合栈堆信息的字符串，一般来说就是从第二行开始的所有行
-							// 为了处理eval的情况，故必须获取完行数
-							let lines = error.stack.split("\n").filter(line => STACK_REGEXP.test(line));
-
-							// 提供类型信息防止vscode报错
-							/**
-							 * @type {string | undefined}
-							 */
-							let fileName = void 0;
-
-							/**
-							 * @type {number | undefined}
-							 */
-							let line = void 0;
-
-							/**
-							 * @type {number | undefined}
-							 */
-							let column = void 0;
-
-							// 从第一条开始遍历，一直遍历到不存在eval的位置
-							for (let currentLine = 0; currentLine < lines.length; ++currentLine) {
-								if (/\(eval /.test(lines[currentLine])) continue;
-
-								let formatedLine = lines[currentLine]
-									.replace(/^\s+/, "")
-									.replace(/\(eval code/g, "(")
-									.replace(/^.*?\s+/, "");
-
-								const location = formatedLine.match(/ (\(.+\)$)/);
-								if (location) formatedLine = formatedLine.replace(location[0], "");
-
-								const locationParts = extractLocation(location ? location[1] : formatedLine);
-
-								fileName = ["eval", "<anonymous>"].includes(locationParts[0]) ? void 0 : locationParts[0];
-								line = Number(locationParts[1]);
-								column = Number(locationParts[2]);
-								break;
-							}
-
-							// @ts-ignore
-							window.onerror(error.message, fileName, line, column, error);
-						}
-						// 反之我们只能不考虑报错文件信息，直接调用onerror
-						else {
-							try {
-								// @ts-ignore
-								let [_, src = void 0, line = void 0, column = void 0] = /at\s+.*\s+\((.*):(\d*):(\d*)\)/i.exec(error.stack.split("\n")[1]);
-								if (typeof line == "string") line = Number(line);
-								if (typeof column == "string") column = Number(column);
-								// @ts-ignore
-								window.onerror(error.message, src, line, column, error);
-							} catch (e) {
-								window.onerror(error.message, "", 0, 0, error);
-							}
-						}
-					}
-				});
-			};
-		})();
-	</script>
+  <script>
+    "use strict";
+    (() => {
+      window.onerror = function (msg, src, line, column, err) {
+        let str = `错误文件: ${typeof src == "string" && src.length > 0 ? decodeURI(src) : "未知文件"}`;
+        str += `\n错误信息: ${msg}`;
+        str += `\n行号: ${line}`;
+        str += `\n列号: ${column}`;
+        if (err && err.stack) str += "\n" + decodeURI(err.stack);
+        console.error(str);
+        if (!window.__XYMY_BOOT_OK__ && typeof window.__XYMY_BOOT_FAIL__ === "function") {
+          window.__XYMY_BOOT_FAIL__(msg);
+        } else {
+          alert(str);
+        }
+      };
+      const STACK_REGEXP = /^\s*at .*(\S+:\d+|\(native\))/m;
+      const errorList = [];
+      function extractLocation(urlLike) {
+        if (!/:/.test(urlLike)) return [urlLike];
+        const regExp = /(.+?)(?::(\d+))?(?::(\d+))?$/;
+        const parts = regExp.exec(urlLike.replace(/[()]/g, ""));
+        return [parts[1], parts[2] || void 0, parts[3] || void 0];
+      }
+      window.onunhandledrejection = async (event) => {
+        event.promise.catch((error) => {
+          console.log(error);
+          if (error instanceof Error) {
+            if (errorList.includes(error)) return;
+            errorList.push(error);
+            if (typeof error.stack === "string" && STACK_REGEXP.test(error.stack)) {
+              let lines = error.stack.split("\n").filter((line) => STACK_REGEXP.test(line));
+              let fileName, line, column;
+              for (let i = 0; i < lines.length; ++i) {
+                if (/\(eval /.test(lines[i])) continue;
+                let formatedLine = lines[i].replace(/^\s+/, "").replace(/\(eval code/g, "(").replace(/^.*?\s+/, "");
+                const location = formatedLine.match(/ (\(.+\)$)/);
+                if (location) formatedLine = formatedLine.replace(location[0], "");
+                const locationParts = extractLocation(location ? location[1] : formatedLine);
+                fileName = ["eval", "<anonymous>"].includes(locationParts[0]) ? void 0 : locationParts[0];
+                line = Number(locationParts[1]);
+                column = Number(locationParts[2]);
+                break;
+              }
+              window.onerror(error.message, fileName, line, column, error);
+            } else {
+              window.onerror(error.message, "", 0, 0, error);
+            }
+          }
+        });
+      };
+    })();
+  </script>
   <script type="module" crossorigin src="./vmod/modulepreload-polyfill.js"></script>
-  <script type="module" crossorigin src="./vmod/preload-helper.js"></script>
-  <script type="module" crossorigin src="./vmod/commonjsHelpers.js"></script>
-  <script type="module" crossorigin src="./vmod/index5.js"></script>
-  <script type="module" crossorigin src="./vmod/commonjs-dynamic-modules.js"></script>
-  <script type="module" crossorigin src="./vmod/core.js"></script>
-  <script type="module" crossorigin src="./vmod/vite-browser-external2.js"></script>
-  <script type="module" crossorigin src="./vmod/vite-browser-external3.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/core.js"></script>
-  <script type="module" crossorigin src="./vmod/x64-core.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/x64-core.js"></script>
-  <script type="module" crossorigin src="./vmod/lib-typedarrays.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/lib-typedarrays.js"></script>
-  <script type="module" crossorigin src="./vmod/enc-utf16.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/enc-utf16.js"></script>
-  <script type="module" crossorigin src="./vmod/enc-base64.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/enc-base64.js"></script>
-  <script type="module" crossorigin src="./vmod/enc-base64url.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/enc-base64url.js"></script>
-  <script type="module" crossorigin src="./vmod/md5.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/md5.js"></script>
-  <script type="module" crossorigin src="./vmod/sha1.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/sha1.js"></script>
-  <script type="module" crossorigin src="./vmod/sha256.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/sha256.js"></script>
-  <script type="module" crossorigin src="./vmod/sha224.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/sha224.js"></script>
-  <script type="module" crossorigin src="./vmod/sha512.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/sha512.js"></script>
-  <script type="module" crossorigin src="./vmod/sha384.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/sha384.js"></script>
-  <script type="module" crossorigin src="./vmod/sha3.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/sha3.js"></script>
-  <script type="module" crossorigin src="./vmod/ripemd160.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/ripemd160.js"></script>
-  <script type="module" crossorigin src="./vmod/hmac.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/hmac.js"></script>
-  <script type="module" crossorigin src="./vmod/pbkdf2.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/pbkdf2.js"></script>
-  <script type="module" crossorigin src="./vmod/evpkdf.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/evpkdf.js"></script>
-  <script type="module" crossorigin src="./vmod/cipher-core.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/cipher-core.js"></script>
-  <script type="module" crossorigin src="./vmod/mode-cfb.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/mode-cfb.js"></script>
-  <script type="module" crossorigin src="./vmod/mode-ctr.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/mode-ctr.js"></script>
-  <script type="module" crossorigin src="./vmod/mode-ctr-gladman.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/mode-ctr-gladman.js"></script>
-  <script type="module" crossorigin src="./vmod/mode-ofb.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/mode-ofb.js"></script>
-  <script type="module" crossorigin src="./vmod/mode-ecb.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/mode-ecb.js"></script>
-  <script type="module" crossorigin src="./vmod/pad-ansix923.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/pad-ansix923.js"></script>
-  <script type="module" crossorigin src="./vmod/pad-iso10126.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/pad-iso10126.js"></script>
-  <script type="module" crossorigin src="./vmod/pad-iso97971.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/pad-iso97971.js"></script>
-  <script type="module" crossorigin src="./vmod/pad-zeropadding.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/pad-zeropadding.js"></script>
-  <script type="module" crossorigin src="./vmod/pad-nopadding.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/pad-nopadding.js"></script>
-  <script type="module" crossorigin src="./vmod/format-hex.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/format-hex.js"></script>
-  <script type="module" crossorigin src="./vmod/aes.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/aes.js"></script>
-  <script type="module" crossorigin src="./vmod/tripledes.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/tripledes.js"></script>
-  <script type="module" crossorigin src="./vmod/rc4.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/rc4.js"></script>
-  <script type="module" crossorigin src="./vmod/rabbit.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/rabbit.js"></script>
-  <script type="module" crossorigin src="./vmod/rabbit-legacy.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/rabbit-legacy.js"></script>
-  <script type="module" crossorigin src="./vmod/blowfish.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/blowfish.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/crypto-js@4.2.0/mods/crypto-js/index.js"></script>
-  <script type="module" crossorigin src="./vmod/index4.js"></script>
-  <script type="module" crossorigin src="./noname/library/cache/cacheContext.js"></script>
-  <script type="module" crossorigin src="./noname/library/init/promises.js"></script>
-  <script type="module" crossorigin src="./noname/util/index.js"></script>
-  <script type="module" crossorigin src="./noname/util/sandbox/error.js"></script>
-  <script type="module" crossorigin src="./noname/util/sandbox/initRealms.js"></script>
-  <script type="module" crossorigin src="./noname/util/sandbox/security.js"></script>
-  <script type="module" crossorigin src="./noname/util/sandbox.js"></script>
-  <script type="module" crossorigin src="./noname/game/dynamic-style/index.js"></script>
-  <script type="module" crossorigin src="./noname/game/promises.js"></script>
-  <script type="module" crossorigin src="./noname/game/connect-url.js"></script>
-  <script type="module" crossorigin src="./noname/get/is.js"></script>
-  <script type="module" crossorigin src="./noname/get/promises.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pinyin-pro@3.28.0/mods/pinyin-pro/dist/index.js"></script>
-  <script type="module" crossorigin src="./noname/get/pinyins/noname-dict.js"></script>
-  <script type="module" crossorigin src="./noname/get/audio.js"></script>
-  <script type="module" crossorigin src="./vmod/base64.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/base64.js"></script>
-  <script type="module" crossorigin src="./vmod/support.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/support.js"></script>
-  <script type="module" crossorigin src="./vmod/utils.js"></script>
-  <script type="module" crossorigin src="./vmod/compressions.js"></script>
-  <script type="module" crossorigin src="./vmod/flate.js"></script>
-  <script type="module" crossorigin src="./vmod/common.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/utils/common.js"></script>
-  <script type="module" crossorigin src="./vmod/deflate.js"></script>
-  <script type="module" crossorigin src="./vmod/deflate2.js"></script>
-  <script type="module" crossorigin src="./vmod/trees.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/trees.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/adler32.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/crc32.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/messages.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/deflate.js"></script>
-  <script type="module" crossorigin src="./vmod/strings.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/utils/strings.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/zstream.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/deflate.js"></script>
-  <script type="module" crossorigin src="./vmod/inflate.js"></script>
-  <script type="module" crossorigin src="./vmod/inflate2.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/inffast.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/inftrees.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/inflate.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/constants.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/zlib/gzheader.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/lib/inflate.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/pako@1.0.11/mods/pako/index.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/flate.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/compressions.js"></script>
-  <script type="module" crossorigin src="./vmod/nodeBuffer.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/nodeBuffer.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/utils.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/crc32.js"></script>
-  <script type="module" crossorigin src="./vmod/signature.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/signature.js"></script>
-  <script type="module" crossorigin src="./vmod/defaults.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/defaults.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/compressedObject.js"></script>
-  <script type="module" crossorigin src="./vmod/utf8.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/utf8.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/stringWriter.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/uint8ArrayWriter.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/object.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/dataReader.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/stringReader.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/arrayReader.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/uint8ArrayReader.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/nodeBufferReader.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/zipEntry.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/zipEntries.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/load.js"></script>
-  <script type="module" crossorigin src="./vmod/deprecatedPublicUtils.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/deprecatedPublicUtils.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/jszip@2.7.0/mods/jszip/lib/index.js"></script>
-  <script type="module" crossorigin src="./vmod/index2.js"></script>
-  <script type="module" crossorigin src="./noname/library/poptip.js"></script>
-  <script type="module" crossorigin src="./noname/get/index.js"></script>
-  <script type="module" crossorigin src="./noname/ui/click/index.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/index.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/pages/cardPackMenu.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/pages/characterPackMenu.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/button.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/card.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/client.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/content.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/control.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/dedent@1.7.1/mods/dedent/dist/dedent.js"></script>
-  <script type="module" crossorigin src="./noname/util/pagination.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/dialog.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/nodeWS.js"></script>
-  <script type="module" crossorigin src="./noname/library/cache/childNodesWatcher.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/player.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/vcard.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/character.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/index.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/pages/exetensionMenu.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/pages/optionsMenu.js"></script>
-  <script type="module" crossorigin src="./noname/util/meta.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/pages/otherMenu.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/menu/pages/startMenu.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/editor.js"></script>
-  <script type="module" crossorigin src="./noname/ui/create/index.js"></script>
-  <script type="module" crossorigin src="./noname/ui/index.js"></script>
-  <script type="module" crossorigin src="./noname/game/check.js"></script>
-  <script type="module" crossorigin src="./noname/util/config.js"></script>
-  <script type="module" crossorigin src="./noname/util/utils.js"></script>
-  <script type="module" crossorigin src="./noname/game/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/GameEvent/compilers/ContentCompilerBase.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/GameEvent/compilers/StepCompiler.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/GameEvent/compilers/AsyncCompiler.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/GameEvent/compilers/ArrayCompiler.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/GameEvent/compilers/ContentCompiler.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/GameEvent/GameEventManager.js"></script>
-  <script type="module" crossorigin src="./noname/library/element/gameEvent.js"></script>
-  <script type="module" crossorigin src="./noname/library/init/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/announce/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/experimental/symbol.js"></script>
-  <script type="module" crossorigin src="./noname/library/experimental/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/update-urls.js"></script>
-  <script type="module" crossorigin src="./noname/library/hooks/index.js"></script>
-  <script type="module" crossorigin src="./noname/init/onload/OnloadSplash.vue2.js"></script>
-  <script type="module" crossorigin src="./noname/init/onload/OnloadSplash.vue.js"></script>
-  <script type="module" crossorigin src="./noname/init/onload/default-splash.js"></script>
-  <script type="module" crossorigin src="./noname/init/onload/wide-splash.js"></script>
-  <script type="module" crossorigin src="./noname/init/onload/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/zhanfa.js"></script>
-  <script type="module" crossorigin src="./noname/library/skill.js"></script>
-  <script type="module" crossorigin src="./noname/library/fs/errors.js"></script>
-  <script type="module" crossorigin src="./noname/library/fs/adapter.js"></script>
-  <script type="module" crossorigin src="./noname/library/fs/legacy.js"></script>
-  <script type="module" crossorigin src="./noname/library/fs/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/help/about-game.js"></script>
-  <script type="module" crossorigin src="./noname/library/help/game-controls.js"></script>
-  <script type="module" crossorigin src="./noname/library/help/game-api.js"></script>
-  <script type="module" crossorigin src="./noname/library/help/GamePoptip.vue2.js"></script>
-  <script type="module" crossorigin src="./vmod/plugin-vue_export-helper.js"></script>
-  <script type="module" crossorigin src="./noname/library/help/GamePoptip.vue.js"></script>
-  <script type="module" crossorigin src="./noname/library/help/index.js"></script>
-  <script type="module" crossorigin src="./noname/library/index.js"></script>
-  <script type="module" crossorigin src="./noname/game/PauseManager.js"></script>
-  <script type="module" crossorigin src="./noname/status/index.js"></script>
-  <script type="module" crossorigin src="./noname/ai/basic.js"></script>
-  <script type="module" crossorigin src="./noname/ai/index.js"></script>
-  <script type="module" crossorigin src="./noname.js"></script>
-  <script type="module" crossorigin src="./vmod/stackframe2.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/stackframe@1.3.4/mods/stackframe/stackframe.js"></script>
-  <script type="module" crossorigin src="./vmod/stackframe.js"></script>
-  <script type="module" crossorigin src="./vmod/error-stack-parser2.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/error-stack-parser@2.1.4/mods/error-stack-parser/error-stack-parser.js"></script>
-  <script type="module" crossorigin src="./vmod/error-stack-parser.js"></script>
-  <script type="module" crossorigin src="./vmod/stacktrace-gps2.js"></script>
-  <script type="module" crossorigin src="./vmod/source-map-consumer.js"></script>
-  <script type="module" crossorigin src="./vmod/util.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/util.js"></script>
-  <script type="module" crossorigin src="./vmod/binary-search.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/binary-search.js"></script>
-  <script type="module" crossorigin src="./vmod/array-set.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/array-set.js"></script>
-  <script type="module" crossorigin src="./vmod/base64-vlq.js"></script>
-  <script type="module" crossorigin src="./vmod/base642.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/base64.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/base64-vlq.js"></script>
-  <script type="module" crossorigin src="./vmod/quick-sort.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/quick-sort.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/source-map@0.5.6/mods/source-map/lib/source-map-consumer.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/stacktrace-gps@3.1.2/mods/stacktrace-gps/stacktrace-gps.js"></script>
-  <script type="module" crossorigin src="./vmod/stacktrace-gps.js"></script>
-  <script type="module" crossorigin src="./noname/util/error.js"></script>
-  <script type="module" crossorigin src="./noname/init/import.js"></script>
-  <script type="module" crossorigin src="./noname/init/loading.js"></script>
-  <script type="module" crossorigin src="./noname/init/index.js"></script>
-  <script type="module" crossorigin src="./vmod/index6.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/core-js-bundle@3.48.0/mods/core-js-bundle/index.js"></script>
-  <script type="module" crossorigin src="./vmod/index.js"></script>
-  <script type="module" crossorigin src="./mods/pnpm/vue@3.5.28/mods/vue/dist/vue.esm-browser.js"></script>
+  <script type="module" src="./xymy-ui.js"></script>
   <script type="module" crossorigin src="./noname/entry.js"></script>
-  <link rel="stylesheet" crossorigin href="./noname/library/help/GamePoptip.css">
 </head>
+<body>
+  <div id="xymy-boot-loader">
+    <div class="xymy-boot-card">
+      <div class="xymy-boot-row">
+        <span class="xymy-boot-spin" id="xymy-boot-spin"></span>
+        <span id="xymy-boot-title">行于迷域 · 正在加载牌桌…</span>
+      </div>
+      <div class="xymy-boot-sub" id="xymy-boot-sub"></div>
+      <div class="xymy-boot-actions" id="xymy-boot-actions">
+        <button type="button" class="xymy-boot-btn primary" onclick="location.reload()">刷新重试</button>
+        <a class="xymy-boot-btn" href="../">返回图鉴</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

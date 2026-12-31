@@ -760,8 +760,9 @@ const cards = {
     filterTarget(card, player, target) { return lib.filter.judge(card, player, target) && player === target; },
     judge(card) { return get.suit(card) === "diamond" ? -4 : 1; },
     judge2(res) { return res.bool === false; },
-    async effect(event) {
-      if (event.result.bool === false) {
+    async effect(event, trigger, player, result) {
+      const jres = result || event.result;
+      if (jres && jres.bool === false) {
         for (let i = 0; i < 3; i++) {
           const alive = game.filterPlayer();
           if (!alive.length) break;

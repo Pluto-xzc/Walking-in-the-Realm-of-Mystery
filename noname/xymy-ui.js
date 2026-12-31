@@ -271,12 +271,15 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
 
           // 控制启动加载遮罩淡出 & 局内工具栏（中央区/弃牌堆/日志）仅在进入对局后显示
           const splashEl = document.getElementById("splash");
-          const splashVisible = Boolean(splashEl && getComputedStyle(splashEl).display !== "none" && splashEl.childElementCount > 0);
-          const arenaReady = Boolean(document.getElementById("arena") && document.querySelector("#system1"));
+          const splashVisible = Boolean(splashEl && getComputedStyle(splashEl).display !== "none" && splashEl.querySelector(".xymy-splash-card"));
+          const arenaReady = Boolean(document.getElementById("arena") && document.querySelector("#system1") && (document.querySelector("#arena .player") || document.querySelector("#arena .dialog")));
           const loader = document.getElementById("xymy-boot-loader");
-          if (loader && (splashVisible || arenaReady)) {
-            loader.classList.add("is-done");
-            setTimeout(() => loader.remove(), 320);
+          if (splashVisible || arenaReady) {
+            window.__XYMY_BOOT_OK__ = true;
+            if (loader && !loader.classList.contains("is-done")) {
+              loader.classList.add("is-done");
+              setTimeout(() => loader.remove(), 320);
+            }
           }
           const inGame = !splashVisible && arenaReady;
           document.body.classList.toggle("xymy-in-game", inGame);

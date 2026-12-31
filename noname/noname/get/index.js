@@ -1511,7 +1511,8 @@ class Get {
     } else {
       num = get.config("player_number");
     }
-    return parseInt(num) || 2;
+    const fallback = parseInt(lib.mode?.[lib.config?.mode]?.config?.player_number?.init) || 5;
+    return parseInt(num) || fallback;
   }
   benchmark(func1, func2, iteration, arg) {
     var tic, toc;
