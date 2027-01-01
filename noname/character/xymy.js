@@ -3,6 +3,7 @@ import { terraHymnSkills, terraHymnTranslate } from "./skills/terra_hymn.js";
 import { terraWinterCovenantJungleSkills, terraWinterCovenantJungleTranslate } from "./skills/terra_winter_covenant_jungle.js";
 import { terraNovaSkills, terraNovaTranslate } from "./skills/terra_nova.js";
 import { terraKjeragSkills, terraKjeragTranslate } from "./skills/terra_kjerag.js";
+import { terraWarPrtsLoneSkills, terraWarPrtsLoneTranslate } from "./skills/terra_war_prts_lone.js";
 
 const characters = {
   "xymy_c001": {
@@ -213,7 +214,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_bingxijuying",
+      "xymy_anyewuming"
     ],
     "img": "../images/character/伊内丝.webp"
   },
@@ -223,7 +225,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_duxinghangchuan",
+      "xymy_xueyulei"
     ],
     "img": "../images/character/隐德来希.webp",
     "hujia": 1
@@ -234,57 +237,63 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_wuqiongneihua",
+      "xymy_wushouxianyanbian"
     ],
     "img": "../images/character/普瑞赛斯.webp"
   },
   "xymy_c022": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 3,
     "maxHp": 6,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_chenlunzhimo",
+      "xymy_zhenyinshengling"
     ],
     "img": "../images/character/杜卡雷.webp"
   },
   "xymy_c023": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 3,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhuxin",
+      "xymy_qiuxing"
     ],
     "img": "../images/character/奎隆，摩诃萨埵权化.webp"
   },
   "xymy_c024": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 4,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_cejinquanheng",
+      "xymy_wangqulunhui"
     ],
     "img": "../images/character/奎萨图什塔.webp"
   },
   "xymy_c025": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 6,
     "maxHp": 6,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhecunxu",
+      "xymy_ranshengling"
     ],
     "img": "../images/character/特雷西斯.webp"
   },
   "xymy_c026": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 3,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_duxingqiudao",
+      "xymy_guzangbujin"
     ],
     "img": "../images/character/安多恩.webp"
   },
@@ -3317,7 +3326,7 @@ if (typeof lib !== "undefined") {
     characterSort: {
       xymy: characterSort,
     },
-    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills),
-    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate),
+    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills),
+    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate),
   };
 });

@@ -105,6 +105,8 @@ const DAMAGE_CARD_NAMES = new Set([
 
 function isDamageClassCard(card) {
   if (!card) return false;
+  if (lib.xymyIsDamageClassCard) return lib.xymyIsDamageClassCard(card);
+  if (get.type(card) === "xymy_blessing") return false;
   const name = get.name(card);
   if (DAMAGE_CARD_NAMES.has(name)) return true;
   const sub = get.subtype(card);
@@ -114,13 +116,12 @@ function isDamageClassCard(card) {
 
 function primaryType(card) {
   if (!card) return "other";
+  if (lib.xymyGetPrimaryType) return lib.xymyGetPrimaryType(card) || "other";
   const t = get.type(card);
   if (t === "basic") return "basic";
-  if (t === "trick") return "trick";
-  if (t === "delay") return "delay";
+  if (t === "trick" || t === "delay") return "trick";
   if (t === "equip") return "equip";
-  if (t === "xymy_blessing") return "xymy_blessing";
-  return t || "other";
+  return "other";
 }
 
 function pickRotationPack() {
@@ -925,7 +926,6 @@ const skills = {
       const declOpts = [
         { label: "声明：杀（基本）", type: "basic" },
         { label: "声明：无中生有（锦囊）", type: "trick" },
-        { label: "声明：乐不思蜀（延时锦囊）", type: "delay" },
         { label: "声明：八卦阵（装备）", type: "equip" },
       ];
       const chooseDecl = await player.chooseControl([...declOpts.map((o) => o.label), "不扣置声明"]).set("prompt", `迷思：是否扣置【${get.translation(trigger.card)}】并声明牌名？`).set("ai", () => {

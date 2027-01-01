@@ -155,8 +155,12 @@ async function checkVulcanRongxinState(player) {
   if (!wasDisabled && isDisabledNow) {
     game.log(player, "的【熔心】失效，摸三张牌并增加1点实勾玉！");
     await player.draw(3);
-    await player.gainMaxHp(1);
-    await player.recover(1);
+    if (lib.xymyRealGouyu) {
+      await lib.xymyRealGouyu(player, 1);
+    } else {
+      await player.gainMaxHp(1);
+      await player.changeHp(1, false);
+    }
   }
 }
 

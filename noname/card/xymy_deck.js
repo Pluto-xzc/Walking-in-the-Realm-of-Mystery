@@ -654,6 +654,8 @@ const cards = {
       await target.lose([giveCard], ui.ordering);
       await target.gain([takeCard], "gain2");
       if (idx >= 0) shown[idx] = giveCard;
+      if (!parent.xymyDiaobingSwapped) parent.xymyDiaobingSwapped = new Set();
+      parent.xymyDiaobingSwapped.add(target);
     },
     async contentAfter(event, trigger, player) {
       const parent = event.getParent();
@@ -813,7 +815,20 @@ const cards = {
     },
   },
 
-  // ---------------- 衍生牌：知己知彼（凛御银灰专用） ----------------
+  // ---------------- 衍生牌：影（基本牌，始终黑桃A，不可使用/打出，入弃牌堆销毁） ----------------
+  xymy_ying: {
+    fullskin: true,
+    type: "basic",
+    enable: false,
+    notarget: true,
+    destroy: "discardPile",
+    async content() {},
+    ai: {
+      basic: { order: 0, useful: 0, value: 0.5 },
+    },
+  },
+
+  // ---------------- 衍生牌：知己知彼（凛御银灰 / 杜卡雷共用） ----------------
   xymy_zhijizhibi: {
     fullskin: true,
     type: "trick",
@@ -825,12 +840,38 @@ const cards = {
       const target = event.target;
       if (target.countCards("h") > 0) {
         await player.viewHandcards(target);
+        const parent = event.getParent();
+        if (!parent.xymyViewedTargets) parent.xymyViewedTargets = new Set();
+        parent.xymyViewedTargets.add(target);
       }
       await player.draw(1);
     },
     ai: {
       basic: { order: 7.5, useful: 4.5, value: 6.5 },
       result: { player: 1.5 },
+    },
+  },
+
+  // ---------------- 衍生牌：落井下石（杜卡雷专用） ----------------
+  xymy_luojingxiashi: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    selectTarget: -1,
+    filterTarget(card, player, target) {
+      return target !== player && target.isDamaged();
+    },
+    async content(event, trigger, player) {
+      await event.target.damage(1, player);
+    },
+    ai: {
+      basic: { order: 7.2, useful: 4.5, value: 7.2 },
+      result: {
+        target(player, target) {
+          return get.damageEffect(target, player, target);
+        },
+      },
+      tag: { damage: 1 },
     },
   },
 
@@ -1658,9 +1699,9 @@ const skills = {
     },
     onuse(result, player) {
       if (result.cards && result.cards.length === 2) {
-        const t1 = get.type(result.cards[0]);
-        const t2 = get.type(result.cards[1]);
-        if (t1 === t2) {
+        const t1 = lib.xymyGetPrimaryType ? lib.xymyGetPrimaryType(result.cards[0]) : get.type(result.cards[0], "trick");
+        const t2 = lib.xymyGetPrimaryType ? lib.xymyGetPrimaryType(result.cards[1]) : get.type(result.cards[1], "trick");
+        if (t1 && t1 === t2) {
           result.card.storage = result.card.storage || {};
           result.card.storage.xymyZhangbaBonus = true;
         }
@@ -1831,6 +1872,20 @@ const skills = {
       if (need > 0) await player.draw(need);
     },
   },
+
+  // ---------------- 全局衍生牌【影】基础规则：不能主动使用或打出（通过 lib.skill.global 生效 mod） ----------------
+  xymy_ying_rule: {
+    charlotte: true,
+    superCharlotte: true,
+    mod: {
+      cardEnabled(card, player) {
+        if (get.name(card, player) === "xymy_ying") return false;
+      },
+      cardRespondable(card, player) {
+        if (get.name(card, player) === "xymy_ying") return false;
+      },
+    },
+  },
 };
 
 const translate = {
@@ -1899,8 +1954,13 @@ const translate = {
   // 技能与标记完整中文译名（避免界面出现英文内部ID）
   xymy_exile_zone: "除外区",
   xymy_xumou_zone: "蓄谋牌",
+  xymy_ying: "影",
+  xymy_ying_info: "衍生基本牌（始终为黑桃A）。不能使用或打出；离开区域进入弃牌堆时销毁。",
+  xymy_ying_rule: "影",
   xymy_zhijizhibi: "知己知彼",
   xymy_zhijizhibi_info: "出牌阶段，对一名其他角色使用。你观看其手牌，然后你摸一张牌。",
+  xymy_luojingxiashi: "落井下石",
+  xymy_luojingxiashi_info: "出牌阶段，对所有其他已受伤的角色使用。你对目标角色各造成1点伤害。",
   xymy_diaoli_state: "调离",
   xymy_diaoli_state_info: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到本回合结束后调回。",
   xymy_xieling_pending: "挟令",
@@ -1937,6 +1997,89 @@ const translate = {
 
 // 注册全局共享扩展机制工具函数（供轮换牌与后续214名武将统一复用）
 if (typeof lib !== "undefined") {
+  const XYMY_DAMAGE_CLASS_NAMES = new Set([
+    "sha", "jiu", "juedou", "nanman", "wanjian", "jiedao", "shandian", "huogong",
+    "xymy_fulei", "xymy_huoshaolianying", "xymy_shuiyan", "xymy_chuqibuyi", "xymy_luojingxiashi",
+    "xymy_rot_chenhuodajie", "xymy_rot_xiaolicangdao", "xymy_rot_dajiang", "xymy_rot_zhushenhuanghun",
+  ]);
+
+  // 一级类型：basic / trick（含普通与延时锦囊）/ equip；星神赐福不计入常规牌类型统计（返回 null）
+  lib.xymyGetPrimaryType = function (card) {
+    if (!card) return null;
+    const t = get.type(card);
+    if (t === "basic") return "basic";
+    if (t === "trick" || t === "delay") return "trick";
+    if (t === "equip") return "equip";
+    return null;
+  };
+
+  // 安全读取原始一级类型（不触发 mod.cardname，专供 mod.cardname/suit/number 内部防递归使用）
+  lib.xymyGetRawPrimaryType = function (card) {
+    if (!card || !card.name) return null;
+    const t = lib.card && lib.card[card.name] ? lib.card[card.name].type : null;
+    if (t === "basic") return "basic";
+    if (t === "trick" || t === "delay") return "trick";
+    if (t === "equip") return "equip";
+    return null;
+  };
+
+  // 即时牌：基本牌 + 普通锦囊牌（不含延时锦囊、装备、星神赐福）
+  lib.xymyIsInstantCard = function (card) {
+    if (!card) return false;
+    const t = get.type(card);
+    return t === "basic" || t === "trick";
+  };
+
+  // 伤害类牌（遵循 special.md，星神赐福不计入）
+  lib.xymyIsDamageClassCard = function (card) {
+    if (!card) return false;
+    if (get.type(card) === "xymy_blessing") return false;
+    const name = get.name(card);
+    if (XYMY_DAMAGE_CLASS_NAMES.has(name)) return true;
+    const sub = get.subtype(card);
+    if (sub === "equip1" || sub === "equip4") return true;
+    return Boolean(get.tag(card, "damage"));
+  };
+
+  // 创建衍生牌【影】（基本牌、黑桃A、入弃牌堆销毁）
+  lib.xymyCreateYingCard = function () {
+    const c = game.createCard2("xymy_ying", "spade", 1);
+    c.destroyed = "discardPile";
+    c._xymyIsYing = true;
+    return c;
+  };
+
+  // 判断一张牌在角色视角下是否为【影】（含真实【影】与技能视为【影】）
+  lib.xymyIsYing = function (card, player) {
+    if (!card) return false;
+    if (card.name === "xymy_ying") return true;
+    return get.name(card, player) === "xymy_ying";
+  };
+
+  // 实勾玉：直接增加/减少 n 点体力上限并令体力值增加/减少 n，不触发恢复/失去体力事件
+  lib.xymyRealGouyu = async function (player, num = 1) {
+    if (!player || !player.isIn() || !num) return;
+    if (num > 0) {
+      game.log(player, `增加了${get.cnNumber(num)}点实勾玉`);
+      await player.gainMaxHp(num);
+      await player.changeHp(num, false);
+    } else {
+      const dec = -num;
+      const targetHp = player.hp - dec;
+      game.log(player, `失去了${get.cnNumber(dec)}点实勾玉`);
+      await player.loseMaxHp(dec);
+      if (player.isIn()) {
+        const delta = targetHp - player.hp;
+        if (delta !== 0) {
+          await player.changeHp(delta, false);
+        }
+        if (player.hp <= 0 && player.isIn()) {
+          await player.dying();
+        }
+      }
+    }
+  };
+
   lib.xymyExileCards = async function (player, cards) {
     const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
     if (!list.length) return [];
@@ -2064,7 +2207,10 @@ if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
         }
       }
     }
-    if (lib.skill) Object.assign(lib.skill, skills);
+    if (lib.skill) {
+      Object.assign(lib.skill, skills);
+      if (Array.isArray(lib.skill.global)) lib.skill.global.add("xymy_ying_rule");
+    }
     if (lib.translate) Object.assign(lib.translate, translate);
   });
 }
