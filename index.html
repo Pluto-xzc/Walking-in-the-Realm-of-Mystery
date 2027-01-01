@@ -1185,7 +1185,7 @@
 
         var entry = document.createElement('a');
         entry.id = 'sgs-entry';
-        entry.href = '/noname/';
+        entry.href = 'noname/';
         entry.title = '进入三国杀';
         entry.setAttribute('aria-label', '进入三国杀');
         entry.innerHTML = '<span aria-hidden="true">\uD83C\uDFAE</span>';
@@ -1205,6 +1205,16 @@
         },
         plugins: [
           function (hook) {
+            hook.afterEach(function (html) {
+              // 兼容子路径部署（如 GitHub Pages /Walking-in-the-Realm-of-Mystery/）：将 /images/ 转为相对路径 images/
+              return html
+                .replace(/(src=["'])\/(images\/)/gi, '$1$2')
+                .replace(/(data-images=["'])([^"']+)(["'])/gi, function (_, p1, val, p3) {
+                  var fixed = val.split(',').map(function (s) { return s.trim().replace(/^\/+(images\/)/i, '$1'); }).join(',');
+                  return p1 + fixed + p3;
+                });
+            });
+
             hook.mounted(function () {
               injectSgsEntry();
               initAppleSidebar();
@@ -1308,7 +1318,7 @@
           var charImgWrap = gallery.closest('.char-img');
 
           if (gallery.dataset.images && !gallery.querySelector('.gallery-stage')) {
-            var paths = gallery.dataset.images.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            var paths = gallery.dataset.images.split(',').map(function (s) { return s.trim().replace(/^\/+(images\/)/i, '$1'); }).filter(Boolean);
             var stage = document.createElement('div');
             stage.className = 'gallery-stage';
 
