@@ -114,14 +114,197 @@
     }
   </style>
   <script>
-    // 兼容旧版 Chromium(<119) 与国产壳浏览器：内联 Promise.withResolvers 兜底
-    if (typeof Promise.withResolvers !== "function") {
-      Promise.withResolvers = function () {
-        var resolve, reject;
-        var promise = new Promise(function (res, rej) { resolve = res; reject = rej; });
-        return { promise: promise, resolve: resolve, reject: reject };
-      };
-    }
+    // 兼容旧版 Chromium(88~119)、Safari 与国产壳浏览器（星愿/360/QQ等）：内联 ES2022-ES2024 轻量兜底
+    (function () {
+      if (typeof URL !== "undefined") {
+        if (typeof URL.canParse !== "function") {
+          URL.canParse = function (url, base) {
+            try {
+              if (arguments.length > 1 && base !== undefined) new URL(url, base);
+              else new URL(url);
+              return true;
+            } catch (e) {
+              return false;
+            }
+          };
+        }
+        if (typeof URL.parse !== "function") {
+          URL.parse = function (url, base) {
+            try {
+              return arguments.length > 1 && base !== undefined ? new URL(url, base) : new URL(url);
+            } catch (e) {
+              return null;
+            }
+          };
+        }
+      }
+      if (typeof Promise.withResolvers !== "function") {
+        Promise.withResolvers = function () {
+          var resolve, reject;
+          var promise = new Promise(function (res, rej) { resolve = res; reject = rej; });
+          return { promise: promise, resolve: resolve, reject: reject };
+        };
+      }
+      if (typeof Object.hasOwn !== "function") {
+        Object.hasOwn = function (obj, prop) {
+          return Object.prototype.hasOwnProperty.call(Object(obj), prop);
+        };
+      }
+      if (typeof Object.groupBy !== "function") {
+        Object.groupBy = function (items, cb) {
+          var out = Object.create(null);
+          var idx = 0;
+          for (var item of items) {
+            var k = cb(item, idx++);
+            if (out[k] === undefined) out[k] = [item];
+            else out[k].push(item);
+          }
+          return out;
+        };
+      }
+      if (typeof Map.groupBy !== "function") {
+        Map.groupBy = function (items, cb) {
+          var out = new Map();
+          var idx = 0;
+          for (var item of items) {
+            var k = cb(item, idx++);
+            var arr = out.get(k);
+            if (!arr) { arr = []; out.set(k, arr); }
+            arr.push(item);
+          }
+          return out;
+        };
+      }
+      if (typeof Array.prototype.at !== "function") {
+        Object.defineProperty(Array.prototype, "at", {
+          configurable: true, writable: true,
+          value: function (n) {
+            n = Math.trunc(n) || 0;
+            if (n < 0) n += this.length;
+            if (n < 0 || n >= this.length) return undefined;
+            return this[n];
+          }
+        });
+      }
+      if (typeof String.prototype.at !== "function") {
+        Object.defineProperty(String.prototype, "at", {
+          configurable: true, writable: true,
+          value: function (n) {
+            n = Math.trunc(n) || 0;
+            if (n < 0) n += this.length;
+            if (n < 0 || n >= this.length) return undefined;
+            return this[n];
+          }
+        });
+      }
+      if (typeof Array.prototype.findLast !== "function") {
+        Object.defineProperty(Array.prototype, "findLast", {
+          configurable: true, writable: true,
+          value: function (fn, thisArg) {
+            for (var i = this.length - 1; i >= 0; i--) {
+              if (fn.call(thisArg, this[i], i, this)) return this[i];
+            }
+            return undefined;
+          }
+        });
+      }
+      if (typeof Array.prototype.findLastIndex !== "function") {
+        Object.defineProperty(Array.prototype, "findLastIndex", {
+          configurable: true, writable: true,
+          value: function (fn, thisArg) {
+            for (var i = this.length - 1; i >= 0; i--) {
+              if (fn.call(thisArg, this[i], i, this)) return i;
+            }
+            return -1;
+          }
+        });
+      }
+      if (typeof Array.prototype.toSorted !== "function") {
+        Object.defineProperty(Array.prototype, "toSorted", {
+          configurable: true, writable: true,
+          value: function (cmp) { return Array.prototype.slice.call(this).sort(cmp); }
+        });
+      }
+      if (typeof Array.prototype.toReversed !== "function") {
+        Object.defineProperty(Array.prototype, "toReversed", {
+          configurable: true, writable: true,
+          value: function () { return Array.prototype.slice.call(this).reverse(); }
+        });
+      }
+      if (typeof Array.prototype.toSpliced !== "function") {
+        Object.defineProperty(Array.prototype, "toSpliced", {
+          configurable: true, writable: true,
+          value: function () {
+            var copy = Array.prototype.slice.call(this);
+            Array.prototype.splice.apply(copy, arguments);
+            return copy;
+          }
+        });
+      }
+      if (typeof Array.prototype.with !== "function") {
+        Object.defineProperty(Array.prototype, "with", {
+          configurable: true, writable: true,
+          value: function (idx, val) {
+            var copy = Array.prototype.slice.call(this);
+            var i = Math.trunc(idx) || 0;
+            if (i < 0) i += copy.length;
+            if (i < 0 || i >= copy.length) throw new RangeError("Invalid index");
+            copy[i] = val;
+            return copy;
+          }
+        });
+      }
+      if (typeof String.prototype.replaceAll !== "function") {
+        Object.defineProperty(String.prototype, "replaceAll", {
+          configurable: true, writable: true,
+          value: function (search, replacement) {
+            if (search instanceof RegExp) {
+              if (!search.global) throw new TypeError("replaceAll requires global RegExp");
+              return this.replace(search, replacement);
+            }
+            return this.split(String(search)).join(String(replacement));
+          }
+        });
+      }
+      if (typeof globalThis.structuredClone !== "function") {
+        globalThis.structuredClone = function (val) {
+          if (val === undefined) return undefined;
+          return JSON.parse(JSON.stringify(val));
+        };
+      }
+      if (typeof Set !== "undefined") {
+        if (typeof Set.prototype.union !== "function") {
+          Object.defineProperty(Set.prototype, "union", {
+            configurable: true, writable: true,
+            value: function (other) {
+              var res = new Set(this);
+              for (var v of other) res.add(v);
+              return res;
+            }
+          });
+        }
+        if (typeof Set.prototype.intersection !== "function") {
+          Object.defineProperty(Set.prototype, "intersection", {
+            configurable: true, writable: true,
+            value: function (other) {
+              var res = new Set();
+              for (var v of this) { if (other.has(v)) res.add(v); }
+              return res;
+            }
+          });
+        }
+        if (typeof Set.prototype.difference !== "function") {
+          Object.defineProperty(Set.prototype, "difference", {
+            configurable: true, writable: true,
+            value: function (other) {
+              var res = new Set(this);
+              for (var v of other) res.delete(v);
+              return res;
+            }
+          });
+        }
+      }
+    })();
     (function () {
       try {
         var params = new URLSearchParams(location.search);
