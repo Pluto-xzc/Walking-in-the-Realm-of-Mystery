@@ -145,6 +145,96 @@
           return { promise: promise, resolve: resolve, reject: reject };
         };
       }
+      if (typeof Promise.try !== "function") {
+        Promise.try = function (fn) {
+          var args = Array.prototype.slice.call(arguments, 1);
+          return new Promise(function (resolve) {
+            resolve(fn.apply(undefined, args));
+          });
+        };
+      }
+      if (typeof Promise.any !== "function") {
+        Promise.any = function (iterable) {
+          var arr = Array.from(iterable);
+          return new Promise(function (resolve, reject) {
+            if (!arr.length) {
+              var err = new Error("All promises were rejected");
+              err.name = "AggregateError";
+              err.errors = [];
+              reject(err);
+              return;
+            }
+            var errs = new Array(arr.length);
+            var rejected = 0;
+            arr.forEach(function (p, i) {
+              Promise.resolve(p).then(resolve, function (e) {
+                errs[i] = e;
+                rejected++;
+                if (rejected === arr.length) {
+                  var err = new Error("All promises were rejected");
+                  err.name = "AggregateError";
+                  err.errors = errs;
+                  reject(err);
+                }
+              });
+            });
+          });
+        };
+      }
+      if (typeof Promise.allSettled !== "function") {
+        Promise.allSettled = function (iterable) {
+          return Promise.all(Array.from(iterable).map(function (p) {
+            return Promise.resolve(p).then(
+              function (value) { return { status: "fulfilled", value: value }; },
+              function (reason) { return { status: "rejected", reason: reason }; }
+            );
+          }));
+        };
+      }
+      if (typeof globalThis.Iterator === "undefined") {
+        globalThis.Iterator = {};
+      }
+      if (typeof globalThis.Iterator.zip !== "function") {
+        globalThis.Iterator.zip = function (iterables, options) {
+          var mode = (options && options.mode) || "shortest";
+          var padding = options && options.padding ? Array.from(options.padding) : [];
+          var list = Array.from(iterables);
+          var iters = list.map(function (it) { return it[Symbol.iterator](); });
+          var doneFlags = iters.map(function () { return false; });
+          return {
+            [Symbol.iterator]: function () { return this; },
+            next: function () {
+              if (!iters.length) return { value: undefined, done: true };
+              var values = new Array(iters.length);
+              var anyDone = false;
+              var allDone = true;
+              for (var i = 0; i < iters.length; i++) {
+                if (doneFlags[i]) {
+                  anyDone = true;
+                  values[i] = padding[i];
+                  continue;
+                }
+                var step = iters[i].next();
+                if (step.done) {
+                  doneFlags[i] = true;
+                  anyDone = true;
+                  values[i] = padding[i];
+                } else {
+                  allDone = false;
+                  values[i] = step.value;
+                }
+              }
+              if (mode === "longest") {
+                return allDone ? { value: undefined, done: true } : { value: values, done: false };
+              }
+              if (mode === "strict" && anyDone && !allDone) {
+                throw new TypeError("Iterator.zip strict mode length mismatch");
+              }
+              return anyDone ? { value: undefined, done: true } : { value: values, done: false };
+            }
+          };
+        };
+      }
       if (typeof Object.hasOwn !== "function") {
         Object.hasOwn = function (obj, prop) {
           return Object.prototype.hasOwnProperty.call(Object(obj), prop);
@@ -303,7 +393,61 @@
             }
           });
         }
+        if (typeof Set.prototype.symmetricDifference !== "function") {
+          Object.defineProperty(Set.prototype, "symmetricDifference", {
+            configurable: true, writable: true,
+            value: function (other) {
+              var res = new Set(this);
+              for (var v of other) {
+                if (res.has(v)) res.delete(v);
+                else res.add(v);
+              }
+              return res;
+            }
+          });
+        }
+        if (typeof Set.prototype.isSubsetOf !== "function") {
+          Object.defineProperty(Set.prototype, "isSubsetOf", {
+            configurable: true, writable: true,
+            value: function (other) {
+              for (var v of this) if (!other.has(v)) return false;
+              return true;
+            }
+          });
+        }
+        if (typeof Set.prototype.isSupersetOf !== "function") {
+          Object.defineProperty(Set.prototype, "isSupersetOf", {
+            configurable: true, writable: true,
+            value: function (other) {
+              for (var v of other) if (!this.has(v)) return false;
+              return true;
+            }
+          });
+        }
+        if (typeof Set.prototype.isDisjointFrom !== "function") {
+          Object.defineProperty(Set.prototype, "isDisjointFrom", {
+            configurable: true, writable: true,
+            value: function (other) {
+              for (var v of this) if (other.has(v)) return false;
+              return true;
+            }
+          });
+        }
       }
+      [typeof Element !== "undefined" && Element.prototype, typeof Document !== "undefined" && Document.prototype, typeof DocumentFragment !== "undefined" && DocumentFragment.prototype].forEach(function (proto) {
+        if (proto && typeof proto.replaceChildren !== "function") {
+          Object.defineProperty(proto, "replaceChildren", {
+            configurable: true, writable: true,
+            value: function () {
+              while (this.firstChild) this.removeChild(this.firstChild);
+              for (var i = 0; i < arguments.length; i++) {
+                var n = arguments[i];
+                this.appendChild(typeof n === "string" ? document.createTextNode(n) : n);
+              }
+            }
+          });
+        }
+      });
     })();
     (function () {
       try {
@@ -343,12 +487,25 @@
         }
       }, true);
 
-      // 30 秒兜底看门狗：既给国内弱网留足时间，又避免卡死无提示
+      // 20 秒温和提示：保持转圈不误报失败，让国内慢网继续把核心包下完
       setTimeout(function () {
         if (!window.__XYMY_BOOT_OK__) {
-          window.__XYMY_BOOT_FAIL__("加载超过 30 秒，可能是访问 Cloudflare Pages 线路波动，请点击刷新重试");
+          var sub = document.getElementById("xymy-boot-sub");
+          var acts = document.getElementById("xymy-boot-actions");
+          if (sub && sub.style.display !== "block") {
+            sub.style.display = "block";
+            sub.textContent = "当前访问 Cloudflare Pages 线路较慢，仍在后台继续下载中，请稍候或点击刷新重试（当前：" + window.__XYMY_LAST_STAGE__ + "）";
+          }
+          if (acts) acts.style.display = "inline-flex";
         }
-      }, 30000);
+      }, 20000);
+
+      // 90 秒最终超时看门狗
+      setTimeout(function () {
+        if (!window.__XYMY_BOOT_OK__) {
+          window.__XYMY_BOOT_FAIL__("加载超过 90 秒，当前网络访问 Cloudflare Pages 过于缓慢或已断开，请刷新重试");
+        }
+      }, 90000);
     })();
   </script>
   <script>
