@@ -875,6 +875,23 @@ const cards = {
     },
   },
 
+  // ---------------- 衍生装备：弑君者【硝焰遮目】武器/空栏明置装备 ----------------
+  xymy_xiaoyan_equip_weapon: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip1",
+    distance: { attackFrom: -1 },
+    skills: ["xymy_xiaoyan_weapon_skill"],
+    ai: { basic: { equipValue: 5 } },
+  },
+  xymy_xiaoyan_equip_blank: {
+    fullskin: true,
+    type: "equip",
+    subtype: "equip5",
+    skills: [],
+    ai: { basic: { equipValue: 2 } },
+  },
+
   // ---------------- 倚天剑（武器，范围2） ----------------
   xymy_yitianjian: {
     fullskin: true,
@@ -1313,8 +1330,31 @@ const skills = {
       cardRespondable() { return false; },
     },
   },
+  // ---------------- 全局规则：默认护甲上限为5（未特殊声明上限时生效） ----------------
+  _xymy_hujia_cap: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "changeHujiaBefore" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (event.num <= 0) return false;
+      const cap = typeof player.storage._xymyMaxHujia === "number" ? player.storage._xymyMaxHujia : 5;
+      return player.hujia + event.num > cap;
+    },
+    async content(event, trigger, player) {
+      const cap = typeof player.storage._xymyMaxHujia === "number" ? player.storage._xymyMaxHujia : 5;
+      const allowed = Math.max(0, cap - player.hujia);
+      trigger.num = allowed;
+      if (trigger.num <= 0) {
+        trigger.cancel();
+      }
+    },
+  },
   _xymy_overflow_hp_armor: {
     trigger: { player: "recoverBefore" },
+    priority: 50,
     forced: true,
     silent: true,
     filter(event, player) {
@@ -1954,6 +1994,11 @@ const translate = {
   // 技能与标记完整中文译名（避免界面出现英文内部ID）
   xymy_exile_zone: "除外区",
   xymy_xumou_zone: "蓄谋牌",
+  xymy_xiaoyan_equip_weapon: "硝焰明置武器",
+  xymy_xiaoyan_equip_weapon_info: "由【硝焰遮目】置入武器栏的手牌：攻击范围2，每轮首次造成伤害后摸一张牌。",
+  xymy_xiaoyan_equip_blank: "硝焰明置牌",
+  xymy_xiaoyan_equip_blank_info: "由【硝焰遮目】置入空置装备栏的手牌（不保留原牌技能）。",
+  _xymy_hujia_cap: "护甲上限",
   xymy_ying: "影",
   xymy_ying_info: "衍生基本牌（始终为黑桃A）。不能使用或打出；离开区域进入弃牌堆时销毁。",
   xymy_ying_rule: "影",
@@ -2039,6 +2084,110 @@ if (typeof lib !== "undefined") {
     const sub = get.subtype(card);
     if (sub === "equip1" || sub === "equip4") return true;
     return Boolean(get.tag(card, "damage"));
+  };
+
+  // 判断是否为“虚拟伤害牌”（无实体底牌的伤害类牌）
+  lib.xymyIsVirtualDamageCard = function (event) {
+    if (!event || !event.card) return false;
+    if (event.cards && event.cards.length > 0) return false;
+    return lib.xymyIsDamageClassCard(event.card);
+  };
+
+  // 获取当前存活角色的顺时针座次环
+  lib.xymyGetSeatRing = function () {
+    const alive = game.filterPlayer((p) => p.isIn());
+    if (!alive.length) return [];
+    const ring = [];
+    let cur = alive[0];
+    for (let i = 0; i < alive.length && cur; i++) {
+      if (ring.includes(cur)) break;
+      ring.push(cur);
+      let nxt = cur.next;
+      let guard = 0;
+      while (nxt && !nxt.isIn() && guard < 20) {
+        nxt = nxt.next;
+        guard++;
+      }
+      cur = nxt;
+    }
+    for (const p of alive) {
+      if (!ring.includes(p)) ring.push(p);
+    }
+    return ring;
+  };
+
+  // 计算座次环上 fromPlayer 到 toPlayer 的最短路径（返回候选中间节点列表数组，等长时返回 2 条）
+  lib.xymyGetShortestPaths = function (fromPlayer, toPlayer) {
+    const ring = lib.xymyGetSeatRing();
+    const n = ring.length;
+    const ia = ring.indexOf(fromPlayer);
+    const ib = ring.indexOf(toPlayer);
+    if (ia < 0 || ib < 0) return [[]];
+    if (ia === ib) return [[]];
+    const cw = [];
+    for (let k = 1; k < n; k++) {
+      const idx = (ia + k) % n;
+      if (idx === ib) break;
+      cw.push(ring[idx]);
+    }
+    const ccw = [];
+    for (let k = 1; k < n; k++) {
+      const idx = (ia - k + n) % n;
+      if (idx === ib) break;
+      ccw.push(ring[idx]);
+    }
+    if (cw.length < ccw.length) return [cw];
+    if (ccw.length < cw.length) return [ccw];
+    return [cw, ccw];
+  };
+
+  // 让技能发动者选择最短路径（等长自选一条，且自选是否包含起点A与终点B）
+  lib.xymyChooseShortestPath = async function (actor, fromPlayer, toPlayer, skillLabel, scoreFn) {
+    const candidates = lib.xymyGetShortestPaths(fromPlayer, toPlayer);
+    let mid = candidates[0] || [];
+    if (candidates.length > 1) {
+      const label0 = `顺时针（经：${candidates[0].map((p) => get.translation(p)).join("、") || "无"}）`;
+      const label1 = `逆时针（经：${candidates[1].map((p) => get.translation(p)).join("、") || "无"}）`;
+      const s0 = scoreFn ? scoreFn([fromPlayer, ...candidates[0], toPlayer]) : 0;
+      const s1 = scoreFn ? scoreFn([fromPlayer, ...candidates[1], toPlayer]) : 0;
+      const dirRes = await actor.chooseControl(label0, label1).set(
+        "prompt",
+        `${skillLabel}：${get.translation(fromPlayer)}→${get.translation(toPlayer)} 两条最短路径等长，请选择一条`
+      ).set("ai", () => (s1 > s0 ? label1 : label0)).forResult();
+      mid = dirRes && dirRes.control === label1 ? candidates[1] : candidates[0];
+    }
+
+    if (fromPlayer === toPlayer) {
+      const opts = ["包含该角色", "不包含该角色"];
+      const sIn = scoreFn ? scoreFn([fromPlayer]) : 0;
+      const sOut = scoreFn ? scoreFn([]) : 0;
+      const r = await actor.chooseControl(opts).set("prompt", `${skillLabel}：是否包含${get.translation(fromPlayer)}本身？`).set("ai", () => (sIn >= sOut ? opts[0] : opts[1])).forResult();
+      return r && r.control === opts[0] ? [fromPlayer] : [];
+    }
+
+    const builds = [
+      { label: "包含起点与终点", list: [fromPlayer, ...mid, toPlayer] },
+      { label: "仅包含起点", list: [fromPlayer, ...mid] },
+      { label: "仅包含终点", list: [...mid, toPlayer] },
+      { label: "均不包含", list: mid.slice() },
+    ];
+    let best = builds[0];
+    if (scoreFn) {
+      let bestScore = -Infinity;
+      for (const b of builds) {
+        const sc = scoreFn(b.list);
+        if (sc > bestScore) {
+          bestScore = sc;
+          best = b;
+        }
+      }
+    }
+    const endRes = await actor.chooseControl(builds.map((b) => b.label)).set(
+      "prompt",
+      `${skillLabel}：选择最短路径是否包含起点(${get.translation(fromPlayer)})与终点(${get.translation(toPlayer)})`
+    ).set("ai", () => best.label).forResult();
+    const picked = builds.find((b) => b.label === endRes?.control) || best;
+    return picked.list;
   };
 
   // 创建衍生牌【影】（基本牌、黑桃A、入弃牌堆销毁）

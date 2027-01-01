@@ -4,6 +4,7 @@ import { terraWinterCovenantJungleSkills, terraWinterCovenantJungleTranslate } f
 import { terraNovaSkills, terraNovaTranslate } from "./skills/terra_nova.js";
 import { terraKjeragSkills, terraKjeragTranslate } from "./skills/terra_kjerag.js";
 import { terraWarPrtsLoneSkills, terraWarPrtsLoneTranslate } from "./skills/terra_war_prts_lone.js";
+import { terraAbyssSiracusaCrossoverSkills, terraAbyssSiracusaCrossoverTranslate } from "./skills/terra_abyss_siracusa_crossover.js";
 
 const characters = {
   "xymy_c001": {
@@ -303,7 +304,8 @@ const characters = {
     "hp": 5,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_shenhailueshizhe",
+      "xymy_yongchaobeige"
     ],
     "img": "../images/character/斯卡蒂.webp"
   },
@@ -313,7 +315,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_fengcunjiushi",
+      "xymy_nantaoguowang"
     ],
     "img": "../images/character/缄默德克萨斯.webp"
   },
@@ -323,7 +326,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_shoulieshike",
+      "xymy_fujizhiying"
     ],
     "img": "../images/character/子月.webp"
   },
@@ -333,27 +337,31 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_bujinkue",
+      "xymy_xiaoyanzhemu"
     ],
     "img": "../images/character/弑君者.webp"
   },
   "xymy_c031": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 2,
     "maxHp": 2,
     "skills": [
       "xymy_pending_skill"
     ],
-    "img": "../images/character/结城理.webp"
+    "img": "../images/character/结城理.webp",
+    "isUnseen": true,
+    "isAiForbidden": true
   },
   "xymy_c032": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_shanguanghudun",
+      "xymy_baoposhandun"
     ],
     "img": "../images/character/闪击.webp"
   },
@@ -363,7 +371,8 @@ const characters = {
     "hp": 2,
     "maxHp": 2,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_quanzhizhe",
+      "xymy_huanyingguilei"
     ],
     "img": "../images/character/双月.webp",
     "hujia": 4
@@ -374,27 +383,30 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_bosake",
+      "xymy_zhendangjianshou"
     ],
     "img": "../images/character/艾拉.webp"
   },
   "xymy_c035": {
-    "sex": "female",
+    "sex": "none",
     "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_maoche",
+      "xymy_michong"
     ],
     "img": "../images/character/泰拉大陆调查团.webp"
   },
   "xymy_c036": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_juheqirenzhan",
+      "xymy_qirendouge"
     ],
     "img": "../images/character/火龙S黑角.webp"
   },
@@ -404,17 +416,19 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_guirenhua",
+      "xymy_kongzhongluanwu"
     ],
     "img": "../images/character/麒麟R夜刀.webp"
   },
   "xymy_c038": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 5,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhonghuoli",
+      "xymy_baoranshike"
     ],
     "img": "../images/character/战车.webp"
   },
@@ -424,7 +438,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhimangdan",
+      "xymy_tujizhanshu"
     ],
     "img": "../images/character/灰烬.webp",
     "hujia": 5
@@ -2245,7 +2260,7 @@ const characters = {
 
 const characterSort = {
   xymy_ready: ["xymy_c001","xymy_c050","xymy_c083","xymy_c084","xymy_c088","xymy_c089","xymy_c090","xymy_c091","xymy_c092","xymy_c093","xymy_c094","xymy_c096","xymy_c102","xymy_c110","xymy_c113","xymy_c116","xymy_c156","xymy_c179","xymy_c180","xymy_c181","xymy_xiaozaochuanshiyi","xymy_c191","xymy_c209","xymy_c213"],
-  xymy_preview: ["xymy_c002","xymy_c003","xymy_c004","xymy_c005","xymy_c006","xymy_c007","xymy_c008","xymy_c009","xymy_c010","xymy_c011","xymy_c012","xymy_c013","xymy_c014","xymy_c015","xymy_c016","xymy_c017","xymy_c018","xymy_c019","xymy_c020","xymy_c021","xymy_c022","xymy_c023","xymy_c024","xymy_c025","xymy_c026","xymy_c027","xymy_c028","xymy_c029","xymy_c030","xymy_c031","xymy_c032","xymy_c033","xymy_c034","xymy_c035","xymy_c036","xymy_c037","xymy_c038","xymy_c039","xymy_c040","xymy_c041","xymy_c042","xymy_c043","xymy_c044","xymy_c045","xymy_c046","xymy_c047","xymy_c048","xymy_c049","xymy_c051","xymy_c052","xymy_c053","xymy_c054","xymy_c055","xymy_c056","xymy_c057","xymy_c058","xymy_c059","xymy_c060","xymy_c061","xymy_c062","xymy_c063","xymy_c064","xymy_c065","xymy_c066","xymy_c067","xymy_c068","xymy_c069","xymy_c070","xymy_c071","xymy_c072","xymy_c073","xymy_c074","xymy_c075","xymy_c076","xymy_c077","xymy_c078","xymy_c079","xymy_c080","xymy_c081","xymy_c082","xymy_c085","xymy_c086","xymy_c087","xymy_c095","xymy_c097","xymy_c098","xymy_c099","xymy_c100","xymy_c101","xymy_c103","xymy_c104","xymy_c105","xymy_c106","xymy_c107","xymy_c108","xymy_c109","xymy_c111","xymy_c112","xymy_c114","xymy_c115","xymy_c117","xymy_c118","xymy_c119","xymy_c120","xymy_c121","xymy_c122","xymy_c123","xymy_c124","xymy_c125","xymy_c126","xymy_c127","xymy_c128","xymy_c129","xymy_c130","xymy_c131","xymy_c132","xymy_c133","xymy_c134","xymy_c135","xymy_c136","xymy_c137","xymy_c138","xymy_c139","xymy_c140","xymy_c141","xymy_c142","xymy_c143","xymy_c144","xymy_c145","xymy_c146","xymy_c147","xymy_c148","xymy_c149","xymy_c150","xymy_c151","xymy_c152","xymy_c153","xymy_c154","xymy_c155","xymy_c157","xymy_c158","xymy_c159","xymy_c160","xymy_c161","xymy_c162","xymy_c163","xymy_c164","xymy_c165","xymy_c166","xymy_c167","xymy_c168","xymy_c169","xymy_c170","xymy_c171","xymy_c172","xymy_c173","xymy_c174","xymy_c175","xymy_c176","xymy_c177","xymy_c178","xymy_c182","xymy_c183","xymy_c184","xymy_c185","xymy_c186","xymy_c187","xymy_c188","xymy_c189","xymy_c190","xymy_c192","xymy_c193","xymy_c194","xymy_c195","xymy_c196","xymy_c197","xymy_c198","xymy_c199","xymy_c200","xymy_c201","xymy_c202","xymy_c203","xymy_c204","xymy_c205","xymy_c206","xymy_c207","xymy_c208","xymy_c210","xymy_c211","xymy_c212"],
+  xymy_preview: ["xymy_c002","xymy_c003","xymy_c004","xymy_c005","xymy_c006","xymy_c007","xymy_c008","xymy_c009","xymy_c010","xymy_c011","xymy_c012","xymy_c013","xymy_c014","xymy_c015","xymy_c016","xymy_c017","xymy_c018","xymy_c019","xymy_c020","xymy_c021","xymy_c022","xymy_c023","xymy_c024","xymy_c025","xymy_c026","xymy_c027","xymy_c028","xymy_c029","xymy_c030","xymy_c032","xymy_c033","xymy_c034","xymy_c035","xymy_c036","xymy_c037","xymy_c038","xymy_c039","xymy_c040","xymy_c041","xymy_c042","xymy_c043","xymy_c044","xymy_c045","xymy_c046","xymy_c047","xymy_c048","xymy_c049","xymy_c051","xymy_c052","xymy_c053","xymy_c054","xymy_c055","xymy_c056","xymy_c057","xymy_c058","xymy_c059","xymy_c060","xymy_c061","xymy_c062","xymy_c063","xymy_c064","xymy_c065","xymy_c066","xymy_c067","xymy_c068","xymy_c069","xymy_c070","xymy_c071","xymy_c072","xymy_c073","xymy_c074","xymy_c075","xymy_c076","xymy_c077","xymy_c078","xymy_c079","xymy_c080","xymy_c081","xymy_c082","xymy_c085","xymy_c086","xymy_c087","xymy_c095","xymy_c097","xymy_c098","xymy_c099","xymy_c100","xymy_c101","xymy_c103","xymy_c104","xymy_c105","xymy_c106","xymy_c107","xymy_c108","xymy_c109","xymy_c111","xymy_c112","xymy_c114","xymy_c115","xymy_c117","xymy_c118","xymy_c119","xymy_c120","xymy_c121","xymy_c122","xymy_c123","xymy_c124","xymy_c125","xymy_c126","xymy_c127","xymy_c128","xymy_c129","xymy_c130","xymy_c131","xymy_c132","xymy_c133","xymy_c134","xymy_c135","xymy_c136","xymy_c137","xymy_c138","xymy_c139","xymy_c140","xymy_c141","xymy_c142","xymy_c143","xymy_c144","xymy_c145","xymy_c146","xymy_c147","xymy_c148","xymy_c149","xymy_c150","xymy_c151","xymy_c152","xymy_c153","xymy_c154","xymy_c155","xymy_c157","xymy_c158","xymy_c159","xymy_c160","xymy_c161","xymy_c162","xymy_c163","xymy_c164","xymy_c165","xymy_c166","xymy_c167","xymy_c168","xymy_c169","xymy_c170","xymy_c171","xymy_c172","xymy_c173","xymy_c174","xymy_c175","xymy_c176","xymy_c177","xymy_c178","xymy_c182","xymy_c183","xymy_c184","xymy_c185","xymy_c186","xymy_c187","xymy_c188","xymy_c189","xymy_c190","xymy_c192","xymy_c193","xymy_c194","xymy_c195","xymy_c196","xymy_c197","xymy_c198","xymy_c199","xymy_c200","xymy_c201","xymy_c202","xymy_c203","xymy_c204","xymy_c205","xymy_c206","xymy_c207","xymy_c208","xymy_c210","xymy_c211","xymy_c212"],
 };
 
 const skills = {
@@ -3326,7 +3341,7 @@ if (typeof lib !== "undefined") {
     characterSort: {
       xymy: characterSort,
     },
-    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills),
-    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate),
+    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills, terraAbyssSiracusaCrossoverSkills),
+    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate, terraAbyssSiracusaCrossoverTranslate),
   };
 });

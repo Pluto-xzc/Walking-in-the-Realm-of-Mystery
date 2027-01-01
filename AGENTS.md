@@ -39,6 +39,10 @@
 - **伤害类/非伤害类/目标类/一级类型定义**：严格以 `gamedata/qa/special.md` 为准；一级类型仅分为**基本、锦囊（含普通与延时锦囊）、装备**三类；**星神赐福不属于即时牌、伤害类牌及常规牌的类型统计**（已封装 `lib.xymyGetPrimaryType` / `lib.xymyIsInstantCard` / `lib.xymyIsDamageClassCard`）。
 - **同一武将共享未知数**：同一武将的多个技能中，若出现同名未知数（如一技能与二技能均有 `X` 或 `Y`），不论是否只在其中一个技能声明，均指代同一个未知数。
 - **溢出体力**：恢复体力溢出部分自动转化为等量护甲（已在 `xymy_deck.js` 的 `_xymy_overflow_hp_armor` 全局实现）。
+- **护甲上限默认为 5**：未特殊表明上限时，所有角色护甲上限最多为 5 点（已在 `xymy_deck.js` 的 `_xymy_hujia_cap` 全局实现，可用 `player.storage._xymyMaxHujia` 覆写）。
+- **虚拟牌与杀同名规则**：「虚拟」指无实体底牌的牌（`!event.cards?.length`，已封装 `lib.xymyIsVirtualDamageCard(event)`）；普/火/雷/刺【杀】未明确区分时牌名均为【杀】。
+- **最短路径共用规则**（`lib.xymyChooseShortestPath`）：座次环上顺逆时针等长时由技能发动者自选一条，且由技能发动者自选是否包含起点 A 与终点 B；多目标牌按目标逐个结算。
+- **隐匿技与末端体力**：隐匿状态受伤害时防伤登场或回合开始登场触发隐匿技；末端体力失 1 体力并锁定 1 点空上限不可回血（不影响实际 `maxHp`，不转溢出护甲），脱离濒死后解除。
 - **无视技能（青钢剑类）**：仅无视「首行」结算（指定/成为目标、使用牌时），进入伤害阶段立刻解除，不封锁卖血技。
 - **「不能因此发动技能」/「平等」类**：仅封锁需主动使用或触发发动的技能/装备，纯永续效果（仅含 `mod` 且无 `trigger`/`enable`）不受影响。
 - **公开离开手牌区**：包含弃置、使用、打出、拼点、展示、重铸、熔铸，以及**将此牌用作转化牌的底牌**（`lib.xymyIsPublicHandLeave` 已实现）。
@@ -63,6 +67,7 @@
 - `lib.xymyCreateUseCostSkill({ checkCanPay, payCost, markText, intro })`：通用「须支付 Cost 否则不能使用/打出」技能工厂。
 - `lib.xymyGetPrimaryType(card)` / `lib.xymyGetRawPrimaryType(card)` / `lib.xymyIsInstantCard(card)` / `lib.xymyIsDamageClassCard(card)`：统一牌类型判定（延时与普通锦囊同属 `trick`，星神赐福不计入；`GetRawPrimaryType` 专供 `mod.cardname`/`cardsuit`/`cardnumber` 防递归）。
 - `lib.xymyCreateYingCard()` / `lib.xymyIsYing(card, player)` / `lib.xymyRealGouyu(player, num)`：衍生牌【影】与实勾玉共享实现。
+- `lib.xymyIsVirtualDamageCard(event)` / `lib.xymyGetSeatRing()` / `lib.xymyGetShortestPaths(from, to)` / `lib.xymyChooseShortestPath(actor, from, to, label, scoreFn)`：虚拟伤害牌判定与座次环最短路径共享实现。
 - `card._xymyVulcanSlot`（`noname/noname/get/index.js` 的 `get.subtype` 已支持）：支持将非装备牌临时置入指定装备栏位。
 
 ---
@@ -93,6 +98,10 @@
 22. **牌面属性修改 `mod` 钩子名**：修改牌名/花色/点数的 `mod` 钩子依次为 `cardname(card, player)`、`cardsuit(card, player)`、`cardnumber(card, player)`（**不是** `mod.number`！）；修改牌颜色没有 `mod.cardColor`——`get.color` 会优先读取实体牌/VCard 上的 `card.color` 属性（可在不破坏原花色的前提下令黑牌视为红色），未设置时才回退到 `get.suit`。且在 `mod.cardname`/`cardsuit`/`cardnumber` 内严禁调用 `get.type`/`get.name`（必须用 `lib.xymyGetRawPrimaryType` 防无限递归）。
 23. **`useCard` 单目标结算替换与结算后监听**：`useCard` 第 12 步对单目标结算时**不存在** `useCardToBefore` / `useCardToAfter` 事件！监听特定牌单目标结算后应写 `trigger: { player: ["<cardName>After"] }`；在 `useCardToTargeted` 中修改牌事件必须操作 `const useEvt = trigger.getParent()`（`trigger` 只是单目标 `emptyEvent`），要替换某目标结算只需 `useEvt.excluded.add(t)` 并监听 `useCardToExcluded`。
 24. **出牌阶段外校验 `cardEnabled`**：在 `damageEnd`/`useCardAfter` 等非出牌阶段时机校验 `lib.filter.cardEnabled(vcard, player)` 时，必须传入第 3 参 `"forceEnable"`，否则 `enable: true` 的牌会因不在出牌阶段而被误判不可用。
+25. **`mod.cardEnabled`/`cardRespondable` 接收 `VCard`**：引擎先调 `get.autoViewAs(card)` 再进 `mod.cardEnabled`，因此 `get.itemtype(card) === "card"` 恒为假；拦截原生手牌须检查 `Array.isArray(card.cards) && card.cards.some(c => get.position(c) === "h")`。查询次数上限数值用 `player.getCardUsable(card)`（`lib.filter.cardUsable` 返回布尔）。
+26. **触发失技事件必须用 `changeSkills`**：同步 `player.removeSkill(sk)` 不会派发 `changeSkillsAfter` 事件，需要联动失技触发（如子月【狩猎时刻】）的技能增删必须使用 `await player.changeSkills(addList, removeList)`。
+27. **`player.equip(vcard)` 必须传真 `VCard` 实例**：构造自定义/替换装备须用 `get.autoViewAs({ name, suit, number }, [card])`，不可传普通对象字面量，否则 `addVirtualEquip` 报 `cardx.initID is not a function`。
+28. **伤害减至 0 取消不触发 `damageAfter`**：在 `damageBegin1` 将伤害减至 ≤0 并 `trigger.cancel()` 时，引擎会跳过 `damageAfter`；若有结算后追击效果（如麒麟R夜刀【鬼人化】异选送雷杀），须在取消分支内同步触发。
 
 ---
 
@@ -127,12 +136,13 @@
 
 ## 7. 武将实装进度总览（共 214 名）
 
-- **已实装（26 / 214）**：
+- **已实装（38 / 214；另有 1 名暂隐藏）**：
   - [x] **再探泰拉 · 赞歌圣咏**（4 人，`noname/character/skills/terra_hymn.js`）：`xymy_c001` 埃拉托、`xymy_c002` 帕拉斯、`xymy_c003` 火神、`xymy_c004` 断罪者
   - [x] **再探泰拉 · 凛冬无休 + 圣约铸城 + 密林悍将**（5 人，`noname/character/skills/terra_winter_covenant_jungle.js`）：`xymy_c005` 折桠、`xymy_c006` 莫斯提马、`xymy_c007` 送葬人、`xymy_c008` 燧石、`xymy_c009` 百炼嘉维尔
   - [x] **再探泰拉 · 新星科创**（5 人，`noname/character/skills/terra_nova.js`）：`xymy_c010` 布丁、`xymy_c011` 松果、`xymy_c012` 卡夫卡、`xymy_c013` 豆苗、`xymy_c014` 罗宾
   - [x] **再探泰拉 · 极寒山脉**（4 人，`noname/character/skills/terra_kjerag.js`）：`xymy_c015` 凛御银灰、`xymy_c016` 极光、`xymy_c017` 初雪、`xymy_c018` 锏
   - [x] **再探泰拉 · 连绵战火 + PRTS + 独行之人**（8 人，`noname/character/skills/terra_war_prts_lone.js`）：`xymy_c019` 伊内丝、`xymy_c020` 隐德来希、`xymy_c021` 普瑞赛斯、`xymy_c022` 杜卡雷、`xymy_c023` 奎隆，摩诃萨埵权化、`xymy_c024` 奎萨图什塔、`xymy_c025` 特雷西斯、`xymy_c026` 安多恩
+  - [x] **再探泰拉 · 深海猎人 + 新城旧法 + 异乡来客**（12 人，`noname/character/skills/terra_abyss_siracusa_crossover.js`）：`xymy_c027` 斯卡蒂、`xymy_c028` 缄默德克萨斯、`xymy_c029` 子月、`xymy_c030` 弑君者、`xymy_c032` 闪击、`xymy_c033` 双月、`xymy_c034` 艾拉、`xymy_c035` 泰拉大陆调查团、`xymy_c036` 火龙S黑角、`xymy_c037` 麒麟R夜刀、`xymy_c038` 战车、`xymy_c039` 灰烬（`xymy_c031` 结城理暂按用户要求隐藏待改版）
 - **下一批待读图**：
-  - [ ] **再探泰拉 · 深海猎人 + 新城旧法 + 恒明灯塔 + 无垠花园**（或按 `_sidebar.md` 顺序：`xymy_c027` 斯卡蒂、`xymy_c028` 缄默德克萨斯、`xymy_c029` 子月、`xymy_c030` 弑君者、`xymy_c031` 结城理 等）
-- **待实装**：其余 188 名武将（按 `_sidebar.md` 顺序分批推进）。
+  - [ ] **再探泰拉 · 恒明灯塔 + 无垠花园 + 虹灯闪烁 + 炎律灼灼**（`xymy_c040` 棘刺、`xymy_c041` 海沫、`xymy_c042` 深靛、`xymy_c043` 提丰、`xymy_c044` 松桐、`xymy_c045` 嵯峨 等）
+- **待实装**：其余 175 名武将（+1 名待改版结城理，按 `_sidebar.md` 顺序分批推进）。
