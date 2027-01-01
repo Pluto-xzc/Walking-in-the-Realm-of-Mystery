@@ -361,6 +361,19 @@ const cards = {
   xymy_rot_pingdeng: {
     fullskin: true, type: "equip", subtype: "equip1", distance: { attackFrom: -1 },
     skills: ["xymy_rot_pingdeng_skill"],
+    async onEquip() {
+      for (const p of game.filterPlayer()) {
+        p.addSkillBlocker("xymy_rot_pingdeng_block");
+      }
+    },
+    async onLose() {
+      const stillAny = game.hasPlayer((p) => p.hasSkill("xymy_rot_pingdeng_skill"));
+      if (!stillAny) {
+        for (const p of game.filterPlayer()) {
+          p.removeSkillBlocker("xymy_rot_pingdeng_block");
+        }
+      }
+    },
     ai: { basic: { equipValue: 5.5 } },
   },
   xymy_rot_pobu: {
@@ -1140,11 +1153,22 @@ const skills = {
   xymy_rot_pingdeng_skill: {
     equipSkill: true,
     global: "xymy_rot_pingdeng_block",
+    init() {
+      for (const p of game.filterPlayer()) {
+        p.addSkillBlocker("xymy_rot_pingdeng_block");
+      }
+    },
+    onremove() {
+      for (const p of game.filterPlayer()) {
+        p.removeSkillBlocker("xymy_rot_pingdeng_block");
+      }
+    },
   },
   xymy_rot_pingdeng_block: {
     skillBlocker(skill, player) {
       const cur = _status.currentPhase;
-      if (!cur || !cur.hasSkill("xymy_rot_pingdeng_skill")) return false;
+      // 严禁在 skillBlocker 内调用带过滤的 hasSkill()，否则会触发 filterSkills -> is.blocked -> skillBlocker 无限递归！
+      if (!cur || !cur.hasSkill("xymy_rot_pingdeng_skill", null, true, false)) return false;
       if (skill === "xymy_rot_pingdeng_skill" || skill === "xymy_rot_pingdeng_block") return false;
       const info = lib.skill[skill];
       if (!info || info.charlotte || info.superCharlotte) return false;
@@ -1186,25 +1210,30 @@ const skills = {
     mark: true,
     marktext: "布",
     intro: { content: "本回合你的手牌数只能因你使用或打出牌而减少（跳过弃牌阶段且免疫弃置/顺手等减少手牌）。" },
-    trigger: { player: ["phaseDiscardBefore", "loseBefore"] },
+    group: ["xymy_rot_pobu_protect_discard", "xymy_rot_pobu_protect_lose"],
+  },
+  xymy_rot_pobu_protect_discard: {
+    trigger: { player: "phaseDiscardBefore" },
     forced: true,
     priority: 90,
-    filter(event, player) {
-      if (event.name === "phaseDiscard") return true;
+    async content(event, trigger) {
+      trigger.cancel();
+    },
+  },
+  xymy_rot_pobu_protect_lose: {
+    trigger: { player: "loseBefore" },
+    forced: true,
+    priority: 90,
+    filter(event) {
       if (!event.hs || !event.hs.length) return false;
       const pname = event.getParent()?.name || "";
       if (["useCard", "respond", "useSkill"].includes(pname) || event.type === "use" || event.type === "respond") return false;
       return true;
     },
     async content(event, trigger) {
-      if (trigger.name === "phaseDiscard") {
-        trigger.cancel();
-      } else {
-        // 移除手牌部分，保留装备/判定区变动
-        trigger.cards = trigger.cards.filter((c) => !trigger.hs.includes(c));
-        trigger.hs.length = 0;
-        if (!trigger.cards.length) trigger.cancel();
-      }
+      trigger.cards = trigger.cards.filter((c) => !trigger.hs.includes(c));
+      trigger.hs.length = 0;
+      if (!trigger.cards.length) trigger.cancel();
     },
   },
 
@@ -1518,6 +1547,9 @@ const skills = {
         const evt = _status.event.getParent();
         return evt.filterCard && evt.filterCard(button.link, player, evt);
       },
+      check(button) {
+        return get.value(button.link) || 5;
+      },
       backup(links) {
         const c = links[0];
         return {
@@ -1809,38 +1841,58 @@ const skills = {
   xymy_osti_rule: {
     charlotte: true,
     superCharlotte: true,
-    trigger: { player: ["changeMaxHpBefore", "dyingBegin", "phaseBegin"], global: "damageBefore" },
+    group: ["xymy_osti_maxhp", "xymy_osti_dying", "xymy_osti_wake", "xymy_osti_guard"],
+  },
+  xymy_osti_maxhp: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "changeMaxHpBefore" },
+    forced: true,
+    async content(event, trigger, player) {
+      trigger.cancel();
+      player.maxHp = 1;
+    },
+  },
+  xymy_osti_dying: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "dyingBegin" },
+    priority: 100,
+    forced: true,
+    async content(event, trigger, player) {
+      trigger.cancel();
+      player.hp = player.maxHp;
+      player.update();
+      player.storage.xymy_osti_rest = true;
+      player.addTempSkill("xymy_diaoli_state", { player: "phaseBegin" });
+      game.log(player, "触发法则技：恢复所有体力并进入休整至下个额定回合开始");
+    },
+  },
+  xymy_osti_wake: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "phaseBegin" },
     forced: true,
     filter(event, player) {
-      if (event.name === "changeMaxHp") return true;
-      if (event.name === "dying") return true;
-      if (event.name === "phase") return Boolean(player.storage.xymy_osti_rest);
-      if (event.name === "damage") {
-        const summoner = player.storage.xymy_summoner;
-        return Boolean(summoner && event.player === summoner && !player.storage.xymy_osti_rest && player.isIn());
-      }
-      return false;
+      return Boolean(player.storage.xymy_osti_rest);
     },
     async content(event, trigger, player) {
-      if (trigger.name === "changeMaxHp") {
-        trigger.cancel();
-        player.maxHp = 1;
-      } else if (trigger.name === "dying") {
-        // 没有濒死结算，死亡时改为恢复所有体力并休整至下个额定回合开始
-        trigger.cancel();
-        player.hp = player.maxHp;
-        player.update();
-        player.storage.xymy_osti_rest = true;
-        player.addTempSkill("xymy_diaoli_state", { player: "phaseBegin" });
-        game.log(player, "触发法则技：恢复所有体力并进入休整至下个额定回合开始");
-      } else if (trigger.name === "phase") {
-        player.storage.xymy_osti_rest = false;
-        player.removeSkill("xymy_diaoli_state");
-      } else if (trigger.name === "damage") {
-        // 召唤者受到的所有伤害由奥斯提代受
-        trigger.player = player;
-        game.log(player, "为召唤者代受了此次伤害");
-      }
+      player.storage.xymy_osti_rest = false;
+      player.removeSkill("xymy_diaoli_state");
+    },
+  },
+  xymy_osti_guard: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: "damageBefore" },
+    forced: true,
+    filter(event, player) {
+      const summoner = player.storage.xymy_summoner;
+      return Boolean(summoner && event.player === summoner && !player.storage.xymy_osti_rest && player.isIn());
+    },
+    async content(event, trigger, player) {
+      trigger.player = player;
+      game.log(player, "为召唤者代受了此次伤害");
     },
   },
 
@@ -2025,6 +2077,10 @@ const translate = {
   xymy_blessing: "星神赐福",
   xymy_osti: "奥斯提",
   xymy_osti_rule: "法则技",
+  xymy_osti_maxhp: "法则技",
+  xymy_osti_dying: "法则技",
+  xymy_osti_wake: "法则技",
+  xymy_osti_guard: "法则技",
   xymy_osti_rule_info: "你的体力上限始终为1；你的回合由召唤者操控；你没有濒死结算，死亡时改为恢复所有体力并休整至下个额定回合开始；你不于休整期间，召唤者受到的所有伤害由你代受。",
 
   // 星神赐福
@@ -2121,6 +2177,8 @@ const translate = {
   xymy_rot_pobu_gain: "破布",
   xymy_rot_pobu_clear: "破布",
   xymy_rot_pobu_protect: "破布（手牌保护）",
+  xymy_rot_pobu_protect_discard: "破布（手牌保护）",
+  xymy_rot_pobu_protect_lose: "破布（手牌保护）",
   xymy_rot_pobu_protect_info: "本回合你的手牌数只能因你使用或打出而减少（自动跳过弃牌阶段）。",
   xymy_rot_jinianbi_skill: "锈蚀的纪念币",
   xymy_rot_yeshijing_conceal: "夜视镜（明置中）",

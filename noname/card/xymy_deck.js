@@ -2044,6 +2044,25 @@ if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
       if (lib.card.hanbing) lib.card.hanbing.distance = { attackFrom: -2 };
       if (lib.card.zhangba) lib.card.zhangba.distance = { attackFrom: -2 };
       if (lib.card.zhuque) lib.card.zhuque.distance = { attackFrom: -3 };
+      // 防御性包装标准【无懈可击】content/contentBefore：避免技能自发起的【无懈】响应（如埃拉托拂弦、卡夫卡注意力误导）缺少 _wuxie 父触发事件时报错
+      if (lib.card.wuxie) {
+        const origWuxieBefore = lib.card.wuxie.contentBefore;
+        if (typeof origWuxieBefore === "function" && !origWuxieBefore._xymyGuarded) {
+          lib.card.wuxie.contentBefore = async function (event, trigger, player) {
+            if (!event.getParent(2)?._trigger) return;
+            return await origWuxieBefore.call(this, event, trigger, player);
+          };
+          lib.card.wuxie.contentBefore._xymyGuarded = true;
+        }
+        const origWuxieContent = lib.card.wuxie.content;
+        if (typeof origWuxieContent === "function" && !origWuxieContent._xymyGuarded) {
+          lib.card.wuxie.content = async function (event, trigger, player) {
+            if (!event.getParent(2)?._trigger) return;
+            return await origWuxieContent.call(this, event, trigger, player);
+          };
+          lib.card.wuxie.content._xymyGuarded = true;
+        }
+      }
     }
     if (lib.skill) Object.assign(lib.skill, skills);
     if (lib.translate) Object.assign(lib.translate, translate);

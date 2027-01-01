@@ -95,15 +95,15 @@ function syncVulcanMirroredEquips(player) {
       player.removeAdditionalSkill("xymy_xuanlie_mirror", sk);
     }
   }
-  const slotCards = player.getCards("e").filter((c) => c._xymyVulcanSlot);
+  const slotCards = (player.getVCards ? player.getVCards("e") : player.getCards("e")).filter((c) => c._xymyVulcanSlot || (Array.isArray(c.cards) && c.cards[0]?._xymyVulcanSlot));
   const newSkills = [];
   const distanceBonus = { attackFrom: 0, globalFrom: 0, globalTo: 0 };
   for (const sc of slotCards) {
-    const slot = sc._xymyVulcanSlot; // "equip1".."equip5"
+    const slot = sc._xymyVulcanSlot || sc.cards?.[0]?._xymyVulcanSlot; // "equip1".."equip5"
     const slotNum = Number(slot.replace("equip", ""));
     const others = game.filterPlayer((p) => p !== player);
     for (const cur of others) {
-      const otherEqs = cur.getCards("e", (c) => {
+      const otherEqs = (cur.getVCards ? cur.getVCards("e") : cur.getCards("e")).filter((c) => {
         const info = lib.card && lib.card[c.name];
         if (!info) return false;
         if (Array.isArray(info.subtypes)) return info.subtypes.includes(slot);
@@ -146,12 +146,9 @@ async function checkVulcanRongxinState(player) {
   if (!player || !player.isIn()) return;
   if (!player.hasSkill("xymy_rongxin", null, false, false)) return;
   const isDisabledNow = Boolean(
-    player.hasSkill("xymy_rongxin_disabled") ||
+    player.hasSkill("xymy_rongxin_disabled", null, false, false) ||
     player.awakenedSkills?.includes("xymy_rongxin") ||
-    (player.getSkillBlockers && player.getSkillBlockers().some((b) => {
-      const info = lib.skill[b];
-      return info && typeof info.skillBlocker === "function" && info.skillBlocker("xymy_rongxin", player);
-    }))
+    get.is.blocked("xymy_rongxin", player)
   );
   const wasDisabled = Boolean(player.storage.xymy_rongxin_was_disabled);
   player.storage.xymy_rongxin_was_disabled = isDisabledNow;
@@ -495,7 +492,7 @@ export const terraHymnSkills = {
             const shenSha = { name: "sha", isCard: false, storage: { xymyShenSha: true } };
             const pickTarget = await player.chooseTarget("乘势 · 神【杀】：选择目标（不受距离限制）", (c, p, t) => t !== p && p.canUse(shenSha, t, false)).set("ai", (t) => -get.attitude(player, t)).forResult();
             if (pickTarget && pickTarget.bool && pickTarget.targets && pickTarget.targets.length) {
-              await player.useCard(shenSha, pickCard.cards, pickTarget.targets, !inOwnPlay);
+              await player.useCard(shenSha, pickCard.cards, pickTarget.targets, Boolean(inOwnPlay));
             }
           }
         }
@@ -619,6 +616,9 @@ export const terraHymnSkills = {
         const vc = { name: button.link[2], nature: button.link[3], isCard: false, storage: { fromRongxin: true } };
         return evt.filterCard && evt.filterCard(vc, player, evt);
       },
+      check(button) {
+        return button.link[2] === "sha" ? 7 : 6;
+      },
       backup(links) {
         return {
           filterCard(card) {
@@ -626,6 +626,9 @@ export const terraHymnSkills = {
           },
           selectCard: 1,
           position: "h",
+          check(card) {
+            return 7 - get.value(card);
+          },
           viewAs: { name: links[0][2], nature: links[0][3], storage: { fromRongxin: true } },
           prompt: `熔心：选择一张【桃】或【桃园结义】视为${links[0][2] === "sha" ? "火【杀】" : "【火攻】"}使用`,
         };
@@ -685,6 +688,7 @@ export const terraHymnSkills = {
       player.storage.xymy_rongxin_was_disabled = false;
     },
     skillBlocker(skill) {
+      if (skill === "xymy_rongxin_disabled" || skill === "xymy_rongxin_disable_next") return false;
       return skill === "xymy_rongxin" || skill.startsWith("xymy_rongxin_");
     },
   },
@@ -804,7 +808,7 @@ export const terraHymnSkills = {
           const chosen = emptySlots.find((s) => s.label === pickSlot.control) || emptySlots[0];
           shown._xymyVulcanSlot = chosen.slot;
           shown.classList.add(chosen.slot);
-          await player.$equip(shown);
+          await player.equip(shown);
           player.addSkill("xymy_xuanlie_mirror_mod");
           syncVulcanMirroredEquips(player);
           game.log(player, "将", shown, "置入了空置的", chosen.label);
@@ -840,8 +844,8 @@ export const terraHymnSkills = {
     forced: true,
     silent: true,
     async content(event, trigger, player) {
-      // 离开装备区的非装备红牌清除临时栏位标记
-      if (trigger.name === "lose" && trigger.cards) {
+      // 离开装备区的非装备红牌清除临时栏位标记（正在 equip 过程中的离手事件除外）
+      if (trigger.name === "lose" && trigger.type !== "equip" && trigger.cards) {
         for (const c of trigger.cards) {
           if (c._xymyVulcanSlot && get.position(c) !== "e") {
             c.classList.remove(c._xymyVulcanSlot);
@@ -868,7 +872,7 @@ export const terraHymnSkills = {
       ];
       const pick = await player.chooseButton([
         "断罪……创世纪！：声明任意数量的花色（将进行 4-X 次判定）",
-        [suitBtns, "tdnodes"],
+        [suitBtns, "textbutton"],
       ], [1, 4], true).set("ai", (btn) => {
         // AI 倾向声明 2 种花色以兼顾收益与爆发
         const sel = ui.selected.buttons ? ui.selected.buttons.length : 0;

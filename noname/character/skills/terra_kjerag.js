@@ -110,6 +110,7 @@ async function triggerAuroraZhoushi(player) {
 
 // 判断银灰某个阶段“本无需执行或已被跳过”
 function isSilverashPhaseUnavailable(player, phaseName) {
+  if (!player) return false;
   const skipped = player.storage.xymy_sa_skip_next || {};
   if (skipped[phaseName]) return true;
   if (phaseName === "phaseJudge" && player.countCards("j") === 0) return true;
@@ -160,7 +161,15 @@ export const terraKjeragSkills = {
         const vc = { name: button.link[2], nature: button.link[3], isCard: false };
         return evt.filterCard && evt.filterCard(vc, player, evt);
       },
-      backup(links) {
+      check(button) {
+        const nm = button.link[2];
+        if (nm === "xymy_dongzhu" || nm === "xymy_zhijizhibi") return 8;
+        if (nm === "shan") return 7;
+        if (nm === "sha") return 6;
+        return 4;
+      },
+      backup(links, player) {
+        const p = player || _status.event.player;
         const [, , name, nature] = links[0];
         const phaseByCard = {
           shan: "phaseJudge",
@@ -169,21 +178,21 @@ export const terraKjeragSkills = {
           xymy_dongzhu: "phaseDiscard",
         };
         const phaseName = phaseByCard[name];
+        const needDiscard = isSilverashPhaseUnavailable(p, phaseName);
         return {
           viewAs: { name, nature },
-          filterCard(card, player) {
-            return isSilverashPhaseUnavailable(player, phaseName);
-          },
-          selectCard(player) {
-            return isSilverashPhaseUnavailable(player, phaseName) ? 1 : -1;
-          },
+          filterCard: needDiscard ? true : () => false,
+          selectCard: needDiscard ? 1 : -1,
           position: "he",
-          async precontent(event, trigger, player) {
-            if (!isSilverashPhaseUnavailable(player, phaseName)) {
-              player.storage.xymy_sa_skip_next = player.storage.xymy_sa_skip_next || {};
-              player.storage.xymy_sa_skip_next[phaseName] = true;
-              player.markSkill("xymy_zhouxuan_skip");
-              game.log(player, "发动【周旋的谋略】，将跳过下个", get.translation(phaseName));
+          check(card) {
+            return 7 - get.value(card);
+          },
+          async precontent(event, trigger, player2) {
+            if (!needDiscard && player2) {
+              player2.storage.xymy_sa_skip_next = player2.storage.xymy_sa_skip_next || {};
+              player2.storage.xymy_sa_skip_next[phaseName] = true;
+              player2.markSkill("xymy_zhouxuan_skip");
+              game.log(player2, "发动【周旋的谋略】，将跳过下个", get.translation(phaseName));
             }
           },
         };
@@ -307,11 +316,16 @@ export const terraKjeragSkills = {
       if (otherPlayer !== execPlayer && otherPlayer.isIn() && execPlayer.isIn()) {
         const hasSha = otherPlayer.getCards("h", (c) => get.name(c) === "sha" && otherPlayer.canUse(c, execPlayer));
         if (hasSha.length > 0) {
-          await otherPlayer.chooseToUse(
-            `变革已至：是否从手牌对${get.translation(execPlayer)}使用一张【杀】？`,
-            (c, p) => get.position(c) === "h" && get.name(c) === "sha" && p.canUse(c, execPlayer),
-            execPlayer
-          );
+          await otherPlayer.chooseToUse({
+            prompt: `变革已至：是否从手牌对${get.translation(execPlayer)}使用一张【杀】？`,
+            filterCard(c, p) {
+              return get.position(c) === "h" && get.name(c) === "sha" && p.canUse(c, execPlayer);
+            },
+            filterTarget(c, p, t) {
+              return t === execPlayer;
+            },
+            selectTarget: -1,
+          });
         }
       }
     },
@@ -323,6 +337,13 @@ export const terraKjeragSkills = {
   xymy_rengongjiangxue: {
     enable: "phaseUse",
     usable: 2,
+    mod: {
+      playerEnabled(card, player, target) {
+        if (card?.storage?.xymyAuroraNonDmg && target && target.hp > player.hp) {
+          return false;
+        }
+      },
+    },
     filter(event, player) {
       if (player.countCards("h") === 0) return false;
       const opt1Disabled = Boolean(player.storage.xymy_aurora_opt1_disabled);
@@ -359,6 +380,12 @@ export const terraKjeragSkills = {
         };
         return evt.filterCard && evt.filterCard(vc, player, evt);
       },
+      check(button) {
+        const nm = button.link[2];
+        if (nm === "wuzhong" || nm === "xymy_dongzhu" || nm === "tao") return 8;
+        if (nm === "juedou" || nm === "sha" || nm === "xymy_shuiyan") return 7;
+        return 4;
+      },
       backup(links) {
         const [, , name, nature] = links[0];
         const isDmg = isDamageClassCard({ name });
@@ -366,16 +393,14 @@ export const terraKjeragSkills = {
           filterCard: true,
           selectCard: 1,
           position: "h",
+          check(card) {
+            return 7 - get.value(card);
+          },
           viewAs: {
             name,
             nature: isDmg ? (nature || "ice") : undefined,
             storage: isDmg ? { xymyIceEnchant: true } : { xymyAuroraNonDmg: true },
           },
-          filterTarget: isDmg
-            ? undefined
-            : function (card, player, target) {
-                return target.hp <= player.hp && lib.filter.filterTarget(card, player, target);
-              },
         };
       },
     },
@@ -386,7 +411,11 @@ export const terraKjeragSkills = {
     trigger: { source: "damageSource", player: "damageEnd" },
     forced: true,
     silent: true,
+    filter(event) {
+      return !event._xymyAuroraTurned;
+    },
     async content(event, trigger, player) {
+      trigger._xymyAuroraTurned = true;
       const prev = player.storage.xymy_aurora_rhythm ? 1 : 0;
       const next = prev === 0 ? 1 : 0;
       player.storage.xymy_aurora_rhythm = next;
@@ -490,15 +519,30 @@ export const terraKjeragSkills = {
   },
   xymy_shezhi_turn_active: {
     global: "xymy_shezhi_global_eff",
+    init(player) {
+      for (const p of game.filterPlayer((cur) => cur !== player)) {
+        p.addSkillBlocker("xymy_shezhi_global_eff");
+      }
+    },
     onremove(player) {
+      for (const p of game.filterPlayer()) {
+        p.removeSkillBlocker("xymy_shezhi_global_eff");
+      }
       player.storage.xymy_aurora_opt1_disabled = false;
       player.storage.xymy_aurora_opt2_disabled = false;
     },
   },
   xymy_shezhi_global_eff: {
+    init(player, skill) {
+      player.addSkillBlocker(skill);
+    },
+    onremove(player, skill) {
+      player.removeSkillBlocker(skill);
+    },
     skillBlocker(skill, player) {
+      if (skill === "xymy_shezhi_global_eff") return false;
       const cur = _status.currentPhase;
-      if (!cur || cur === player || !cur.hasSkill("xymy_shezhi_turn_active")) return false;
+      if (!cur || cur === player || !cur.hasSkill("xymy_shezhi_turn_active", null, false, false)) return false;
       if (cur.storage.xymy_aurora_rhythm) return false; // ① 态才封锁非锁定技
       const info = lib.skill[skill];
       if (!info || info.charlotte || info.superCharlotte || info.equipSkill) return false;
@@ -680,7 +724,8 @@ export const terraKjeragSkills = {
       // 双武器取最大攻击范围
       attackRangeBase(player) {
         let best = 1;
-        for (const c of player.getCards("e")) {
+        const eqs = player.getVCards ? player.getVCards("e") : player.getCards("e");
+        for (const c of eqs) {
           const info = lib.card && lib.card[c.name];
           if (info && info.subtype === "equip1") {
             const range = info.distance && typeof info.distance.attackFrom === "number" ? 1 - info.distance.attackFrom : 1;
@@ -690,37 +735,49 @@ export const terraKjeragSkills = {
         return best;
       },
     },
-    group: ["xymy_wuzhe_dual_equip", "xymy_wuzhe_dmg", "xymy_wuzhe_trick_sha"],
+    group: ["xymy_wuzhe_dual_enter", "xymy_wuzhe_dual_leave", "xymy_wuzhe_dmg", "xymy_wuzhe_trick_sha"],
   },
   // 锏装备武器时：若1号武器栏已有且2号防具栏空置，自动置入2号栏位（实现双武器共存！）
-  xymy_wuzhe_dual_equip: {
+  xymy_wuzhe_dual_enter: {
     locked: true,
-    trigger: { player: ["equipBefore", "loseAfter"] },
+    trigger: { player: "equipBefore" },
     forced: true,
     silent: true,
+    filter(event) {
+      const c = event.card;
+      const info = c && lib.card && lib.card[c.name];
+      return Boolean(info && info.subtype === "equip1");
+    },
     async content(event, trigger, player) {
-      if (trigger.name === "equip") {
-        const c = trigger.card;
-        const info = c && lib.card && lib.card[c.name];
-        if (!info || info.subtype !== "equip1") return;
-        const w1 = player.getEquip(1);
-        const w2 = player.getEquip(2);
-        if (w1 && !w2) {
+      const c = trigger.card;
+      const w1 = player.getEquip(1);
+      const w2 = player.getEquip(2);
+      if (w1 && !w2) {
+        c._xymyVulcanSlot = "equip2";
+        c.classList.add("equip2");
+      } else if (w1 && w2) {
+        const pick = await player.chooseControl(`替换【${get.translation(w1)}】`, `替换【${get.translation(w2)}】`).set("prompt", "天生的武者：武器栏已满，选择要替换的武器").set("ai", () => `替换【${get.translation(w1)}】`).forResult();
+        if (pick && pick.control && pick.control.includes(get.translation(w2))) {
           c._xymyVulcanSlot = "equip2";
           c.classList.add("equip2");
-        } else if (w1 && w2) {
-          const pick = await player.chooseControl(`替换【${get.translation(w1)}】`, `替换【${get.translation(w2)}】`).set("prompt", "天生的武者：武器栏已满，选择要替换的武器").set("ai", () => `替换【${get.translation(w1)}】`).forResult();
-          if (pick.control.includes(get.translation(w2))) {
-            c._xymyVulcanSlot = "equip2";
-            c.classList.add("equip2");
-          }
         }
-      } else if (trigger.name === "lose" && trigger.cards) {
-        for (const c of trigger.cards) {
-          if (c._xymyVulcanSlot && get.position(c) !== "e") {
-            c.classList.remove(c._xymyVulcanSlot);
-            delete c._xymyVulcanSlot;
-          }
+      }
+    },
+  },
+  xymy_wuzhe_dual_leave: {
+    locked: true,
+    trigger: { player: "loseAfter" },
+    forced: true,
+    silent: true,
+    filter(event) {
+      if (event.type === "equip") return false;
+      return Boolean(event.cards && event.cards.some((c) => c._xymyVulcanSlot));
+    },
+    async content(event, trigger) {
+      for (const c of trigger.cards) {
+        if (c._xymyVulcanSlot && get.position(c) !== "e") {
+          c.classList.remove(c._xymyVulcanSlot);
+          delete c._xymyVulcanSlot;
         }
       }
     },
@@ -730,10 +787,13 @@ export const terraKjeragSkills = {
     trigger: { source: "damageBegin1" },
     forced: true,
     filter(event, player) {
-      const countOffense = (p) => p.getCards("e").filter((c) => {
-        const info = lib.card && lib.card[c.name];
-        return info && (info.subtype === "equip1" || info.subtype === "equip4");
-      }).length;
+      const countOffense = (p) => {
+        const eqs = p.getVCards ? p.getVCards("e") : p.getCards("e");
+        return eqs.filter((c) => {
+          const info = lib.card && lib.card[c.name];
+          return info && (info.subtype === "equip1" || info.subtype === "equip4");
+        }).length;
+      };
       return countOffense(event.player) < countOffense(player);
     },
     async content(event, trigger) {
@@ -792,18 +852,27 @@ export const terraKjeragSkills = {
       if (player.countCards("h") === 0) return;
       const discDmg = Array.from(ui.discardPile.childNodes).filter((c) => isDamageClassCard(c) && get.type(c) !== "equip");
       if (!discDmg.length) return;
-      // 按牌名+属性去重展示，便于选择
+      // 按牌名+属性去重展示，仅保留当前存在合法目标（无视距离）的牌
       const seen = new Set();
       const uniqueList = [];
+      player.addTempSkill("xymy_chuanqi_nodist", { global: "phaseAfter" });
       for (const c of discDmg) {
         const key = `${c.name}_${c.nature || ""}`;
         if (seen.has(key)) continue;
+        const testVc = { name: c.name, nature: c.nature || undefined, isCard: false };
+        if (!player.hasUseTarget(testVc, false, false)) continue;
         seen.add(key);
         uniqueList.push([get.type(c) === "basic" ? "基本" : "锦囊", "", c.name, c.nature || ""]);
       }
-      if (!uniqueList.length) return;
+      if (!uniqueList.length) {
+        player.removeSkill("xymy_chuanqi_nodist");
+        return;
+      }
       const pickCard = await player.chooseCard("h", "活着的传奇：是否选择一张手牌当作弃牌堆中一张伤害类牌不受距离限制地使用？").set("ai", (c) => 6 - get.value(c, player)).forResult();
-      if (!pickCard || !pickCard.bool || !pickCard.cards || !pickCard.cards.length) return;
+      if (!pickCard || !pickCard.bool || !pickCard.cards || !pickCard.cards.length) {
+        player.removeSkill("xymy_chuanqi_nodist");
+        return;
+      }
       const pickName = await player.chooseButton([
         "活着的传奇：选择弃牌堆中的一种伤害类牌名（不受距离限制）",
         [uniqueList, "vcard"],
@@ -813,10 +882,12 @@ export const terraKjeragSkills = {
         if (nm === "sha") return 7;
         return 5;
       }).forResult();
-      if (!pickName || !pickName.bool || !pickName.links || !pickName.links.length) return;
+      if (!pickName || !pickName.bool || !pickName.links || !pickName.links.length) {
+        player.removeSkill("xymy_chuanqi_nodist");
+        return;
+      }
       const [, , nm, nat] = pickName.links[0];
       const vcard = { name: nm, nature: nat || undefined, isCard: false };
-      player.addTempSkill("xymy_chuanqi_nodist", { global: "phaseAfter" });
       await player.chooseUseTarget(vcard, pickCard.cards, false, "nodistance");
       player.removeSkill("xymy_chuanqi_nodist");
     },
@@ -855,7 +926,8 @@ export const terraKjeragTranslate = {
 
   // 锏
   xymy_wuzhe: "天生的武者",
-  xymy_wuzhe_dual_equip: "天生的武者",
+  xymy_wuzhe_dual_enter: "天生的武者",
+  xymy_wuzhe_dual_leave: "天生的武者",
   xymy_wuzhe_dmg: "天生的武者",
   xymy_wuzhe_trick_sha: "天生的武者",
   xymy_wuzhe_info: "锁定技，你的防具栏改为武器栏（可同时装备两把武器，攻击范围取最大），对装备武器与进攻马数之和小于你的角色造成的伤害+1，每回合造成伤害前使用【杀】无次数限制，所有锦囊牌（含延时锦囊）均视为无视距离的刺【杀】。",

@@ -3,7 +3,7 @@
 <head>
   <script type="importmap">{
   "imports": {
-    "noname": "./noname.js",
+    "noname": "./noname.core.js",
     "vue": "./mods/pnpm/vue@3.5.28/mods/vue/dist/vue.esm-browser.js",
     "pinyin-pro": "./mods/pnpm/pinyin-pro@3.28.0/mods/pinyin-pro/dist/index.js",
     "dedent": "./mods/pnpm/dedent@1.7.1/mods/dedent/dist/dedent.js"
@@ -15,7 +15,6 @@
   <meta name="viewport" content="user-scalable=no, viewport-fit=cover" />
   <title>行于迷域 · 无名杀</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230071e3'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' fill='%23fff' font-size='34' font-family='sans-serif' font-weight='700'%3E迷%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./fonts/wenkai/wenkai.css" />
   <link rel="stylesheet" crossorigin href="./noname/library/help/GamePoptip.css" />
   <style>
     html, body {
@@ -56,7 +55,7 @@
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      max-width: 420px;
+      max-width: 440px;
       padding: 18px 26px;
       border-radius: 20px;
       background: rgba(255, 255, 255, 0.96);
@@ -131,6 +130,13 @@
       } catch (e) {}
 
       window.__XYMY_BOOT_OK__ = false;
+      window.__XYMY_LAST_STAGE__ = "下载核心引擎包…";
+      window.__XYMY_BOOT_STAGE__ = function (stageText) {
+        if (window.__XYMY_BOOT_OK__) return;
+        window.__XYMY_LAST_STAGE__ = stageText || window.__XYMY_LAST_STAGE__;
+        var title = document.getElementById("xymy-boot-title");
+        if (title) title.textContent = "行于迷域 · " + window.__XYMY_LAST_STAGE__;
+      };
       window.__XYMY_BOOT_FAIL__ = function (reason) {
         if (window.__XYMY_BOOT_OK__) return;
         var title = document.getElementById("xymy-boot-title");
@@ -141,7 +147,7 @@
         if (title) title.textContent = "加载未完成，可能是当前网络波动";
         if (sub) {
           sub.style.display = "block";
-          sub.textContent = reason || "部分游戏模块下载超时或浏览器不支持 importmap，请尝试刷新重试或换用 Edge / Chrome 浏览器。";
+          sub.textContent = (reason || "模块下载超时或浏览器版本较旧") + "（停留在：" + window.__XYMY_LAST_STAGE__ + "）";
         }
         if (acts) acts.style.display = "inline-flex";
       };
@@ -150,16 +156,16 @@
       window.addEventListener("error", function (ev) {
         var t = ev && ev.target;
         if (!window.__XYMY_BOOT_OK__ && t && t.tagName === "SCRIPT" && t.src) {
-          window.__XYMY_BOOT_FAIL__("资源下载失败：" + t.src.split("/").pop() + "（请点击刷新重试）");
+          window.__XYMY_BOOT_FAIL__("资源下载失败：" + t.src.split("/").pop());
         }
       }, true);
 
-      // 14 秒兜底看门狗：避免加载卡死在空白蓝屏
+      // 30 秒兜底看门狗：既给国内弱网留足时间，又避免卡死无提示
       setTimeout(function () {
         if (!window.__XYMY_BOOT_OK__) {
-          window.__XYMY_BOOT_FAIL__("首次加载超过 14 秒，可能是访问 Cloudflare Pages 网络波动或浏览器版本较旧。");
+          window.__XYMY_BOOT_FAIL__("加载超过 30 秒，可能是访问 Cloudflare Pages 线路波动，请点击刷新重试");
         }
-      }, 14000);
+      }, 30000);
     })();
   </script>
   <script>
@@ -215,16 +221,15 @@
       };
     })();
   </script>
-  <script type="module" crossorigin src="./vmod/modulepreload-polyfill.js"></script>
+  <script type="module" crossorigin src="./noname.core.js"></script>
   <script type="module" src="./xymy-ui.js"></script>
-  <script type="module" crossorigin src="./noname/entry.js"></script>
 </head>
 <body>
   <div id="xymy-boot-loader">
     <div class="xymy-boot-card">
       <div class="xymy-boot-row">
         <span class="xymy-boot-spin" id="xymy-boot-spin"></span>
-        <span id="xymy-boot-title">行于迷域 · 正在加载牌桌…</span>
+        <span id="xymy-boot-title">行于迷域 · 下载核心引擎包…</span>
       </div>
       <div class="xymy-boot-sub" id="xymy-boot-sub"></div>
       <div class="xymy-boot-actions" id="xymy-boot-actions">

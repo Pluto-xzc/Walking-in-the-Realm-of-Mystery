@@ -1,4 +1,4 @@
-import "../../noname.js";
+import { rootURL } from "../../noname.js";
 import { game } from "../game/index.js";
 import { lib } from "../library/index.js";
 import { _status } from "../status/index.js";
@@ -44,10 +44,8 @@ async function importMode(name) {
   await importFunction("mode", path);
 }
 async function importFunction(type, path) {
-  const baseUrl = new URL("./", import.meta.url);
-  const rootBase = new URL("../../", baseUrl);
   const relPath = path.startsWith("/") ? path.slice(1) : path;
-  const resolvedJs = new URL(relPath + ".js", rootBase).href;
+  const resolvedJs = new URL(relPath + ".js", rootURL).href;
   const modeContent = await import(
     /* @vite-ignore */
     resolvedJs

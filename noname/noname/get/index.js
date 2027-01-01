@@ -1,12 +1,29 @@
 import { Is } from "./is.js";
 import { Promises } from "./promises.js";
 import { rootURL } from "../../noname.js";
-import { pinyin, convert, addDict } from "../../mods/pnpm/pinyin-pro@3.28.0/mods/pinyin-pro/dist/index.js";
-import dictionary from "./pinyins/noname-dict.js";
 import { Audio } from "./audio.js";
 import { AsyncGeneratorFunction, GeneratorFunction, AsyncFunction, userAgentLowerCase } from "../util/index.js";
 import "../util/sandbox.js";
 import JSZip from "../../vmod/index2.js";
+let _xymyPinyinMod = null;
+let _xymyPinyinPromise = null;
+function _xymyLoadPinyin() {
+  if (!_xymyPinyinPromise) {
+    const p1 = new URL("mods/pnpm/pinyin-pro@3.28.0/mods/pinyin-pro/dist/index.js", rootURL).href;
+    const p2 = new URL("noname/get/pinyins/noname-dict.js", rootURL).href;
+    _xymyPinyinPromise = Promise.all([
+      import(/* @vite-ignore */ p1),
+      import(/* @vite-ignore */ p2),
+    ]).then(([mod, dict]) => {
+      if (mod && typeof mod.addDict === "function" && dict?.default) {
+        try { mod.addDict(dict.default); } catch {}
+      }
+      _xymyPinyinMod = mod;
+      return mod;
+    }).catch(() => null);
+  }
+  return _xymyPinyinPromise;
+}
 import { HTMLPoptipElement } from "../library/poptip.js";
 import { CacheContext } from "../library/cache/cacheContext.js";
 import { lib } from "../library/index.js";
@@ -627,6 +644,10 @@ class Get {
     if (typeof obj != "object" || obj === null) {
       return [];
     }
+    const vulcanSlot = obj._xymyVulcanSlot || (Array.isArray(obj.cards) && obj.cards.length === 1 && obj.cards[0]?._xymyVulcanSlot);
+    if (vulcanSlot) {
+      return [vulcanSlot];
+    }
     if (Array.isArray(obj.subtypes)) {
       return get.copy(obj.subtypes);
     }
@@ -654,11 +675,14 @@ class Get {
     const pinyins = lib.pinyins;
     if (pinyins && pinyins[chinese] && Array.isArray(pinyins[chinese])) {
       result = pinyins[chinese].slice(0);
+    } else if (_xymyPinyinMod && typeof _xymyPinyinMod.pinyin === "function") {
+      result = _xymyPinyinMod.pinyin(chinese, { type: "array" });
     } else {
-      result = pinyin(chinese, { type: "array" });
+      _xymyLoadPinyin();
+      result = typeof chinese === "string" ? Array.from(chinese) : [];
     }
-    if (withTone === false) {
-      result = convert(result, { format: "toneNone" });
+    if (withTone === false && _xymyPinyinMod && typeof _xymyPinyinMod.convert === "function") {
+      result = _xymyPinyinMod.convert(result, { format: "toneNone" });
     }
     return result;
   }
@@ -667,7 +691,8 @@ class Get {
    * @returns { string }
    */
   yunmu(str) {
-    if (lib.pinyins._metadata.zhengtirendu.includes(convert(str, { format: "toneNone" }))) {
+    const toneNone = _xymyPinyinMod?.convert ? _xymyPinyinMod.convert(str, { format: "toneNone" }) : str;
+    if (lib.pinyins._metadata.zhengtirendu.includes(toneNone)) {
       return "-" + str[str.length - 1];
     }
     for (let i of lib.pinyins._metadata.shengmu) {
@@ -725,7 +750,7 @@ class Get {
    * @returns { string|null }
    */
   yunjiao(str) {
-    str = convert(str, { format: "toneNone" });
+    str = _xymyPinyinMod?.convert ? _xymyPinyinMod.convert(str, { format: "toneNone" }) : str;
     if (lib.pinyins._metadata.zhengtirendu.includes(str)) {
       str = "-" + str[str.length - 1];
     } else {
@@ -3253,8 +3278,9 @@ ${str}`);
     if (typeof obj != "object") {
       return;
     }
-    if (obj && obj._xymyVulcanSlot) {
-      return obj._xymyVulcanSlot;
+    const vulcanSlot = obj && (obj._xymyVulcanSlot || (Array.isArray(obj.cards) && obj.cards.length === 1 && obj.cards[0]?._xymyVulcanSlot));
+    if (vulcanSlot) {
+      return vulcanSlot;
     }
     const name = get.name(obj, player);
     if (!lib.card[name]) {
@@ -7466,7 +7492,6 @@ freezeSlot(Get.prototype, "isFunctionBody");
 freezeSlot(Get.prototype, "pureFunctionStr");
 freezeSlot(Get.prototype, "funcInfoOL");
 freezeSlot(Get.prototype, "infoFuncOL");
-addDict(dictionary);
 let get = new Get();
 let setGet = (instance) => {
   get = instance || new Get();

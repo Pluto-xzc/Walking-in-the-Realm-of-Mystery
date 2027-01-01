@@ -395,7 +395,7 @@ export const terraNovaSkills = {
           ).set("ai", () => get.attitude(cur, t) < 0).forResult();
           if (ok && ok.bool) {
             const next = cur.useCard(vc, t, false);
-            next.directHit.add(t);
+            next.set("directHit", [t]);
             await next;
           }
         }
@@ -482,6 +482,7 @@ export const terraNovaSkills = {
       const sidePick = await player.chooseControl("牌堆顶", "牌堆底").set("prompt", `钳钳自助餐：选择观看牌堆哪一侧的 ${2 * x} 张牌`).set("ai", () => "牌堆顶").forResult();
       const fromBottom = sidePick.control === "牌堆底";
       const pool = fromBottom ? get.bottomCards(2 * x) : get.cards(2 * x);
+      await game.cardsGotoOrdering(pool);
       const remaining = pool.slice();
 
       while (remaining.length > 0 && player.isIn()) {
@@ -493,9 +494,13 @@ export const terraNovaSkills = {
         ).set("filterButton", (b) => player.hasUseTarget(b.link)).set("ai", (b) => get.value(b.link, player)).forResult();
         if (!pick || !pick.bool || !pick.links || !pick.links.length) break;
         const chosen = pick.links[0];
-        const idx = remaining.indexOf(chosen);
-        if (idx >= 0) remaining.splice(idx, 1);
-        await player.chooseUseTarget(chosen, false);
+        const useRes = await player.chooseUseTarget(chosen, false).forResult();
+        if (useRes && useRes.bool) {
+          const idx = remaining.indexOf(chosen);
+          if (idx >= 0) remaining.splice(idx, 1);
+        } else {
+          break;
+        }
       }
 
       // 未使用牌按原顺序放回原侧
@@ -642,21 +647,28 @@ export const terraNovaSkills = {
     },
   },
 
-  // 未开封的匕首：先在 useCardBefore 记录哪些牌对罗宾原本不可见及来源区域
+  // 未开封的匕首：每回合重置记录 + 在 useCardBefore 记录哪些牌对罗宾原本不可见及来源区域
+  _xymy_bishou_reset: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: "phaseBegin" },
+    priority: 150,
+    forced: true,
+    silent: true,
+    async content() {
+      for (const p of game.filterPlayer()) {
+        p.storage.xymy_bishou_used = {};
+      }
+    },
+  },
   _xymy_bishou_snapshot: {
     charlotte: true,
     superCharlotte: true,
-    trigger: { global: ["useCardBefore", "phaseBegin"] },
+    trigger: { global: "useCardBefore" },
     priority: 150,
     forced: true,
     silent: true,
     async content(event, trigger) {
-      if (trigger.name === "phase") {
-        for (const p of game.filterPlayer()) {
-          p.storage.xymy_bishou_used = {};
-        }
-        return;
-      }
       const robins = game.filterPlayer((p) => p.hasSkill("xymy_weikaifeng"));
       if (!robins.length) return;
       const cards = trigger.cards || [];
@@ -708,9 +720,12 @@ export const terraNovaSkills = {
         if (!cur.isIn()) continue;
         let used = false;
         if (cur.countCards("h") > 0) {
-          const u = await cur.chooseToUse(
-            `未开封的匕首：请使用一张手牌，否则须交给${get.translation(player)}一张牌并受到1点伤害`
-          ).set("filterCard", (c, p, e) => get.position(c) === "h" && lib.filter.cardEnabled(c, p, e)).forResult();
+          const u = await cur.chooseToUse({
+            prompt: `未开封的匕首：请使用一张手牌，否则须交给${get.translation(player)}一张牌并受到1点伤害`,
+            filterCard(c, p, e) {
+              return get.position(c) === "h" && lib.filter.filterCard(c, p, e);
+            },
+          }).forResult();
           used = Boolean(u && u.bool);
         }
         if (!used && cur.isIn()) {

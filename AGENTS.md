@@ -22,9 +22,11 @@
    - 技能按子包拆分放在 `noname/character/skills/<pack_name>.js`（导出 `Skills` 与 `Translate` 对象）。
    - 在 `noname/character/xymy.js` 中导入合并，并更新对应 `xymy_cXXX` 的 `skills`、`sex`、`hp`、`maxHp`、`hujia`（移除 `xymy_pending_skill`）。
    - **所有技能名、子技能、状态标记、`round: 1` 产生的 `_roundcount` 都必须写全中文 `translate`**，界面严禁出现 `xymy_*` 英文内部 ID。
-4. **验证后再推送**：
+4. **验证后再推送（严禁跳过全效果实测！）**：
    - 用 Node 对所有改动 `.js` 执行 `node --check`。
-   - 用无头 Edge 实测加载（0 控制台报错、属性与关键技能逻辑断言、右键面板截图检查）。
+   - 用无头 Edge 实测加载（0 控制台报错、0 HTTP 4xx/5xx、右键面板截图检查）。
+   - **必须执行真对局全效果自动化实测**：在无头 Edge 真实对局事件流中，逐一触发本批每位武将的**每一个技能与每一个分支/选项/转化备份函数/弹窗**，断言状态变更正确且 0 报错/0 告警弹窗，严禁仅查元数据静态字段。
+   - 若改动了 `noname/noname/` 内核或 `noname/vmod/`，必须用 `esbuild --bundle --format=esm --minify-whitespace --target=es2022` 重新构建 `noname/noname.core.js` 后再验证。
    - 提交并推送至 `origin/main`，同步更新本文件第 7 节进度表。
 
 ---
@@ -75,6 +77,14 @@
 10. **摸牌阶段得牌触发防循环**：如【毒】摸牌阶段交出，必须检查 `player === _status.currentPhase && event.getParent()?.name === "draw" && event.getParent(2)?.name === "phaseDraw"`，防止他人通过 `giveAuto` 获得时无限递归。
 11. **不可跳过摸牌阶段**：`phaseDrawSkipped` 中严禁调 `player.insertPhase()`（那会给一整回合！），应调 `await player.phaseDraw()` 并加防重入标记。
 12. **闪闪抵消杀的触发目标**：`shaMiss` 触发在 `sha` 事件上，防御方应监听 `trigger: { target: "shaMiss" }`，不是 `player: "shaMiss"`。
+13. **`selectCard` 函数 0 参调用 & `chooseButton` 必须配 `check`**：`get.select(fn)` 调用 `fn()` 不传 `player`！必须在 `chooseButton.backup(links, player)` 中使用第 2 参 `player`（或 `_status.event.player`）计算并返回常量 `selectCard: 1 / -1`；且所有 `chooseButton` 应配 `check(button)` 与 backup 的 `check(card)`。
+14. **`skillBlocker` 注册机制与防无限递归**：`global` 子技能与 `equipSkill.init()` 都不会自动把拦截器注册进角色 `storage.skill_blocker`——角色技能需在临时/状态技能的 `init`/`onremove` 中显式调用 `p.addSkillBlocker(name)`/`removeSkillBlocker(name)`，装备牌需用 `async onEquip`/`async onLose`。**严禁在 `skillBlocker` 内调用不带第 4 参 `false` 的 `hasSkill()`**（必须用 `cur.hasSkill(sk, null, true, false)`，否则引发 `filterSkills → is.blocked → skillBlocker → hasSkill` 无限递归死循环！）；同时 `skillBlocker` 必须显式放行自身及同前缀状态技能，防止自我封锁（如 `xymy_rongxin_disabled`）。检查技能是否被封锁的引擎 API 是 `get.is.blocked(skill, player)`（不是 `player.isBlocked`）。
+15. **自定义发起【无懈可击】响应保护**：在 `_wuxie` 之外调用 `chooseToUse({ type: "wuxie" })` 会触发 `standard.js` 读取 `event.getParent(2)._trigger.name` 崩溃；已在 `xymy_deck.js` 的 `arenaReady` 对 `lib.card.wuxie.content` / `contentBefore` 增加空 `_trigger` 保护。
+16. **文本按钮弹窗类型是 `"textbutton"`**（不是 `"tdnodes"`），例如 `[[["spade", "♠ 黑桃"], ...], "textbutton"]`。
+17. **`player.useCard` 次数参数与 `directHit`**：布尔参为 `addCount`（`true` 计入次数、`false` 不计入）；`useCard` 刚创建的 `next` 尚未初始化 `directHit` 数组，设置不可响应必须写 `next.set("directHit", [t])`（严禁 `next.directHit.add(t)`）。
+18. **`content.equip` 的 VCard 转换与临时 `loseAfter`**：装备牌实际执行应调 `await player.equip(card)`（`$equip` 仅播放动画）；`content.equip` 会把实体牌包成新 `VCard` 并先触发一次 `loseAfter(type: "equip")`。`get.subtype`、`get.subtypes` 与 `content.equip` 已支持 `_xymyVulcanSlot` 透传；清理 `_xymyVulcanSlot` 的 `loseAfter` 必须跳过 `event.type === "equip"`；读取装备栏应使用 `player.getVCards("e")`。
+19. **`dyingBegin` 追溯上游伤害事件**：`damage` 扣血经由 `changeHp` 进入 `dying`，`event.reason` 可能是 `changeHp` 而非 `damage`，须写 `(event.reason && event.reason._flag) ? event.reason : event.getParent("damage")`。
+20. **`noname/noname.core.js` 单文件核心包构建规范**：`esbuild` 打包严禁启用 `--minify-syntax` 或 `--minify-identifiers`（会破坏 `StepCompiler` 的 `"step 0"` 字符串与变量名），仅使用 `--bundle --format=esm --minify-whitespace --target=es2022`。
 
 ---
 
@@ -88,9 +98,10 @@
   - **武将牌下方 `.player > .marks` 与 `.player > .judges` 全部隐藏**，所有判定牌、标记、扣置牌、木牛流马存牌、轮次技状态、明置手牌、除外区统一整合进 **右键角色详情弹窗（`noname/xymy-ui.js`）**。
   - **关闭鼠标悬停自动弹出原版介绍框**（`hover_all = false`，`setIntro` 不绑定 `hoverplayer`）。
   - 右键角色技能栏过滤 `equipSkill`（避免与「当前装备」栏重复出现“暂无说明”）。
-- **首屏与国内网络加载优化**：
-  - `noname/index.html` 保持精简（仅加载 `modulepreload-polyfill.js`、`xymy-ui.js`、`entry.js`，不要放 200+ 冗余 `<script type="module">`）；`vmod/preload-helper.js` 仅预加载 CSS 并自带 2 次自动重试；保留内联 `Promise.withResolvers` 兜底与 14 秒加载看门狗（带「刷新重试」/「返回图鉴」）。
-  - `noname/noname/entry.js` 禁止使用阻塞式 `window.confirm()`（GPL-3.0 声明已放在首页 `OnloadSplash.vue2.js` 底部）；启动超时放宽至 45 秒。
+- **首屏与国内网络加载优化（核心单包架构）**：
+  - 将原版 253 个碎片化静态 ES 模块（27 层串联瀑布、5.57 MB）精简替换掉 `core-js-bundle`（947 KB）、`crypto-js`（72 文件）、`jszip`/`pako`（80 文件）、`source-map`（12 文件）、懒加载 `pinyin-pro`（439 KB），再用 `esbuild --bundle --format=esm --minify-whitespace` 打成单文件 **`noname/noname.core.js`**（Brotli 仅 ~460 KB、1 次请求），`<script type="importmap">` 将 `"noname"` 指向 `"./noname.core.js"`，使模拟国内 350ms 弱网冷启动从 >45 秒超时降至 ~8 秒，600ms 极限移动网也可 ~16 秒稳定进入。
+  - `noname/index.html` 仅加载 `noname.core.js` 与 `xymy-ui.js`，移除 `<head>` 阻塞式 `wenkai.css`（改为在 `xymy-ui.js` 启动完成后动态注入，避免 25 个 `.woff2` 字体抢占启动带宽）；保留内联 `Promise.withResolvers` 兜底与 30 秒分阶段看门狗（展示当前停留阶段及「刷新重试」/「返回图鉴」）。
+  - `noname/noname/init/index.js` 禁用隐藏 iframe `SandboxRealms`（`sandboxEnabled = false`），用 `DOMContentLoaded` 替代 `window.onload`，为 `indexedDB.open` 增加 3 秒超时与内存回退；`noname/noname/entry.js` 跳过 404 的 `build-info.json` 请求并禁止阻塞式 `window.confirm()`；`noname/vmod/preload-helper.js` 跳过冗余 deps 预加载并自带 2 次重试。
   - `card.js` 牌面图片必须保留 `loading="lazy" decoding="async"`，防止开局并发下载 173 张隐藏牌堆图。
 - **Cloudflare Pages 限制**：仓库内禁止出现带下划线/点前缀目录（如 `_virtual`、`.pnpm`、`node_modules`），否则 Cloudflare Pages 会拒绝部署或 404。
 

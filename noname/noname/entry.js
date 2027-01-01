@@ -14,25 +14,20 @@ import { get } from "./get/index.js";
 import { game } from "./game/index.js";
 (async () => {
   try {
+    window.__XYMY_BOOT_STAGE__?.("正在初始化核心引擎…");
     lib.device = device;
     const { default: preload } = await __vitePreload(() => import("./init/browser.js"), true ? __vite__mapDeps([223,96,211,212,213,214]) : void 0, import.meta.url);
     await preload({ lib, game, get, _status, ui, ai });
-    lib.buildInfo = await loadBuildInfo((url) => lib.init.promises.json(url));
+    lib.buildInfo = Object.freeze({ channel: "release", commit: "xymy", builtAt: "" });
     // 开源协议声明已移至首页模式选择页底部非阻塞展示，避免部分浏览器拦截 confirm() 导致白屏退出
     try { localStorage.setItem("gplv3_noname_alerted", "true"); } catch {}
     await boot();
   } catch (e) {
     console.error(e);
-    alert(`《无名杀》加载内容失败
-浏览器UA信息: 
-${userAgentLowerCase}
-错误信息: 
-${e instanceof Error ? e.stack : String(e)}
-若您不理解该信息，请依次检查：
-1. 游戏文件是否完整（重新下载完整包）
-2. 客户端是否需要更新
-3. 浏览器是否需要更新
-4. 若您直接打开index.html进行游戏，请改为运行文件夹内的noname-server.exe
-5. 若以上步骤均无法解决问题，请及时向开发组反馈`);
+    if (!window.__XYMY_BOOT_OK__ && typeof window.__XYMY_BOOT_FAIL__ === "function") {
+      window.__XYMY_BOOT_FAIL__(e instanceof Error ? e.message : String(e));
+    } else {
+      alert(`《无名杀》加载内容失败\n错误信息:\n${e instanceof Error ? e.stack : String(e)}`);
+    }
   }
 })();

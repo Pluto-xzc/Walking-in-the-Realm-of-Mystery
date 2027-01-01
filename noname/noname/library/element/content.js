@@ -1047,6 +1047,9 @@ const Content = {
     const card = event.card;
     if (get.itemtype(card) === "card" && !card.isViewAsCard) {
       event.card = card.cardSymbol ? card[card.cardSymbol] : get.autoViewAs(card, void 0, false);
+      if (card._xymyVulcanSlot) {
+        event.card._xymyVulcanSlot = card._xymyVulcanSlot;
+      }
       event.vcards.push(event.card);
     } else {
       if (get.itemtype(card) === "card" && card.isViewAsCard) {

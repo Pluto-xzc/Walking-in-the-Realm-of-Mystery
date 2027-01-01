@@ -613,11 +613,11 @@ export const terraWinterCovenantJungleSkills = {
     priority: 100,
     forced: true,
     filter(event) {
-      const dmg = event.reason || event.getParent("damage");
+      const dmg = (event.reason && event.reason._xymyQingliOwner) ? event.reason : event.getParent("damage");
       return Boolean(dmg && dmg._xymyQingliOwner);
     },
     async content(event, trigger) {
-      const dmg = trigger.reason || trigger.getParent("damage");
+      const dmg = (trigger.reason && trigger.reason._xymyQingliOwner) ? trigger.reason : trigger.getParent("damage");
       const owner = dmg._xymyQingliOwner;
       trigger.cancel();
       trigger.player.hp = 1;

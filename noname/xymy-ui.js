@@ -3,7 +3,7 @@
  * 提供：中央区、弃牌堆、实时对局日志抽屉、右键查看武将/卡牌详细信息、
  * 扩展势力标签颜色注入与“开始”菜单精简优化
  */
-import { lib, game, ui, get, _status } from "./noname.js";
+import { lib, game, ui, get, _status } from "noname";
 
 window.__XYMY_API__ = { lib, game, ui, get, _status };
 
@@ -276,6 +276,13 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
           const loader = document.getElementById("xymy-boot-loader");
           if (splashVisible || arenaReady) {
             window.__XYMY_BOOT_OK__ = true;
+            if (!document.getElementById("xymy-wenkai-css")) {
+              const fl = document.createElement("link");
+              fl.id = "xymy-wenkai-css";
+              fl.rel = "stylesheet";
+              fl.href = "./fonts/wenkai/wenkai.css";
+              document.head.appendChild(fl);
+            }
             if (loader && !loader.classList.contains("is-done")) {
               loader.classList.add("is-done");
               setTimeout(() => loader.remove(), 320);
