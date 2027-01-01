@@ -456,6 +456,10 @@
         if (srv) window.__XYMY_AUTO_SERVER__ = srv.trim();
       } catch (e) {}
 
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+        navigator.serviceWorker.register("../sw.js").catch(function () {});
+      }
+
       window.__XYMY_BOOT_OK__ = false;
       window.__XYMY_LAST_STAGE__ = "下载核心引擎包…";
       window.__XYMY_BOOT_STAGE__ = function (stageText) {

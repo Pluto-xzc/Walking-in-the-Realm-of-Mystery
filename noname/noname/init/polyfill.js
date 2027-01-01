@@ -195,16 +195,41 @@ HTMLDivElement.prototype.setBackgroundDB = async function(img) {
   this.style.backgroundSize = "cover";
   return this;
 };
+const _xymyBgObserver = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver((entries, obs) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const el = entry.target;
+      const bg = el.dataset && el.dataset.xymyBg;
+      if (bg) {
+        el.style.backgroundImage = bg;
+        delete el.dataset.xymyBg;
+      }
+      obs.unobserve(el);
+    }
+  }, { root: null, rootMargin: "240px 120px" })
+  : null;
 HTMLDivElement.prototype.setBackgroundImage = function(img) {
   const resolveUrl = (v) => {
     if (typeof v !== "string" || !v) return null;
     if (/^(?:\.?\/)?(?:image|theme\/style)\//.test(v)) return null;
     if (URL.canParse(v)) return `url("${v}")`;
-    if (v.startsWith("../") || v.startsWith("/")) return `url("${encodeURI(v)}")`;
+    if (v.startsWith("../") || v.startsWith("/")) {
+      const thumbV = v.replace(/^(\.\.\/|\/)images\/character\/([^/]+\.webp)$/i, "$1images/thumb/character/$2");
+      return `url("${encodeURI(thumbV)}")`;
+    }
     return `url("${lib.assetURL}${encodeURI(v)}")`;
   };
   const arr = (Array.isArray(img) ? img.unique() : [img]).map(resolveUrl).filter(Boolean);
-  this.style.backgroundImage = arr.length ? arr.join(",") : "none";
+  const bgStr = arr.length ? arr.join(",") : "none";
+  if (_xymyBgObserver && bgStr !== "none" && this.classList && this.classList.contains("button") && this.classList.contains("character")) {
+    this.dataset.xymyBg = bgStr;
+    this.style.backgroundImage = "none";
+    _xymyBgObserver.observe(this);
+  } else {
+    if (this.dataset && this.dataset.xymyBg) delete this.dataset.xymyBg;
+    this.style.backgroundImage = bgStr;
+  }
   return this;
 };
 HTMLDivElement.prototype.listen = function(func) {

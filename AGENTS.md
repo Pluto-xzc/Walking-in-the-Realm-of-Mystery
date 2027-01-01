@@ -133,6 +133,11 @@
   - `noname/index.html`（及 `noname/vmod/index.js`）仅加载 `noname.core.js` 与 `xymy-ui.js`，移除 `<head>` 阻塞式 `wenkai.css`（改为在 `xymy-ui.js` 启动完成后动态注入，避免 25 个 `.woff2` 字体抢占启动带宽）；内联完整 ES2020–ES2026 轻量兜底（`URL.canParse`/`URL.parse`/`Promise.try`/`Promise.withResolvers`/`Promise.any`/`Promise.allSettled`/`Iterator.zip`/`Object.groupBy`/`Map.groupBy`/`Object.hasOwn`/`Array.prototype.{at,findLast,findLastIndex,toSorted,toReversed,toSpliced,with}`/`String.prototype.{at,replaceAll}`/`structuredClone`/`Set` 全部 7 个集合方法/`replaceChildren`），避免移除 `core-js-bundle` 后在 Chromium < 128 及国产壳浏览器（星愿/360/QQ等）报错；慢网 20 秒温和提示不中断下载、90 秒最终超时（`configLoadTime` 同步放宽至 90 秒）。
   - `noname/noname/init/index.js` 禁用隐藏 iframe `SandboxRealms`（`sandboxEnabled = false`），用 `DOMContentLoaded` 替代 `window.onload`，为 `indexedDB.open` 增加 3 秒超时与内存回退；`noname/noname/entry.js` 跳过 404 的 `build-info.json` 请求并禁止阻塞式 `window.confirm()`；`noname/vmod/preload-helper.js` 跳过冗余 deps 预加载并自带 2 次重试。
   - `card.js` 牌面图片必须保留 `loading="lazy" decoding="async"`，防止开局并发下载 173 张隐藏牌堆图。
+  - **图片加载四层优化（兼顾 GitHub Pages 与 Cloudflare Pages）**：
+    1. `images/thumb/{character,deck,cardimages}/` 存放 510 张轻量 WebP 缩略图（总计 ~7.05 MB：武将 240×340 平均 18 KB、卡牌 220×310 平均 11 KB；**新增武将或卡牌图片时记得同步生成对应缩略图**，若漏生成则由 `sw.js` / `onerror` 自动回退原图）。
+    2. `polyfill.js` 对 `.button.character` 启用 `IntersectionObserver` 懒加载（212 武将选将首屏仅下载可视 ~15 张缩略图 ≈ 270 KB，原 34.7 MB）；牌桌立绘、手牌、弃牌堆小卡均走缩略图，**图鉴网站与游戏右键详情**保持原版高清大图。
+    3. 根目录 `sw.js`（在 `index.html` 与 `noname/index.html` 均已注册）仅对 `images/` 和 `noname/fonts/` 做永久 Cache-First 本地缓存（打破 GitHub Pages 10 分钟缓存上限，不拦截 HTML/JS/CSS/MD 确保更新实时生效），并在 `pluto-xzc.github.io` 下对首次拉取图片启用国内边缘镜像 `cdn.jsdmirror.com` 1 秒先发 + 自动并行回源竞速。
+    4. 根目录 `.nojekyll` + `index.html` 相对路径改写确保仓库在 Cloudflare Pages（根路径 `/`）与 GitHub Pages（子路径 `/Walking-in-the-Realm-of-Mystery/`）双站完全兼容。
 - **Cloudflare Pages 限制**：仓库内禁止出现带下划线/点前缀目录（如 `_virtual`、`.pnpm`、`node_modules`），否则 Cloudflare Pages 会拒绝部署或 404。
 
 ---

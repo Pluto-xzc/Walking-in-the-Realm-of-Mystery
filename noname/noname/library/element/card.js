@@ -695,12 +695,17 @@ class Card extends HTMLDivElement {
         const rawKey = Card._xymyArtAlias[displayName] || displayName;
         const exactKey = (card[0] && card[1]) ? `${rawKey}_${card[0]}_${card[1]}` : "";
         let artUrl = "";
+        let thumbUrl = "";
         let isExactArt = false;
         if (exactKey && Card._xymyDeckExactSet.has(exactKey)) {
-          artUrl = `../images/cardimages/deck/${encodeURIComponent(exactKey)}.webp`;
+          const enc = encodeURIComponent(exactKey);
+          artUrl = `../images/cardimages/deck/${enc}.webp`;
+          thumbUrl = `../images/thumb/deck/${enc}.webp`;
           isExactArt = true;
         } else if (Card._xymyArtSet.has(rawKey)) {
-          artUrl = `../images/cardimages/${encodeURIComponent(rawKey)}.webp`;
+          const enc = encodeURIComponent(rawKey);
+          artUrl = `../images/cardimages/${enc}.webp`;
+          thumbUrl = `../images/thumb/cardimages/${enc}.webp`;
           // 60张轮换牌原图均已印有专属精准花色点数，不叠加角标
           if (String(card[2]).startsWith("xymy_rot_")) isExactArt = true;
         }
@@ -719,11 +724,13 @@ class Card extends HTMLDivElement {
         this.node.xymyFace.dataset.slot = slotShort;
         this.node.xymyFace.dataset.cardTitle = displayName;
         this.node.xymyFace.dataset.artUrl = artUrl;
+        this.node.xymyFace.dataset.thumbUrl = thumbUrl;
         this.node.xymyFace.dataset.exactArt = isExactArt ? "1" : "";
 
         if (artUrl) {
+          const faceSrc = thumbUrl || artUrl;
           this.node.xymyFace.innerHTML =
-            `<img class="xymy-card-art" src="${artUrl}" alt="${displayName}" loading="lazy" decoding="async" draggable="false" />` +
+            `<img class="xymy-card-art" src="${faceSrc}" data-full="${artUrl}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.full;}" alt="${displayName}" loading="lazy" decoding="async" draggable="false" />` +
             (isExactArt ? "" : (
               `<div class="xymy-card-corner">` +
                 `<span class="xymy-num">${numStr}</span>` +

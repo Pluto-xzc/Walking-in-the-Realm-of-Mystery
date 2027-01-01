@@ -58,8 +58,9 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     const typeLabel = SUB_MAP[info.subtype] || TYPE_MAP[info.type] || "卡牌";
     const isRed = suit === "heart" || suit === "diamond";
     const artUrl = card?.node?.xymyFace?.dataset?.artUrl || "";
+    const thumbUrl = card?.node?.xymyFace?.dataset?.thumbUrl || artUrl;
     const exactArt = card?.node?.xymyFace?.dataset?.exactArt === "1";
-    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed, artUrl, exactArt };
+    return { name, suit, suitChar: SUIT_MAP[suit] || "", numStr, title, typeLabel, desc: stripHtml(desc), isRed, artUrl, thumbUrl, exactArt };
   }
 
   /* ========================================================================
@@ -159,7 +160,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
         tile.className = "xymy-mini-card " + (m.isRed ? "is-red" : "is-black") + (m.artUrl ? " has-art" : "");
         if (m.artUrl) {
           tile.innerHTML =
-            `<img class="mc-art" src="${esc(m.artUrl)}" alt="${esc(m.title)}" draggable="false" />` +
+            `<img class="mc-art" src="${esc(m.thumbUrl || m.artUrl)}" data-full="${esc(m.artUrl)}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src=this.dataset.full;}" alt="${esc(m.title)}" loading="lazy" decoding="async" draggable="false" />` +
             (m.exactArt ? "" : `<div class="mc-corner">${esc(m.numStr)}${esc(m.suitChar)}</div>`) +
             `<div class="mc-caption">${esc(m.title)}</div>`;
         } else {

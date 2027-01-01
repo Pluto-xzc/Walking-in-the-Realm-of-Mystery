@@ -1946,6 +1946,12 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryInit);
       else tryInit();
 
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
       window.addEventListener('resize', positionSearchBar);
       setInterval(function () {
         if (!uiReady) return;
