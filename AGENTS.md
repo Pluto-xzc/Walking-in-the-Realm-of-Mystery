@@ -1,0 +1,114 @@
+# AGENTS.md — 「行于迷域」项目开发与协作规范
+
+> 本文档用于跨对话无缝衔接，记录项目架构、用户确认的规则、踩过的坑（严禁再犯）、环境命令与武将实装进度。每次开始新批次工作前请先核对本文件；每次遇到新机制、新踩坑或完成新批次后必须同步更新本文件。
+
+---
+
+## 1. 项目概览
+
+- **仓库地址**：`https://github.com/Pluto-xzc/Walking-in-the-Realm-of-Mystery.git`（主分支 `main`）
+- **线上部署**：Cloudflare Pages — `https://walking-in-the-realm-of-mystery.pages.dev/`
+- **两大组成部分**：
+  1. **图鉴网站（根目录）**：Docsify 浅色 Apple 风格静态站，目录见 `_sidebar.md`，角色文档在 `gamedata/character/<中文名>.md`，牌堆与机制详解在 `gamedata/cards/` 与 `gamedata/qa/`，压缩后的 WebP 美术资源在 `images/character/`、`images/cardimages/deck/`、`images/excards/`。
+  2. **无名杀网页版（`noname/`）**：基于去除了原版音画素材的 `libnoname/noname` v1.11.7 内核 + 独立重构的 Apple HIG 主题与交互层，支持单机 AI（身份 / 对决 2v2 / 斗地主）及房主本地开服联机（`server-launcher/`）。
+
+---
+
+## 2. 武将实装标准工作流（必须严格遵守）
+
+1. **先读图再动手**：按 `_sidebar.md` 批次，使用 `read_file` 以 `MediaResolution: "high"` 读取本批所有武将的 `images/character/<武将名>.webp`，同时读取对应的 `gamedata/character/<武将名>.md` 与 `gamedata/qa/` 中涉及的新机制。
+2. **先发理解、待用户指正**：向用户逐一列出每位武将的技能理解与边界疑问（不猜不拍脑袋），**必须等用户确认或指正后再写代码**。
+3. **模块化编写**：
+   - 技能按子包拆分放在 `noname/character/skills/<pack_name>.js`（导出 `Skills` 与 `Translate` 对象）。
+   - 在 `noname/character/xymy.js` 中导入合并，并更新对应 `xymy_cXXX` 的 `skills`、`sex`、`hp`、`maxHp`、`hujia`（移除 `xymy_pending_skill`）。
+   - **所有技能名、子技能、状态标记、`round: 1` 产生的 `_roundcount` 都必须写全中文 `translate`**，界面严禁出现 `xymy_*` 英文内部 ID。
+4. **验证后再推送**：
+   - 用 Node 对所有改动 `.js` 执行 `node --check`。
+   - 用无头 Edge 实测加载（0 控制台报错、属性与关键技能逻辑断言、右键面板截图检查）。
+   - 提交并推送至 `origin/main`，同步更新本文件第 7 节进度表。
+
+---
+
+## 3. 已确认的全局规则与共享机制
+
+### 全局规则（用户明确指正，所有武将通用）
+- **默认次数限制**：本扩展**只有【杀】和【酒】**存在默认次数限制（仅在**自己出牌阶段内**限一次）；非自己出牌阶段无默认次数限制。若技能未注明「无次数限制」，使用【杀】/【酒】默认计入正常次数。
+- **判定区归属**：若技能未明确写「区域内」或「判定区」，角色判定区的牌**不属于该角色**，例如「弃置其一张牌」范围应为 `he`（手牌 + 装备区），不是 `hej`；「弃置场上一张牌」才为 `ej`。
+- **伤害类/非伤害类/目标类定义**：严格以 `gamedata/qa/special.md` 为准。
+- **溢出体力**：恢复体力溢出部分自动转化为等量护甲（已在 `xymy_deck.js` 的 `_xymy_overflow_hp_armor` 全局实现）。
+- **无视技能（青钢剑类）**：仅无视「首行」结算（指定/成为目标、使用牌时），进入伤害阶段立刻解除，不封锁卖血技。
+- **「不能因此发动技能」/「平等」类**：仅封锁需主动使用或触发发动的技能/装备，纯永续效果（仅含 `mod` 且无 `trigger`/`enable`）不受影响。
+- **公开离开手牌区**：包含弃置、使用、打出、拼点、展示、重铸、熔铸，以及**将此牌用作转化牌的底牌**（`lib.xymyIsPublicHandLeave` 已实现）。
+- **实勾玉**：增加 1 点体力上限并回复 1 点体力（`gainMaxHp(1)` + `recover(1)`）。
+- **调整**：手牌调整视为摸/弃牌；体力调整不视为回血/失血/受伤；当前值等于目标值时可触发但无事发生。
+- **乘势**：满足技能描述中所有分支条件后，于结算后触发乘势效果。
+- **韵律技**：转换技变种，起始为 ①，仅在达成「转韵」条件时切换选项。
+- **周始**：转换技或韵律技从第一项顺序使用到最后一项后触发（韵律技仅最后一项首次结算后触发，需重回第一项刷新）。
+- **阵法技（X/Y）**：初始 X 点术法，上限 Y 点，于「每轮结束后」和「自己用【桃】回复体力」时 +1。
+- **未注明界/谋默认标准技能**：技能引用三国杀原版技能名（如「破军」「无双」）且未注明「界」「谋」时，默认取标准版（如新标破军为扣牌版）。
+- **直接恢复体力至 1**：如折桠【无我入春时】、送葬人【清理协议】中的「进入濒死时恢复体力至 1」，均跳过求桃直接回到 1 体力。
+- **跨回合连招与连续计数**：如燧石【直冲】的连续目标计数与【刺拳】的连招均支持跨回合延续。
+
+### 已封装的共享工具（`noname/card/xymy_deck.js`）
+- `lib.xymyExileCards(player, cards)`：移入独立除外区（`player.storage.xymy_exile`，仅本人可见明细，阵亡入弃牌堆）。
+- `lib.xymyRevealHand(player, cards)` / `lib.xymyConcealHand(player, cards)`：手牌明置/暗置（已接入 `card.js` 的 `isKnownBy`，转移给他人时自动解除）。
+- `lib.xymyDiaoli(player, expire)`：调离状态（`xymy_diaoli_state`，退出距离结算、不可成为目标、不可用牌）。
+- `lib.xymyIsPublicHandLeave(event, player, card)`：判断是否公开离开手牌区。
+- `lib.xymyCreateUseCostSkill({ checkCanPay, payCost, markText, intro })`：通用「须支付 Cost 否则不能使用/打出」技能工厂。
+- `card._xymyVulcanSlot`（`noname/noname/get/index.js` 的 `get.subtype` 已支持）：支持将非装备牌临时置入指定装备栏位。
+
+---
+
+## 4. Noname v1.11.7 踩坑清单（严禁再犯！）
+
+1. **延时锦囊 `effect` 参数**：签名必须是 `async effect(event, trigger, player, result)`，判定结果在第 4 个参数 **`result`**，不是 `event.result`（可用 `const jres = result || event.result` 兜底）！
+2. **`viewAs` 技能必须配 `viewAsFilter(player)`**：若转换【无懈可击】/【闪】/【杀】的技能漏写 `viewAsFilter(player)`，`player.hasWuxie()` / `hasShan()` 会恒返回 `true`，导致没无懈也疯狂弹询问！
+3. **响应【杀】是 `chooseToUse`，不是 `chooseToRespond`**：防御【杀】的转【闪】装备/技能（如精银甲）必须写 `enable: ["chooseToUse", "chooseToRespond"]`，仅写 `chooseToRespond` 在被杀时完全不生效。
+4. **可能被 `useCard` 的被动/诅咒牌必须带 `async content() {}`**：否则调用 `player.useCard(card, ...)` 时 `ContentCompiler.js` 会报 `Cannot read properties of undefined (reading 'compiled')`。
+5. **多时机触发器禁止靠 `trigger.name` 区分时机**：例如 `["damageBegin1", "damageBegin4"]` 的 `trigger.name` 都是 `"damage"`，`["judgeAfter", "judgeBegin"]` 都是 `"judge"`，`["phaseUseBegin", "phaseUseEnd"]` 都是 `"phaseUse"`！**一律拆成单时机子技能用 `group: [...]` 组合**，既清晰又能独立设 `priority`。
+6. **`player.draw(n).forResult()` 返回对象而非数组**：返回值是 `{ bool: true, cards }`，取牌一律写 `Array.isArray(r) ? r : (r?.cards || [])`。
+7. **`player.getExpansions(tag)` 按 `gaintag` 过滤**：`addToExpansion(...).set("gaintag", [markSkillName])` 的 tag 必须与 `getExpansions(markSkillName)` 和标记技能名一致。
+8. **覆写 `standard`/`extra` 原版牌或技能**：`loading.js` 默认跳过已存在的 key，覆写原版内容必须在 `lib.arenaReady.push(...)` 中再次赋值。
+9. **手牌可见性方法名是 `card.isKnownBy(player)`**（不是 `isKnownTo`）。
+10. **摸牌阶段得牌触发防循环**：如【毒】摸牌阶段交出，必须检查 `player === _status.currentPhase && event.getParent()?.name === "draw" && event.getParent(2)?.name === "phaseDraw"`，防止他人通过 `giveAuto` 获得时无限递归。
+11. **不可跳过摸牌阶段**：`phaseDrawSkipped` 中严禁调 `player.insertPhase()`（那会给一整回合！），应调 `await player.phaseDraw()` 并加防重入标记。
+12. **闪闪抵消杀的触发目标**：`shaMiss` 触发在 `sha` 事件上，防御方应监听 `trigger: { target: "shaMiss" }`，不是 `player: "shaMiss"`。
+
+---
+
+## 5. UI / 样式 / 性能与 Cloudflare Pages 规范
+
+- **主题加载**：禁用原版暗色 `theme/simple/style.css`；`noname/xymy-theme.css` 作为最后加载的唯一主题（`lib.init.promises.css(lib.assetURL || ".", "xymy-theme", void 0, true)`）。
+- **字体清晰度**：使用开源 `LXGW WenKai Lite` Regular(400)+Bold(700)；**严禁给 `.dialog` 加 `backdrop-filter: blur(...)`**（会导致 Windows Chromium 字体发糊）；选将筛选选中态 `.tdnode.thundertext` 统一苹果蓝底白字。
+- **提示框圆角**：`#arena > .dialog.prompt` / `.dialog.nobutton` 必须用 **`border-radius: 16px`**（禁止 `99px`，否则多行技能提示框会变成大椭圆球），且内部 `.content-container` 与 `.content` 设为 `position: static; height: auto`。
+- **牌桌元素排布**：
+  - 名字在立绘正上方自动换行；身份在名字右/血条上外侧交接处；装备在立绘外侧左（严格顺序：`武器 → 防具 → 宝物 → -1马 → +1马`）；护甲盾牌 + 血条 + 手牌数在立绘外侧右；铁索连环仅斜 `.avatar` `-4.5deg`。
+  - **武将牌下方 `.player > .marks` 与 `.player > .judges` 全部隐藏**，所有判定牌、标记、扣置牌、木牛流马存牌、轮次技状态、明置手牌、除外区统一整合进 **右键角色详情弹窗（`noname/xymy-ui.js`）**。
+  - **关闭鼠标悬停自动弹出原版介绍框**（`hover_all = false`，`setIntro` 不绑定 `hoverplayer`）。
+  - 右键角色技能栏过滤 `equipSkill`（避免与「当前装备」栏重复出现“暂无说明”）。
+- **首屏与国内网络加载优化**：
+  - `noname/index.html` 保持精简（仅加载 `modulepreload-polyfill.js`、`xymy-ui.js`、`entry.js`，不要放 200+ 冗余 `<script type="module">`）；`vmod/preload-helper.js` 仅预加载 CSS 并自带 2 次自动重试；保留内联 `Promise.withResolvers` 兜底与 14 秒加载看门狗（带「刷新重试」/「返回图鉴」）。
+  - `noname/noname/entry.js` 禁止使用阻塞式 `window.confirm()`（GPL-3.0 声明已放在首页 `OnloadSplash.vue2.js` 底部）；启动超时放宽至 45 秒。
+  - `card.js` 牌面图片必须保留 `loading="lazy" decoding="async"`，防止开局并发下载 173 张隐藏牌堆图。
+- **Cloudflare Pages 限制**：仓库内禁止出现带下划线/点前缀目录（如 `_virtual`、`.pnpm`、`node_modules`），否则 Cloudflare Pages 会拒绝部署或 404。
+
+---
+
+## 6. 本地 Windows 开发与验证环境
+
+- **Node.js (v24.16.0)**：`C:\Users\siniang\AppData\Local\Programs\Tuanjie Cowork\cli\bin\win32-x64\node.exe`
+- **无头 Edge**：`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`（Windows 下启动远程调试端口需 `BypassSandbox: true` + `--headless=new --no-sandbox --disable-gpu --no-proxy-server`）
+- **Git 提交与推送**：
+  - 沙箱内写 `.git/index.lock` 会报 Permission denied，先常规尝试，失败后用相同 `toolSummary` + `BypassSandbox: true` 重试。
+  - 推送 GitHub 需代理：`git -c http.proxy=http://127.0.0.1:7897 push origin main`（`BypassSandbox: true`）。
+
+---
+
+## 7. 武将实装进度总览（共 214 名）
+
+- **已实装（9 / 214）**：
+  - [x] **再探泰拉 · 赞歌圣咏**（4 人，`noname/character/skills/terra_hymn.js`）：`xymy_c001` 埃拉托、`xymy_c002` 帕拉斯、`xymy_c003` 火神、`xymy_c004` 断罪者
+  - [x] **再探泰拉 · 凛冬无休 + 圣约铸城 + 密林悍将**（5 人，`noname/character/skills/terra_winter_covenant_jungle.js`）：`xymy_c005` 折桠、`xymy_c006` 莫斯提马、`xymy_c007` 送葬人、`xymy_c008` 燧石、`xymy_c009` 百炼嘉维尔
+- **下一批待读图**：
+  - [ ] **再探泰拉 · 新星科创**（5 人）：`xymy_c010` 布丁、`xymy_c011` 松果、`xymy_c012` 卡夫卡、`xymy_c013` 豆苗、`xymy_c014` 罗宾
+- **待实装**：其余 205 名武将（按 `_sidebar.md` 顺序分批推进）。

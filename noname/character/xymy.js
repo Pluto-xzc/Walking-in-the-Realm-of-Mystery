@@ -1,5 +1,6 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { terraHymnSkills, terraHymnTranslate } from "./skills/terra_hymn.js";
+import { terraWinterCovenantJungleSkills, terraWinterCovenantJungleTranslate } from "./skills/terra_winter_covenant_jungle.js";
 
 const characters = {
   "xymy_c001": {
@@ -52,7 +53,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_wuwo",
+      "xymy_xinghuo"
     ],
     "img": "../images/character/折桠.webp"
   },
@@ -62,17 +64,19 @@ const characters = {
     "hp": 2,
     "maxHp": 2,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_heisuo",
+      "xymy_baishi"
     ],
     "img": "../images/character/莫斯提马.webp"
   },
   "xymy_c007": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_chongkou",
+      "xymy_qingli"
     ],
     "img": "../images/character/送葬人.webp"
   },
@@ -82,7 +86,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhichong",
+      "xymy_ciquan"
     ],
     "img": "../images/character/燧石.webp",
     "hujia": 1
@@ -93,7 +98,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_lianju",
+      "xymy_conglin"
     ],
     "img": "../images/character/百炼嘉维尔.webp"
   },
@@ -3300,7 +3306,7 @@ if (typeof lib !== "undefined") {
     characterSort: {
       xymy: characterSort,
     },
-    skill: Object.assign({}, skills, terraHymnSkills),
-    translate: Object.assign({}, translates, terraHymnTranslate),
+    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills),
+    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate),
   };
 });
