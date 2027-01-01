@@ -1305,19 +1305,182 @@ const skills = {
       }
     },
   },
+  // ---------------- 全局：明置/点燃失牌前快照、转移处理、点燃弃置火伤、中央区与回合牌追踪 ----------------
+  xymy_dianran_mod: {
+    charlotte: true,
+    superCharlotte: true,
+    mod: {
+      targetInRange(card) {
+        if (card && Array.isArray(card.cards) && card.cards.some((c) => c && c.hasGaintag && c.hasGaintag("xymy_dianran"))) return true;
+        if (card && card.hasGaintag && card.hasGaintag("xymy_dianran")) return true;
+      },
+      cardUsable(card) {
+        if (card && Array.isArray(card.cards) && card.cards.some((c) => c && c.hasGaintag && c.hasGaintag("xymy_dianran"))) return Infinity;
+        if (card && card.hasGaintag && card.hasGaintag("xymy_dianran")) return Infinity;
+      },
+    },
+  },
+  _xymy_tag_snapshot: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "loseBefore" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Array.isArray(event.cards) && event.cards.length > 0;
+    },
+    async content(event, trigger, player) {
+      const rev = [];
+      const ign = [];
+      for (const c of trigger.cards) {
+        if (!c || get.position(c) !== "h") continue;
+        const isRev = Boolean(c.hasGaintag && c.hasGaintag("xymy_mingzhi"));
+        const isIgn = Boolean(c.hasGaintag && c.hasGaintag("xymy_dianran"));
+        if (isRev) rev.push(c);
+        if (isIgn) ign.push(c);
+      }
+      if (rev.length) {
+        trigger._xymyLostRevealed = rev;
+        trigger._xymyLostRevealedOwner = player;
+      }
+      if (ign.length) {
+        trigger._xymyLostIgnited = ign;
+        trigger._xymyLostIgnitedOwner = player;
+      }
+    },
+  },
+  _xymy_dianran_discard: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "loseAfter" },
+    priority: 10,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (!Array.isArray(event._xymyLostIgnited) || !event._xymyLostIgnited.length) return false;
+      if (event._xymyKeepStateSwap) return false;
+      const p1 = event.getParent();
+      const p1Name = p1?.name || "";
+      const isDiscard = event.type === "discard" || p1Name === "discard" || p1Name === "chooseToDiscard" || p1Name === "recast" || Boolean(event.getParent("recast", true)) || Boolean(event._xymyIsRecastOrRongzhu) || Boolean(p1?._xymyIsRecastOrRongzhu);
+      return isDiscard;
+    },
+    async content(event, trigger, player) {
+      const list = trigger._xymyLostIgnited || [];
+      if (!list.length) return;
+      player.storage._xymyIgniteDiscardCnt = (player.storage._xymyIgniteDiscardCnt || 0) + list.length;
+      const dmgTimes = Math.floor(player.storage._xymyIgniteDiscardCnt / 2);
+      if (dmgTimes > 0) {
+        player.storage._xymyIgniteDiscardCnt -= dmgTimes * 2;
+        for (let i = 0; i < dmgTimes; i++) {
+          if (!player.isIn()) break;
+          game.log(player, "因弃置两张点燃牌，受到1点火焰伤害");
+          await player.damage(1, "fire", "nosource");
+        }
+      }
+      // 派发自定义事件供伊芙利特【精神溶解】等监听全场非使用/打出弃置点燃牌（使用 emptyEvent 直接派发）
+      const ev = game.createEvent("xymyIgniteDiscardAfter", false);
+      ev.setContent("emptyEvent");
+      ev.player = player;
+      ev.cards = list.slice();
+      await ev;
+    },
+  },
+  _xymy_central_and_turn_track: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "phaseBeginStart" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    async content() {
+      _status.xymyCentralZone = [];
+      _status.xymyTurnUsedSuits = new Set();
+      _status.xymyTurnUsedTypes = new Set();
+      _status.xymyTurnUsedNames = new Set();
+      _status.xymyTurnCardCount = 0;
+    },
+  },
+  _xymy_central_zone_add: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: ["loseAfter", "judgeAfter"] },
+    priority: 150,
+    forced: true,
+    silent: true,
+    async content(event, trigger) {
+      _status.xymyCentralZone = _status.xymyCentralZone || [];
+      const candidates = [];
+      if (Array.isArray(trigger.cards)) candidates.push(...trigger.cards);
+      if (trigger.result && trigger.result.card && get.itemtype(trigger.result.card) === "card") candidates.push(trigger.result.card);
+      for (const c of candidates) {
+        if (c && get.itemtype(c) === "card" && get.position(c) === "d") {
+          _status.xymyCentralZone.add(c);
+        }
+      }
+    },
+  },
+  _xymy_central_zone_add_global: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: ["cardsDiscardAfter", "loseAsyncAfter"] },
+    priority: 150,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return player === game.players[0];
+    },
+    async content(event, trigger) {
+      _status.xymyCentralZone = _status.xymyCentralZone || [];
+      const candidates = Array.isArray(trigger.cards) ? trigger.cards : [];
+      for (const c of candidates) {
+        if (c && get.itemtype(c) === "card" && get.position(c) === "d") {
+          _status.xymyCentralZone.add(c);
+        }
+      }
+    },
+  },
+  _xymy_turn_use_track: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "useCard" },
+    priority: 150,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      _status.xymyTurnUsedSuits = _status.xymyTurnUsedSuits || new Set();
+      _status.xymyTurnUsedTypes = _status.xymyTurnUsedTypes || new Set();
+      _status.xymyTurnUsedNames = _status.xymyTurnUsedNames || new Set();
+      _status.xymyTurnCardCount = (_status.xymyTurnCardCount || 0) + 1;
+      const s = get.suit(trigger.card, player);
+      if (s && s !== "none") _status.xymyTurnUsedSuits.add(s);
+      if (Array.isArray(trigger.cards)) {
+        for (const c of trigger.cards) {
+          const cs = get.suit(c, player);
+          if (cs && cs !== "none") _status.xymyTurnUsedSuits.add(cs);
+        }
+      }
+      const pt = lib.xymyGetPrimaryType ? lib.xymyGetPrimaryType(trigger.card) : get.type(trigger.card);
+      if (pt) _status.xymyTurnUsedTypes.add(pt);
+      const nm = get.name(trigger.card, player);
+      if (nm) _status.xymyTurnUsedNames.add(nm);
+    },
+  },
   _xymy_mingzhi_transfer: {
     trigger: { player: "loseAfter", global: ["loseAsyncAfter", "gainAfter"] },
     forced: true,
     silent: true,
     filter(event, player) {
+      if (event._xymyKeepStateSwap) return false;
       const evtl = event.getl ? event.getl(player) : null;
-      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.hasGaintag && c.hasGaintag("xymy_mingzhi")));
+      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.hasGaintag && (c.hasGaintag("xymy_mingzhi") || c.hasGaintag("xymy_dianran"))));
     },
     async content(event, trigger, player) {
       const evtl = trigger.getl(player);
       for (const c of evtl.hs) {
-        if (c.hasGaintag && c.hasGaintag("xymy_mingzhi") && get.owner(c) !== player) {
-          c.removeGaintag("xymy_mingzhi");
+        if (get.owner(c) !== player) {
+          if (c.hasGaintag && c.hasGaintag("xymy_mingzhi")) c.removeGaintag("xymy_mingzhi");
+          if (c.hasGaintag && c.hasGaintag("xymy_dianran")) c.removeGaintag("xymy_dianran");
         }
       }
     },
@@ -2736,11 +2899,141 @@ if (typeof lib !== "undefined") {
     return list;
   };
 
-  lib.xymyConcealHand = function (player, cards) {
-    const list = cards ? (Array.isArray(cards) ? cards : [cards]) : player.getCards("h");
-    for (const c of list) {
-      if (c.removeGaintag) c.removeGaintag("xymy_mingzhi");
+  lib.xymyConcealHand = async function (player, cards) {
+    const src = cards ? (Array.isArray(cards) ? cards : [cards]) : player.getCards("h");
+    const changed = [];
+    for (const c of src) {
+      if (c && c.hasGaintag && c.hasGaintag("xymy_mingzhi")) {
+        c.removeGaintag("xymy_mingzhi");
+        changed.push(c);
+      }
     }
+    if (changed.length) {
+      const ev = game.createEvent("xymyConcealAfter", false);
+      ev.setContent("emptyEvent");
+      ev.player = player;
+      ev.cards = changed;
+      await ev;
+    }
+    return changed;
+  };
+
+  // 共享“点燃 / 熄灭”手牌机制
+  lib.xymyIsIgnited = function (card) {
+    return Boolean(card && card.hasGaintag && card.hasGaintag("xymy_dianran"));
+  };
+  lib.xymyIgnite = function (player, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card" && !lib.xymyIsIgnited(c));
+    for (const c of list) {
+      if (c.addGaintag) c.addGaintag("xymy_dianran");
+    }
+    if (list.length) game.log(player, "点燃了", list.length, "张手牌");
+    return list;
+  };
+  lib.xymyExtinguish = function (player, cards) {
+    const src = cards ? (Array.isArray(cards) ? cards : [cards]) : player.getCards("h");
+    const list = [];
+    for (const c of src) {
+      if (c && c.hasGaintag && c.hasGaintag("xymy_dianran")) {
+        c.removeGaintag("xymy_dianran");
+        list.push(c);
+      }
+    }
+    if (list.length) game.log(player, "熄灭了", list.length, "张点燃牌");
+    return list;
+  };
+
+  // 共享“中央区”查询（本回合进入弃牌堆且仍在弃牌堆中的牌）
+  lib.xymyGetCentralZone = function () {
+    const list = _status.xymyCentralZone || [];
+    const alive = list.filter((c) => c && get.itemtype(c) === "card" && get.position(c) === "d");
+    _status.xymyCentralZone = alive;
+    return alive.slice();
+  };
+
+  // 共享“分发”机制（F.md）：尽可能平均分给 actor 以外的所有其他存活角色；余数再任选不同其他角色各分 1 张
+  lib.xymyDistributeCards = async function (actor, cards) {
+    const pool = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
+    const others = game.filterPlayer((p) => p !== actor && p.isIn());
+    if (!pool.length || !others.length) return [];
+    const given = [];
+    const fullRounds = Math.floor(pool.length / others.length);
+    const rem = pool.length % others.length;
+    let cursor = 0;
+    for (let r = 0; r < fullRounds; r++) {
+      for (const t of others) {
+        const c = pool[cursor++];
+        if (!c) break;
+        const owner = get.owner(c);
+        if (owner && owner === actor) {
+          await actor.give(c, t);
+        } else {
+          await t.gain(c, "gain2");
+        }
+        given.push({ target: t, card: c });
+      }
+    }
+    if (rem > 0) {
+      const remCards = pool.slice(cursor);
+      let pickTargets = others.slice(0, rem);
+      if (rem < others.length) {
+        const res = await actor.chooseTarget(rem, `分发：选择${get.cnNumber(rem)}名其他角色分别获得余下的${get.cnNumber(rem)}张牌`, (card, p, t) => t !== p, true).set("ai", (t) => get.attitude(actor, t)).forResult();
+        if (res && res.bool && res.targets && res.targets.length) pickTargets = res.targets;
+      }
+      for (let i = 0; i < remCards.length && i < pickTargets.length; i++) {
+        const c = remCards[i];
+        const t = pickTargets[i];
+        const owner = get.owner(c);
+        if (owner && owner === actor) {
+          await actor.give(c, t);
+        } else {
+          await t.gain(c, "gain2");
+        }
+        given.push({ target: t, card: c });
+      }
+    }
+    return given;
+  };
+
+  // 共享“巫恋【无字诅咒】全颜色”判定：有明置牌的角色在技能结算中有关颜色的描述变为全颜色
+  lib.xymyHasFullColor = function (player) {
+    if (!player || !player.isIn()) return false;
+    const wulianAlive = game.hasPlayer((p) => p.isIn() && p.hasSkill("xymy_wuzizuzhou"));
+    if (!wulianAlive) return false;
+    return player.getCards("h").some((c) => c && c.hasGaintag && c.hasGaintag("xymy_mingzhi"));
+  };
+  lib.xymyMatchColor = function (card, wantColor, actor) {
+    if (!card || !wantColor) return false;
+    const owner = actor || get.owner(card);
+    if (owner && lib.xymyHasFullColor(owner)) return true;
+    return get.color(card, owner) === wantColor;
+  };
+  lib.xymySameColor = function (c1, c2, actor) {
+    if (!c1 || !c2) return false;
+    if (actor && lib.xymyHasFullColor(actor)) return true;
+    return get.color(c1, actor) === get.color(c2, actor);
+  };
+
+  // 共享“A 重铸/熔铸 B 的牌”：摸牌归原持有者 B（Q21 全局规则）
+  lib.xymyRecastOther = async function (actor, target, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
+    if (!list.length || !target || !target.isIn()) return [];
+    const disc = target.discard(list);
+    disc._xymyIsRecastOrRongzhu = true;
+    await disc;
+    game.log(actor, "重铸了", target, "的", list);
+    const dr = await target.draw(list.length).forResult();
+    return Array.isArray(dr) ? dr : (dr?.cards || []);
+  };
+  lib.xymyRongzhuOther = async function (actor, target, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
+    if (!list.length || !target || !target.isIn()) return [];
+    const disc = target.discard(list);
+    disc._xymyIsRecastOrRongzhu = true;
+    await disc;
+    game.log(actor, "熔铸了", target, "的", list);
+    const dr = await target.draw(1).forResult();
+    return Array.isArray(dr) ? dr : (dr?.cards || []);
   };
 
   lib.xymyDiaoli = function (player, expire = { global: "phaseAfter" }) {
@@ -2827,7 +3120,10 @@ if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
     }
     if (lib.skill) {
       Object.assign(lib.skill, skills);
-      if (Array.isArray(lib.skill.global)) lib.skill.global.add("xymy_ying_rule");
+      if (Array.isArray(lib.skill.global)) {
+        lib.skill.global.add("xymy_ying_rule");
+        lib.skill.global.add("xymy_dianran_mod");
+      }
     }
     // 放行满血时的 recover 事件进入 recoverBefore，使全局“溢出体力转护甲”(_xymy_overflow_hp_armor) 在满血回复时亦生效
     if (lib.element && lib.element.Player && typeof lib.element.Player.prototype.recover === "function" && !lib.element.Player.prototype.recover._xymyOverflowWrapped) {

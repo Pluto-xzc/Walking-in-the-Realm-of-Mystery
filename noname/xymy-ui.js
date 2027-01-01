@@ -523,6 +523,17 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
             `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">明置手牌（${openCards.length} 张）</div>` +
             `<div class="xymy-ins-card-desc">${openCards.map((c) => { const m = cardMeta(c); return `${esc(m.suitChar)}${esc(m.numStr)}【${esc(m.title)}】`; }).join("、")}</div></div>`;
         }
+        // 点燃手牌展示
+        const ignitedCards = (playerOrBtn.getCards("h") || []).filter((c) => c.hasGaintag && c.hasGaintag("xymy_dianran"));
+        if (ignitedCards.length) {
+          const isOwner = playerOrBtn === game.me;
+          const ignText = isOwner
+            ? ignitedCards.map((c) => { const m = cardMeta(c); return `${esc(m.suitChar)}${esc(m.numStr)}【${esc(m.title)}】`; }).join("、")
+            : `共 ${ignitedCards.length} 张点燃手牌（无距离与次数限制；每弃置 2 张原持有者受 1 点火焰伤害）`;
+          extraSecHtml +=
+            `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">点燃手牌（${ignitedCards.length} 张）</div>` +
+            `<div class="xymy-ins-card-desc">${ignText}</div></div>`;
+        }
       }
       // 蓄谋牌展示（对所有角色均不可观看，仅显示数量）
       const xumou = playerOrBtn.storage && Array.isArray(playerOrBtn.storage.xymy_xumou) ? playerOrBtn.storage.xymy_xumou : [];
