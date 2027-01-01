@@ -298,7 +298,8 @@ const cards = {
     modTarget: true,
     async content(event, trigger, player) {
       const target = event.target;
-      await target.chooseToGuanxing(2);
+      const plus = event.getParent()?._xymyRedNumPlus || 0;
+      await target.chooseToGuanxing(2 + plus);
       await target.draw(2);
     },
     ai: {
@@ -324,21 +325,25 @@ const cards = {
     filterTarget: true,
     async content(event, trigger, player) {
       const target = event.target;
+      const plus = event.getParent()?._xymyRedNumPlus || 0;
       await target.draw(3);
       const hasNonBasic = target.countCards("he", (c) => get.type(c) !== "basic") > 0;
+      const discNonBasic = 1 + plus;
+      const discAny = 2 + plus;
       if (hasNonBasic) {
-        const res = await target.chooseControl("弃置一张非基本牌", "弃置两张牌").set("prompt", "增兵减灶：请选择一项").set("ai", () => {
+        const res = await target.chooseControl(`弃置${get.cnNumber(discNonBasic)}张非基本牌`, `弃置${get.cnNumber(discAny)}张牌`).set("prompt", "增兵减灶：请选择一项").set("ai", () => {
           const nb = target.getCards("he", (c) => get.type(c) !== "basic");
           const minNb = Math.min(...nb.map((c) => get.value(c, target)));
-          return minNb <= 6.5 ? "弃置一张非基本牌" : "弃置两张牌";
+          return minNb <= 6.5 ? `弃置${get.cnNumber(discNonBasic)}张非基本牌` : `弃置${get.cnNumber(discAny)}张牌`;
         }).forResult();
-        if (res.control === "弃置一张非基本牌") {
-          await target.chooseToDiscard("he", true, (c) => get.type(c) !== "basic");
+        if (res.control && res.control.includes("非基本牌")) {
+          const nbCnt = target.countCards("he", (c) => get.type(c) !== "basic");
+          await target.chooseToDiscard("he", Math.min(discNonBasic, nbCnt), true, (c) => get.type(c) !== "basic");
           return;
         }
       }
       if (target.countCards("he") > 0) {
-        await target.chooseToDiscard("he", Math.min(2, target.countCards("he")), true);
+        await target.chooseToDiscard("he", Math.min(discAny, target.countCards("he")), true);
       }
     },
     ai: {
@@ -429,13 +434,14 @@ const cards = {
     async content(event, trigger, player) {
       const target = event.target;
       if (!target.countCards("he")) return;
-      const res = await target.chooseToDiscard("he", [1, 2], "树上开花：弃置至多两张牌并摸等量牌（弃置装备牌额外摸两张）").set("ai", (card) => {
+      const plus = event.getParent()?._xymyRedNumPlus || 0;
+      const res = await target.chooseToDiscard("he", [1, 2 + plus], `树上开花：弃置至多${get.cnNumber(2 + plus)}张牌并摸等量牌（弃置装备牌额外摸${get.cnNumber(2 + plus)}张）`).set("ai", (card) => {
         if (get.type(card) === "equip") return 9 - get.value(card, target) * 0.4;
         return 6.5 - get.value(card, target);
       }).forResult();
       if (res && res.bool && res.cards && res.cards.length) {
         const hasEquip = res.cards.some((c) => get.type(c) === "equip");
-        await target.draw(res.cards.length + (hasEquip ? 2 : 0));
+        await target.draw(res.cards.length + (hasEquip ? 2 + plus : 0));
       }
     },
     ai: {
@@ -1181,6 +1187,10 @@ const skills = {
       event.result = { bool: Boolean(res && res.bool) };
     },
     async content(event, trigger, player) {
+      if (typeof lib.xymyPayTyphonCounterCost === "function") {
+        const ok = await lib.xymyPayTyphonCounterCost(player, trigger.player, []);
+        if (!ok) return;
+      }
       trigger.excluded.add(player);
       game.log(player, "弃置【金蝉脱壳】，令", trigger.card, "对其无效");
     },
@@ -1507,6 +1517,11 @@ const skills = {
       event.result = { bool: Boolean(res && res.bool) };
     },
     async content(event, trigger, player) {
+      if (typeof lib.xymyPayTyphonCounterCost === "function") {
+        const src = trigger.getParent()?.player;
+        const ok = await lib.xymyPayTyphonCounterCost(player, src, []);
+        if (!ok) return;
+      }
       trigger.bagua_skill = true;
       const j = await player.judge("bagua", (card) => (get.color(card) === "red" ? 2 : -1)).forResult();
       if (j && j.card && (j.suit === "heart" || j.suit === "spade")) {
@@ -1926,6 +1941,212 @@ const skills = {
       },
     },
   },
+
+  // ---------------- 共享状态：单件装备失效（海沫【回首，断舍】等；离开装备区自动解除，精银甲技能不可无效） ----------------
+  xymy_equip_disable_state: {
+    mark: true,
+    marktext: "废",
+    intro: {
+      content(st, player) {
+        const list = (player.storage.xymy_disabled_equips || []).filter((c) => player.getVCards("e").includes(c) || player.getCards("e").includes(c));
+        return list.length ? `已失效的装备：${list.map((c) => `【${get.translation(c.name || c)}】`).join("、")}` : "无失效装备";
+      },
+    },
+    init(player, skill) {
+      player.addSkillBlocker(skill);
+    },
+    onremove(player, skill) {
+      player.removeSkillBlocker(skill);
+    },
+    skillBlocker(skill, player) {
+      if (skill === "xymy_equip_disable_state" || skill === "xymy_jingyinjia_skill" || skill === "xymy_jingyinjia_draw") return false;
+      const info = lib.skill[skill];
+      if (!info || info.superCharlotte || !info.equipSkill) return false;
+      const dis = player.storage.xymy_disabled_equips || [];
+      if (!dis.length) return false;
+      for (const c of dis) {
+        const cinfo = lib.card[c.name];
+        if (!cinfo) continue;
+        const sks = cinfo.skills || [];
+        if (sks.includes(skill)) return true;
+        for (const s of sks) {
+          const g = lib.skill[s]?.group;
+          if (Array.isArray(g) && g.includes(skill)) return true;
+          if (typeof g === "string" && g === skill) return true;
+        }
+      }
+      return false;
+    },
+    mod: {
+      attackRange(player, num) {
+        const dis = (player.storage.xymy_disabled_equips || []).filter((c) => player.getVCards("e").includes(c) || player.getCards("e").includes(c));
+        for (const c of dis) {
+          const af = lib.card[c.name]?.distance?.attackFrom;
+          if (typeof af === "number" && af < 0) {
+            num += af; // attackFrom=-2 表示原+2范围，失效则扣回2
+          }
+        }
+        return Math.max(1, num);
+      },
+      globalFrom(from, to, dist) {
+        const dis = (from.storage.xymy_disabled_equips || []).filter((c) => from.getVCards("e").includes(c) || from.getCards("e").includes(c));
+        for (const c of dis) {
+          const gf = lib.card[c.name]?.distance?.globalFrom;
+          if (typeof gf === "number" && gf !== 0) dist -= gf;
+        }
+        return dist;
+      },
+      globalTo(from, to, dist) {
+        const dis = (to.storage.xymy_disabled_equips || []).filter((c) => to.getVCards("e").includes(c) || to.getCards("e").includes(c));
+        for (const c of dis) {
+          const gt = lib.card[c.name]?.distance?.globalTo;
+          if (typeof gt === "number" && gt !== 0) dist -= gt;
+        }
+        return dist;
+      },
+    },
+    trigger: { player: "loseAfter" },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (event.type === "equip") return false;
+      const dis = player.storage.xymy_disabled_equips;
+      if (!dis || !dis.length) return false;
+      const evtl = event.getl ? event.getl(player) : null;
+      return Boolean(evtl && ((evtl.es && evtl.es.length) || (evtl.vs && evtl.vs.length)));
+    },
+    async content(event, trigger, player) {
+      const curE = new Set([...player.getVCards("e"), ...player.getCards("e")]);
+      player.storage.xymy_disabled_equips = (player.storage.xymy_disabled_equips || []).filter((c) => curE.has(c));
+      if (!player.storage.xymy_disabled_equips.length) {
+        player.removeSkill("xymy_equip_disable_state");
+      } else {
+        player.markSkill("xymy_equip_disable_state");
+      }
+    },
+  },
+
+  // ---------------- 全局共享追踪器（单行动者触发，避免 global 重复执行） ----------------
+  // 1. 记录明置手牌被使用前的明置标记与花色（供左乐/惊蛰/录武官读取）
+  _xymy_track_mingzhi_use: {
+    trigger: { player: "useCardBefore" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      const cards = trigger.cards || [];
+      const openCards = cards.filter((c) => c && c.hasGaintag && c.hasGaintag("xymy_mingzhi"));
+      if (openCards.length) {
+        trigger._xymyFromMingzhi = true;
+      }
+      const allOpenSuits = new Set();
+      for (const c of openCards) {
+        const s = get.suit(c);
+        if (s) allOpenSuits.add(s);
+      }
+      for (const c of player.getCards("h")) {
+        if (c.hasGaintag && c.hasGaintag("xymy_mingzhi")) {
+          const s = get.suit(c);
+          if (s) allOpenSuits.add(s);
+        }
+      }
+      trigger._xymyMingzhiSuits = [...allOpenSuits];
+    },
+  },
+  // 2. 记录某次 useCard 是否造成过伤害（供提丰/戴菲恩等判定）
+  _xymy_track_card_dmg: {
+    trigger: { player: "damageAfter" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    async content(event, trigger) {
+      const u = trigger.getParent("useCard");
+      if (u) u._xymyDealtDamage = true;
+    },
+  },
+  // 3. 无来源虚拟牌伤害（供阿【爆发剂·γ型】等无来源【杀】）
+  _xymy_nosource_card_dmg: {
+    trigger: { player: "damageBegin1" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Boolean(event.card && event.card.storage && event.card.storage.xymyNoSource);
+    },
+    async content(event, trigger) {
+      trigger.source = null;
+    },
+  },
+  // 4. 记录上一张被使用的非装备伤害类牌（供录武官【触类旁通】）
+  _xymy_track_last_dmg_card: {
+    trigger: { player: "useCard" },
+    priority: 150,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Boolean(event.card && lib.xymyIsDamageClassCard(event.card) && lib.xymyGetPrimaryType(event.card) !== "equip");
+    },
+    async content(event, trigger) {
+      const rawCard = (trigger.cards && trigger.cards.length === 1) ? trigger.cards[0] : null;
+      _status.xymyLastDamageCard = {
+        name: trigger.card.name,
+        nature: trigger.card.nature || "",
+        type: lib.xymyGetPrimaryType(trigger.card),
+        color: get.color(trigger.card),
+        number: get.number(trigger.card) || (rawCard ? rawCard.number : 0) || 0,
+      };
+    },
+  },
+  // 5. 记录本回合不因使用或打出而进入弃牌堆的牌（供死芒【“死”赋恶诅】等）
+  _xymy_track_nonuse_discards_lose: {
+    trigger: { player: "loseAfter" },
+    priority: 180,
+    forced: true,
+    silent: true,
+    filter(event) {
+      if (event._xymyNonuseTracked) return false;
+      if (event.type === "use" || event.type === "respond" || event.type === "equip") return false;
+      const pname = event.getParent()?.name || "";
+      if (pname === "useCard" || pname === "respond") return false;
+      return Boolean(event.cards && event.cards.length && event.toStorage !== true);
+    },
+    async content(event, trigger) {
+      trigger._xymyNonuseTracked = true;
+      _status.xymyTurnNonUseDiscards = _status.xymyTurnNonUseDiscards || [];
+      const isDiscLike = trigger.type === "discard" || trigger.type === "loseToDiscardpile" || ["discard", "chooseToDiscard", "discardPlayerCard", "recast", "loseToDiscardpile"].includes(trigger.getParent()?.name || "");
+      for (const c of trigger.cards) {
+        // loseAfter 时被弃置的牌仍在 ui.ordering/todiscard 中，稍后入弃牌堆，故先登记并在回合末校验是否在 discardPile
+        if (isDiscLike || get.position(c) === "d" || get.position(c) === "o" || (ui.discardPile && ui.discardPile.contains(c))) {
+          _status.xymyTurnNonUseDiscards.add(c);
+        }
+      }
+    },
+  },
+  _xymy_track_nonuse_discards_cd: {
+    trigger: { player: "phaseBeginStart" },
+    priority: 300,
+    forced: true,
+    silent: true,
+    async content() {
+      _status.xymyTurnNonUseDiscards = [];
+    },
+  },
+  _xymy_track_nonuse_judge: {
+    trigger: { player: "judgeAfter" },
+    priority: 180,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Boolean(event.result && event.result.card);
+    },
+    async content(event, trigger) {
+      const c = trigger.result.card;
+      if (c && (get.position(c) === "d" || (ui.discardPile && ui.discardPile.contains(c)))) {
+        _status.xymyTurnNonUseDiscards = _status.xymyTurnNonUseDiscards || [];
+        _status.xymyTurnNonUseDiscards.add(c);
+      }
+    },
+  },
 };
 
 const translate = {
@@ -2002,6 +2223,8 @@ const translate = {
   xymy_ying: "影",
   xymy_ying_info: "衍生基本牌（始终为黑桃A）。不能使用或打出；离开区域进入弃牌堆时销毁。",
   xymy_ying_rule: "影",
+  xymy_equip_disable_state: "装备失效",
+  xymy_equip_disable_state_info: "部分装备当前失效，离开装备区或被恢复后解除。",
   xymy_zhijizhibi: "知己知彼",
   xymy_zhijizhibi_info: "出牌阶段，对一名其他角色使用。你观看其手牌，然后你摸一张牌。",
   xymy_luojingxiashi: "落井下石",
@@ -2084,6 +2307,252 @@ if (typeof lib !== "undefined") {
     const sub = get.subtype(card);
     if (sub === "equip1" || sub === "equip4") return true;
     return Boolean(get.tag(card, "damage"));
+  };
+
+  // 按目标数区分（遵循 special.md：single / all / allOthers / variable / none）
+  const XYMY_TARGET_CAT_ALL = new Set(["wugu", "taoyuan", "xymy_diaobing", "xymy_rot_zhengshangji", "xymy_rot_weijuebaoshi"]);
+  const XYMY_TARGET_CAT_ALL_OTHERS = new Set(["nanman", "wanjian", "xymy_luojingxiashi"]);
+  const XYMY_TARGET_CAT_VARIABLE = new Set(["jiedao", "tiesuo", "xymy_huoshaolianying", "xymy_rot_hanchuangzhi", "xymy_rot_zhushenhuanghun"]);
+  const XYMY_TARGET_CAT_NONE = new Set(["wuxie", "xymy_jinchan", "shan", "xymy_shanshan", "xymy_ying", "xymy_rot_du", "xymy_rot_meiyun", "xymy_rot_yuxing"]);
+  lib.xymyGetTargetCategory = function (card, useRaw = false) {
+    if (!card) return "none";
+    const name = useRaw ? (card.name || "") : (get.name(card) || card.name || "");
+    if (!name) return "none";
+    if (XYMY_TARGET_CAT_NONE.has(name)) return "none";
+    if (XYMY_TARGET_CAT_ALL.has(name)) return "all";
+    if (XYMY_TARGET_CAT_ALL_OTHERS.has(name)) return "allOthers";
+    if (XYMY_TARGET_CAT_VARIABLE.has(name)) return "variable";
+    return "single";
+  };
+
+  // 获取本局牌堆中可印（视为使用/打出）的卡牌列表：默认排除【闪闪】、【影】、【金蝉脱壳】、星神赐福、诅咒牌
+  const XYMY_UNPRINTABLE_NAMES = new Set([
+    "xymy_shanshan", "xymy_ying", "xymy_jinchan",
+    "xymy_rot_du", "xymy_rot_meiyun", "xymy_rot_yuxing",
+  ]);
+  lib.xymyGetPrintableCards = function (opts = {}) {
+    const { onlyNormalTricks = false, excludeNames = null } = opts;
+    const seen = new Set();
+    const out = [];
+    const addEntry = (name, nature = "") => {
+      if (!name || XYMY_UNPRINTABLE_NAMES.has(name)) return;
+      if (excludeNames && excludeNames.has(name)) return;
+      const info = lib.card && lib.card[name];
+      if (!info || info.type === "xymy_blessing") return;
+      if (onlyNormalTricks && info.type !== "trick") return;
+      const key = `${name}|${nature || ""}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const tLabel = info.type === "basic" ? "基本" : (info.type === "trick" ? "锦囊" : (info.type === "delay" ? "延时" : "装备"));
+      out.push(nature ? [tLabel, "", name, nature] : [tLabel, "", name]);
+    };
+    // 1. 常驻牌堆
+    for (const row of XYMY_DECK_LIST) {
+      addEntry(row[2], row[3] || "");
+    }
+    // 2. 本局激活的轮换牌组（如有）
+    if (Array.isArray(lib.card.list)) {
+      for (const row of lib.card.list) {
+        if (row && row[2]) addEntry(row[2], row[3] || "");
+      }
+    }
+    return out;
+  };
+
+  // 共享“体力调整”：不超过自身体力上限、不转溢出护甲、不视为回复/失去/受伤
+  lib.xymyAdjustHp = async function (player, targetHp) {
+    if (!player || !player.isIn()) return { before: 0, after: 0, delta: 0 };
+    const before = player.hp;
+    const clamped = Math.min(player.maxHp, targetHp);
+    const delta = clamped - before;
+    if (delta !== 0) {
+      await player.changeHp(delta, false);
+      if (player.hp <= 0 && player.isIn()) {
+        await player.dying();
+      }
+    }
+    return { before, after: player.hp, delta };
+  };
+
+  // 共享“手牌数调整”：少则摸，多则弃
+  lib.xymyAdjustHand = async function (player, targetCount) {
+    if (!player || !player.isIn()) return { before: 0, after: 0, drew: 0, discarded: 0 };
+    const before = player.countCards("h");
+    const target = Math.max(0, targetCount);
+    let drew = 0;
+    let discarded = 0;
+    if (before < target) {
+      const r = await player.draw(target - before).forResult();
+      const got = Array.isArray(r) ? r : (r?.cards || []);
+      drew = got.length;
+    } else if (before > target) {
+      const d = await player.chooseToDiscard("h", before - target, true).forResult();
+      discarded = (d && d.cards) ? d.cards.length : 0;
+    }
+    return { before, after: player.countCards("h"), drew, discarded };
+  };
+
+  // 共享“单件装备失效 / 恢复”
+  lib.xymyDisableEquip = function (player, equipCard) {
+    if (!player || !equipCard) return false;
+    player.storage.xymy_disabled_equips = player.storage.xymy_disabled_equips || [];
+    if (!player.storage.xymy_disabled_equips.includes(equipCard)) {
+      player.storage.xymy_disabled_equips.push(equipCard);
+    }
+    if (!player.hasSkill("xymy_equip_disable_state", null, true, false)) {
+      player.addSkill("xymy_equip_disable_state");
+    }
+    player.markSkill("xymy_equip_disable_state");
+    return true;
+  };
+  lib.xymyRestoreEquip = function (player, equipCard) {
+    if (!player || !player.storage.xymy_disabled_equips) return false;
+    const idx = player.storage.xymy_disabled_equips.indexOf(equipCard);
+    if (idx < 0) return false;
+    player.storage.xymy_disabled_equips.splice(idx, 1);
+    if (!player.storage.xymy_disabled_equips.length) {
+      player.removeSkill("xymy_equip_disable_state");
+    } else {
+      player.markSkill("xymy_equip_disable_state");
+    }
+    return true;
+  };
+  lib.xymyGetDisabledEquips = function (player) {
+    if (!player || !player.storage.xymy_disabled_equips) return [];
+    const curE = new Set([...player.getVCards("e"), ...player.getCards("e")]);
+    player.storage.xymy_disabled_equips = player.storage.xymy_disabled_equips.filter((c) => curE.has(c));
+    return player.storage.xymy_disabled_equips.slice();
+  };
+
+  // 共享查询角色当前失效的技能列表（被 skillBlocker 封锁或带专属失效标记的技能）
+  const XYMY_SKILL_DISABLE_TEMP_MAP = {
+    xymy_rongxin_disabled: "xymy_rongxin",
+    xymy_shijing_disabled: "xymy_shijing",
+    xymy_jiushi_disabled: "xymy_jiushi",
+    xymy_heisuo_disabled: "xymy_heisuo",
+  };
+  lib.xymyGetDisabledSkills = function (player) {
+    if (!player) return [];
+    const out = [];
+    const rawSkills = player.getSkills(null, false, false) || [];
+    for (const sk of rawSkills) {
+      if (!sk || sk.startsWith("_")) continue;
+      const info = lib.skill[sk];
+      if (!info || info.charlotte || info.superCharlotte || info.equipSkill) continue;
+      if (get.is.blocked(sk, player)) out.add(sk);
+    }
+    for (const [tempSk, origSk] of Object.entries(XYMY_SKILL_DISABLE_TEMP_MAP)) {
+      if (player.hasSkill(tempSk, null, true, false) && player.hasSkill(origSk, null, true, false)) {
+        out.add(origSk);
+      }
+    }
+    // 兼顾莫斯提马等通过 storage 记录失效技能的方式
+    if (Array.isArray(player.storage.xymy_baishi_sealed)) {
+      for (const sk of player.storage.xymy_baishi_sealed) out.add(sk);
+    }
+    return out;
+  };
+
+  // 共享恢复角色 1 项失效技能
+  lib.xymyRestoreSkill = function (player, sk) {
+    if (!player || !sk) return false;
+    for (const [tempSk, origSk] of Object.entries(XYMY_SKILL_DISABLE_TEMP_MAP)) {
+      if (origSk === sk && player.hasSkill(tempSk, null, true, false)) {
+        player.removeSkill(tempSk);
+        return true;
+      }
+    }
+    if (Array.isArray(player.storage.xymy_baishi_sealed) && player.storage.xymy_baishi_sealed.includes(sk)) {
+      player.storage.xymy_baishi_sealed.remove(sk);
+      return true;
+    }
+    const blockers = (player.storage.skill_blocker || []).slice();
+    for (const b of blockers) {
+      if (b === "xymy_equip_disable_state") continue;
+      const fn = lib.skill[b]?.skillBlocker;
+      if (typeof fn === "function" && fn(sk, player)) {
+        player.removeSkill(b);
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // 共享标记上限判定与移去所有标记（统一触发 onMarkRemoved 回调：毒、柔光等）
+  lib.xymyHasCappedMark = function (player) {
+    if (!player) return false;
+    if ((player.storage.xymy_zhi || 0) >= 3) return true;
+    if (player.storage) {
+      for (const [k, v] of Object.entries(player.storage)) {
+        if (typeof v !== "number" || v <= 0) continue;
+        const cap = lib.skill[k]?.xymyMarkCap;
+        if (typeof cap === "number" && v >= cap) return true;
+      }
+    }
+    if (player.marks) {
+      for (const k of Object.keys(player.marks)) {
+        const cap = lib.skill[k]?.xymyMarkCap;
+        if (typeof cap === "number" && player.countMark(k) >= cap) return true;
+      }
+    }
+    return false;
+  };
+  lib.xymyCountAllMarks = function (player) {
+    if (!player) return 0;
+    let total = 0;
+    if ((player.storage.xymy_zhi || 0) > 0) total += player.storage.xymy_zhi;
+    if (player.marks) {
+      for (const k of Object.keys(player.marks)) {
+        if (k === "ghujia" || k === "xymy_exile_zone" || k === "xymy_xumou_zone") continue;
+        const cnt = player.countMark(k);
+        if (cnt > 0) total += cnt;
+      }
+    }
+    return total;
+  };
+  lib.xymyRemoveAllMarks = async function (target, actor) {
+    if (!target || !target.isIn()) return 0;
+    let totalRemoved = 0;
+    if ((target.storage.xymy_zhi || 0) > 0) {
+      totalRemoved += target.storage.xymy_zhi;
+      target.storage.xymy_zhi = 0;
+      target.unmarkSkill("xymy_rot_suolian_mark");
+    }
+    if (target.marks) {
+      for (const k of Object.keys(target.marks)) {
+        if (k === "ghujia" || k === "xymy_exile_zone" || k === "xymy_xumou_zone") continue;
+        const cnt = target.countMark(k);
+        if (cnt > 0) {
+          target.removeMark(k, cnt);
+          totalRemoved += cnt;
+          const hook = lib.skill[k]?.xymyOnMarkRemoved;
+          if (typeof hook === "function" && target.isIn()) {
+            await hook(target, cnt, actor);
+          }
+        }
+      }
+    }
+    return totalRemoved;
+  };
+
+  // 共享被动弃置判定（其他角色令该角色弃置牌）
+  lib.xymyIsPassiveDiscard = function (event) {
+    if (!event || !event.player) return false;
+    if (event.notBySelf) return true;
+    if (event.discarder && event.discarder !== event.player) return true;
+    const p1 = event.getParent();
+    if (p1 && p1.player && p1.player !== event.player) return true;
+    const p2 = event.getParent(2);
+    if (p1 && p1.name === "chooseToDiscard" && p2 && p2.player && p2.player !== event.player) return true;
+    return false;
+  };
+
+  // 共享获得牌读取（兼容 gainAfter 的 event.cards 与 loseAsyncAfter 的 event.getg）
+  lib.xymyGetGainedCards = function (event, player) {
+    if (!event || !player) return [];
+    if (typeof event.getg === "function") return event.getg(player) || [];
+    if (event.player === player && Array.isArray(event.cards)) return event.cards;
+    return [];
   };
 
   // 判断是否为“虚拟伤害牌”（无实体底牌的伤害类牌）
@@ -2359,6 +2828,26 @@ if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
     if (lib.skill) {
       Object.assign(lib.skill, skills);
       if (Array.isArray(lib.skill.global)) lib.skill.global.add("xymy_ying_rule");
+    }
+    // 放行满血时的 recover 事件进入 recoverBefore，使全局“溢出体力转护甲”(_xymy_overflow_hp_armor) 在满血回复时亦生效
+    if (lib.element && lib.element.Player && typeof lib.element.Player.prototype.recover === "function" && !lib.element.Player.prototype.recover._xymyOverflowWrapped) {
+      const origRecover = lib.element.Player.prototype.recover;
+      lib.element.Player.prototype.recover = function (...args) {
+        const next = origRecover.apply(this, args);
+        if (next && typeof next.filterStop === "function") {
+          next.filterStop = function () {
+            if (this.num <= 0) {
+              this.num = 0;
+              delete this.filterStop;
+              this.finish();
+              this._triggered = null;
+              return true;
+            }
+          };
+        }
+        return next;
+      };
+      lib.element.Player.prototype.recover._xymyOverflowWrapped = true;
     }
     if (lib.translate) Object.assign(lib.translate, translate);
   });
