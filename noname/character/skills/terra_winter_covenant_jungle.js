@@ -511,8 +511,8 @@ export const terraWinterCovenantJungleSkills = {
       const hasDmg = src.getCards("h").some((c) => isDamageClassCard(c));
       const guessedYes = pick.control.includes("有伤害类牌");
       if (hasDmg === guessedYes) {
-        game.log(victim, "声明正确！", src, "本回合仅能对", victim, "或", player, "不受次数限制地使用牌");
-        src.storage.xymy_chongkou_allow = [victim, player];
+        game.log(victim, "声明正确！", src, "本回合仅能对自己或", player, "不受次数限制地使用牌");
+        src.storage.xymy_chongkou_allow = [src, player];
         src.addTempSkill("xymy_chongkou_lock", { global: "phaseAfter" });
       } else {
         game.log(victim, "声明错误");
@@ -982,7 +982,7 @@ export const terraWinterCovenantJungleTranslate = {
   // 送葬人
   xymy_chongkou: "铳口收束",
   xymy_chongkou_lock: "铳口收束（限定目标）",
-  xymy_chongkou_info: "有角色受到伤害后，你可令受伤角色选择是否声明是否有可造成伤害的牌后，观看伤害来源的手牌；若声明正确，伤害来源本回合仅能对其或你不受次数限制的使用牌。",
+  xymy_chongkou_info: "有角色受到伤害后，你可令受伤角色选择是否声明是否有可造成伤害的牌后，观看伤害来源的手牌；若声明正确，伤害来源本回合仅能对其（伤害来源自己）或你不受次数限制的使用牌。",
   xymy_qingli: "清理协议",
   xymy_qingli_info: "回合技，包含你的伤害结算中，伤害来源可以熔铸X张牌并摸该牌目标数张牌，然后该牌伤害+X，若导致角色进入濒死状态，濒死角色跳过求桃直接恢复体力至1。（X为回合角色本回合使用牌数；首次令角色进入濒死时，「熔铸」变为「重铸」且变为锁定技）",
 
