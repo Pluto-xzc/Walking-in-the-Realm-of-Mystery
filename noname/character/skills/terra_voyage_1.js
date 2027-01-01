@@ -896,8 +896,8 @@ export const terraVoyage1Skills = {
         }
       }
     },
-    check(event, player) {
-      return player.hp < player.maxHp || player.hujia < 5;
+    check() {
+      return true;
     },
   },
 

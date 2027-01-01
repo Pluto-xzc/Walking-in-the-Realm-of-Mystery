@@ -1058,8 +1058,8 @@ export const terraVictoriaLeithanienSkills = {
       const minHp = Math.min(...game.filterPlayer().map((p) => p.hp));
       if (player.hp === minHp) {
         await player.draw(2);
-        // Q23：正常回复1点体力（满血时由全局溢出机制转护甲）
-        if (player.isIn()) await player.recover(1);
+        // 止颂【苦修】被动弃置分支明写“恢复1点溢出体力”
+        if (player.isIn()) await lib.xymyRecoverOverflow(player, 1);
       }
     },
   },

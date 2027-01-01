@@ -38,7 +38,7 @@
 - **判定区归属**：若技能未明确写「区域内」或「判定区」，角色判定区的牌**不属于该角色**，例如「弃置其一张牌」范围应为 `he`（手牌 + 装备区），不是 `hej`；「弃置场上一张牌」才为 `ej`。
 - **伤害类/非伤害类/目标类/一级类型定义**：严格以 `gamedata/qa/special.md` 为准；一级类型仅分为**基本、锦囊（含普通与延时锦囊）、装备**三类；**星神赐福不属于即时牌、伤害类牌及常规牌的类型统计**（已封装 `lib.xymyGetPrimaryType` / `lib.xymyIsInstantCard` / `lib.xymyIsDamageClassCard`）。
 - **同一武将共享未知数**：同一武将的多个技能中，若出现同名未知数（如一技能与二技能均有 `X` 或 `Y`），不论是否只在其中一个技能声明，均指代同一个未知数。
-- **溢出体力**：恢复体力溢出部分自动转化为等量护甲（已在 `xymy_deck.js` 的 `_xymy_overflow_hp_armor` 全局实现，并已在 `arenaReady` 放行满血时的 `Player.prototype.recover` `filterStop`，确保满血回复亦能溢出转护甲）。
+- **溢出体力（重要！严禁对普通回复触发）**：常规回复体力（【桃】、【桃园结义】、【药师】、九色鹿【渡苦】、白银狮子等所有未注明「溢出体力」的回复）**一律不转护甲**（满血无效果、超出上限浪费）。**只有明确写明「恢复 X 点溢出体力」或「多余回复值转护甲」的技能/牌**（如百炼嘉维尔、止颂【苦修】弃牌分支、格雷伊【静电释放】）才调用 `lib.xymyRecoverOverflow(player, num)`，将溢出部分转化为等量护甲。
 - **默认【闪闪】不可被印**：技能允许“视为使用或打出任意牌/基本牌/锦囊牌”时，默认排除【闪闪】、【影】与星神赐福（已封装 `lib.xymyGetPrintableCards`）。
 - **体力调整上限不溢出**：体力调整若目标值超过自身体力上限，未明说时调整至自身体力上限为止，不转溢出护甲（已封装 `lib.xymyAdjustHp` / `lib.xymyAdjustHand`）。
 - **复原武将牌**：遵循官方规则——翻回正面并重置连环（`turnOver(false)` + `link(false)`）。
@@ -78,7 +78,7 @@
 - `lib.xymyGetPrimaryType(card)` / `lib.xymyGetRawPrimaryType(card)` / `lib.xymyIsInstantCard(card)` / `lib.xymyIsDamageClassCard(card)`：统一牌类型判定（延时与普通锦囊同属 `trick`，星神赐福不计入；`GetRawPrimaryType` 专供 `mod.cardname`/`cardsuit`/`cardnumber` 防递归）。
 - `lib.xymyCreateYingCard()` / `lib.xymyIsYing(card, player)` / `lib.xymyRealGouyu(player, num)`：衍生牌【影】与实勾玉共享实现。
 - `lib.xymyIsVirtualDamageCard(event)` / `lib.xymyGetSeatRing()` / `lib.xymyGetShortestPaths(from, to)` / `lib.xymyChooseShortestPath(actor, from, to, label, scoreFn)`：虚拟伤害牌判定与座次环最短路径共享实现。
-- `lib.xymyGetTargetCategory(card, useRaw)` / `lib.xymyGetPrintableCards(opts)` / `lib.xymyAdjustHp(player, targetHp)` / `lib.xymyAdjustHand(player, targetCount)` / `lib.xymyGetGainedCards(event, player)` / `lib.xymyIsPassiveDiscard(event)`：按目标数分类、可印牌池（排除闪闪/影/赐福）、体力/手牌调整、兼容获牌读取与被动弃置判定。
+- `lib.xymyGetTargetCategory(card, useRaw)` / `lib.xymyGetPrintableCards(opts)` / `lib.xymyRecoverOverflow(player, num)` / `lib.xymyAdjustHp(player, targetHp)` / `lib.xymyAdjustHand(player, targetCount)` / `lib.xymyGetGainedCards(event, player)` / `lib.xymyIsPassiveDiscard(event)`：按目标数分类、可印牌池（排除闪闪/影/赐福）、溢出体力恢复（仅限明写溢出体力技能）、体力/手牌调整、兼容获牌读取与被动弃置判定。
 - `lib.xymyDisableEquip(player, eq)` / `lib.xymyRestoreEquip(player, eq)` / `lib.xymyGetDisabledEquips(player)` / `lib.xymyGetDisabledSkills(player)` / `lib.xymyRestoreSkill(player, sk)` / `lib.xymyHasCappedMark(player)` / `lib.xymyRemoveAllMarks(target, actor)`：单件装备失效恢复、失效技能统一查询恢复、上限标记判定与全标记移除联动回调（`xymyOnMarkRemoved`）。
 - `card._xymyVulcanSlot`（`noname/noname/get/index.js` 的 `get.subtype` 已支持）：支持将非装备牌临时置入指定装备栏位。
 
@@ -119,7 +119,7 @@
 31. **`event.getParent(name)` 未找到时返回真值 `{}`**：`getParent(level, forced)` 默认 `forced=false` 返回 `{}`（布尔为真！）；凡用于条件判断（`!event.getParent("phaseDraw", true)`）必须传第 2 参 **`true`** 才会返回 `undefined`。
 32. **`gainAfter` 无 `event.getg(player)`**：`getg` 仅在 `loseAsync` 上存在，`gain` 事件需读 `event.cards`（统一改用 `lib.xymyGetGainedCards(event, player)`）；同时 `player.give`/`顺手牵羊` 内部调 `owner.lose(..., getlx: false)` 并在 `gainAfter` 报告失牌，因此监听失牌必须包含 `global: ["gainAfter", "loseAsyncAfter", ...]`。
 33. **`arrangeTrigger` 按座次外层循环 & `locked` ≠ `forced`**：`global: "phaseEnd"` 按座次先后执行，若 A 依赖 B 在回合结束时弃的牌（如死芒【“生”予祝福】→【“死”赋恶诅】），后者必须挂在 `phaseAfter`（并将回合末记录清理放到下回合 `phaseBeginStart`）；另外 `locked: true` 仅表锁定技标签，触发技必须显式写 `forced: true` 否则 AI 默认取消。
-34. **满血 `player.recover` 被 `filterStop` 拦截**：原版 `recover` 在 `isHealthy()` 时直接 `finish()` 跳过 `recoverBefore`；已在 `xymy_deck.js` 的 `arenaReady` 中包装放行，确保满血回复正常触发溢出转护甲。
+34. **满血 `player.recover` 的 `filterStop` 与溢出体力隔离**：原版 `recover` 在 `isHealthy()` 时直接 `finish()` 跳过 `recoverBefore`；`xymy_deck.js` 仅对显式带 `_xymyOverflowRecover = true`（即通过 `lib.xymyRecoverOverflow(player, num)` 发起的「恢复溢出体力」）的事件放行满血 `recover` 并转护甲，常规 `player.recover(n)` 保持原版满血拦截且不转护甲。
 35. **`loseBefore` 无 `event.hs`**：`lose` 在内容执行中才填充 `event.hs` 并清除非 `eternal_` 的 `gaintag`（同时写入 `event.gaintag_map`）；在 `loseBefore` 快照手牌标记必须遍历 `event.cards` 并以 `get.position(c) === "h"` 过滤。
 36. **自定义事件派发必须用 `setContent("emptyEvent")`**：`game.createEvent(name, false)` 关闭了自动 `Before`/`After`，若配空函数 `async () => {}` 则完全不触发监听器；正确写法是 `ev.setContent("emptyEvent")`（`emptyEvent` 会直接 `await event.trigger(event.name)`），且事件名与监听器名称保持一致（如 `"xymyYinniAppear"`、`"xymyConcealAfter"`、`"xymyIgniteDiscardAfter"`）。
 37. **无视护甲用原生 `trigger.nohujia = true` & 禁止子技能嵌套 `group`**：`damage` 事件原生支持在 `damageBegin1` 设置 `trigger.nohujia = true` 无视目标护甲（切勿手动临时清零再恢复 `victim.hujia`）；另外 Noname 不会自动展开子技能内部的嵌套 `group`，所有子技能须直接平铺在父技能的 `group` 数组中。

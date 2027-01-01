@@ -881,7 +881,7 @@ export const terraWinterCovenantJungleSkills = {
       return Boolean(uc && uc.xymyLianjuHeal === event.source && event.source && event.source.isIn());
     },
     async content(event, trigger) {
-      await trigger.source.recover(2);
+      await lib.xymyRecoverOverflow(trigger.source, 2);
     },
   },
   xymy_pojun_mark: {
@@ -915,7 +915,7 @@ export const terraWinterCovenantJungleSkills = {
         if (diff < 0) {
           await player.chooseToDiscard("h", -diff, true);
         }
-        await player.recover(1);
+        await lib.xymyRecoverOverflow(player, 1);
       }
     },
     ai: {

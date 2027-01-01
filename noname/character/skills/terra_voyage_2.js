@@ -1351,7 +1351,7 @@ export const terraVoyage2Skills = {
       if (isLightning && player.isIn()) {
         const ask = await player.chooseBool("静电释放：判定的是【闪电】或【浮雷】，是否恢复2点溢出体力并摸两张牌？").set("ai", () => true).forResult();
         if (ask && ask.bool) {
-          await player.recover(2);
+          await lib.xymyRecoverOverflow(player, 2);
           if (player.isIn()) await player.draw(2);
         }
       }

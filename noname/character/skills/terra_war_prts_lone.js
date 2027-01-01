@@ -2039,18 +2039,12 @@ export const terraWarPrtsLoneSkills = {
       player.awakenSkill("xymy_guzangbujin");
       trigger.cancel();
 
-      // 跳过求桃，直接回复体力至3（超出体力上限按溢出转护甲）并减1点体力上限
-      if (player.hp < 3) {
-        const need = 3 - player.hp;
-        const canHp = Math.max(0, player.maxHp - player.hp);
-        if (canHp > 0) {
-          await player.recover(Math.min(need, canHp));
-        }
-        if (need > canHp) {
-          await player.changeHujia(need - canHp);
-        }
-        if (player.hp < Math.min(3, player.maxHp)) {
-          player.hp = Math.min(3, player.maxHp);
+      // 跳过求桃，直接回复体力至3（非溢出体力，不超过体力上限）并减1点体力上限
+      const targetHp = Math.min(3, player.maxHp);
+      if (player.hp < targetHp) {
+        await player.recover(targetHp - player.hp);
+        if (player.hp < targetHp) {
+          player.hp = targetHp;
           player.update();
         }
       }

@@ -1531,7 +1531,7 @@ const skills = {
     forced: true,
     silent: true,
     filter(event, player) {
-      return event.num > 0 && player.hp + event.num > player.maxHp;
+      return Boolean(event._xymyOverflowRecover) && event.num > 0 && player.hp + event.num > player.maxHp;
     },
     async content(event, trigger, player) {
       trigger._xymyReachedMaxHp = true;
@@ -2522,6 +2522,14 @@ if (typeof lib !== "undefined") {
     return out;
   };
 
+  // 共享“恢复溢出体力”：仅当技能/牌明确写明“溢出体力”或“多余回复值转护甲”时调用；常规回复体力（桃/桃园/药师/九色鹿等）不触发溢出转护甲
+  lib.xymyRecoverOverflow = async function (player, num = 1) {
+    if (!player || !player.isIn() || num <= 0) return;
+    const next = player.recover(num);
+    next._xymyOverflowRecover = true;
+    return await next;
+  };
+
   // 共享“体力调整”：不超过自身体力上限、不转溢出护甲、不视为回复/失去/受伤
   lib.xymyAdjustHp = async function (player, targetHp) {
     if (!player || !player.isIn()) return { before: 0, after: 0, delta: 0 };
@@ -3125,14 +3133,14 @@ if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
         lib.skill.global.add("xymy_dianran_mod");
       }
     }
-    // 放行满血时的 recover 事件进入 recoverBefore，使全局“溢出体力转护甲”(_xymy_overflow_hp_armor) 在满血回复时亦生效
+    // 仅当显式标记 _xymyOverflowRecover（“恢复溢出体力”）时放行满血 recover 进入 recoverBefore 转护甲；常规回复保持原版满血拦截
     if (lib.element && lib.element.Player && typeof lib.element.Player.prototype.recover === "function" && !lib.element.Player.prototype.recover._xymyOverflowWrapped) {
       const origRecover = lib.element.Player.prototype.recover;
       lib.element.Player.prototype.recover = function (...args) {
         const next = origRecover.apply(this, args);
         if (next && typeof next.filterStop === "function") {
           next.filterStop = function () {
-            if (this.num <= 0) {
+            if (this.num <= 0 || (this.player.isHealthy() && !this._xymyOverflowRecover)) {
               this.num = 0;
               delete this.filterStop;
               this.finish();
