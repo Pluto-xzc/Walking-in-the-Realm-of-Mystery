@@ -813,6 +813,27 @@ const cards = {
     },
   },
 
+  // ---------------- 衍生牌：知己知彼（凛御银灰专用） ----------------
+  xymy_zhijizhibi: {
+    fullskin: true,
+    type: "trick",
+    enable: true,
+    filterTarget(card, player, target) {
+      return target !== player;
+    },
+    async content(event, trigger, player) {
+      const target = event.target;
+      if (target.countCards("h") > 0) {
+        await player.viewHandcards(target);
+      }
+      await player.draw(1);
+    },
+    ai: {
+      basic: { order: 7.5, useful: 4.5, value: 6.5 },
+      result: { player: 1.5 },
+    },
+  },
+
   // ---------------- 倚天剑（武器，范围2） ----------------
   xymy_yitianjian: {
     fullskin: true,
@@ -1126,6 +1147,62 @@ const skills = {
       for (let i = 0; i < cnt; i++) {
         await player.draw(isLast ? 2 : 1);
       }
+    },
+  },
+
+  // ---------------- 共享蓄谋机制（罗宾及后续武将通用） ----------------
+  xymy_xumou_zone: {
+    marktext: "谋",
+    intro: {
+      name: "蓄谋牌",
+      content(st, p) {
+        const list = p.storage.xymy_xumou || [];
+        return list.length ? `共 ${list.length} 张（扣置于判定区，不可观看、不可移动）` : "无";
+      },
+    },
+  },
+  _xymy_xumou_prepare: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "phaseZhunbeiBegin" },
+    forced: true,
+    filter(event, player) {
+      return Array.isArray(player.storage.xymy_xumou) && player.storage.xymy_xumou.length > 0;
+    },
+    async content(event, trigger, player) {
+      const stack = player.storage.xymy_xumou;
+      const usedNames = new Set();
+      while (stack.length > 0 && player.isIn()) {
+        const c = stack.pop();
+        if (!c) continue;
+        if (usedNames.has(c.name) || !player.hasUseTarget(c)) {
+          // 同名限用1次或无法使用 → 弃置此牌及所有剩余蓄谋牌
+          const toDisc = [c, ...stack.splice(0)];
+          for (const dc of toDisc) {
+            delete dc._xymyFromXumou;
+            delete dc._xymyXumouOwner;
+          }
+          await game.cardsDiscard(toDisc);
+          game.log(player, "无法继续使用蓄谋牌，弃置了剩余", toDisc.length, "张蓄谋牌");
+          break;
+        }
+        usedNames.add(c.name);
+        c._xymyFromXumou = true;
+        c._xymyXumouOwner = player;
+        const u = await player.chooseUseTarget(c, true).forResult();
+        delete c._xymyFromXumou;
+        delete c._xymyXumouOwner;
+        if (!u || !u.bool) {
+          const toDisc = [c, ...stack.splice(0)];
+          for (const dc of toDisc) {
+            delete dc._xymyFromXumou;
+            delete dc._xymyXumouOwner;
+          }
+          await game.cardsDiscard(toDisc);
+          break;
+        }
+      }
+      if (!stack.length) player.unmarkSkill("xymy_xumou_zone");
     },
   },
 
@@ -1821,6 +1898,9 @@ const translate = {
 
   // 技能与标记完整中文译名（避免界面出现英文内部ID）
   xymy_exile_zone: "除外区",
+  xymy_xumou_zone: "蓄谋牌",
+  xymy_zhijizhibi: "知己知彼",
+  xymy_zhijizhibi_info: "出牌阶段，对一名其他角色使用。你观看其手牌，然后你摸一张牌。",
   xymy_diaoli_state: "调离",
   xymy_diaoli_state_info: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到本回合结束后调回。",
   xymy_xieling_pending: "挟令",
@@ -1867,6 +1947,23 @@ if (typeof lib !== "undefined") {
     }
     player.markSkill("xymy_exile_zone");
     game.log(player, "除外了", list.length, "张牌");
+    return list;
+  };
+
+  lib.xymyXumou = async function (target, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
+    if (!list.length) return [];
+    target.storage.xymy_xumou = target.storage.xymy_xumou || [];
+    const owner = get.owner(list[0]) || target;
+    await owner.lose(list, ui.special);
+    for (const c of list) {
+      if (c.removeGaintag) c.removeGaintag("xymy_mingzhi");
+      c._xymyFromXumou = true;
+      c._xymyXumouOwner = target;
+      target.storage.xymy_xumou.push(c);
+    }
+    target.markSkill("xymy_xumou_zone");
+    game.log(target, "蓄谋了", list.length, "张牌");
     return list;
   };
 

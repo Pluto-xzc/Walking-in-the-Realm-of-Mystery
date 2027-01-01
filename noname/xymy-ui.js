@@ -457,7 +457,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     if (isPlayer && playerOrBtn.marks) {
       const markItems = [];
       for (const [mkey, mnode] of Object.entries(playerOrBtn.marks)) {
-        if (!mkey || mkey === "ghujia" || mkey === "xymy_exile_zone") continue;
+        if (!mkey || mkey === "ghujia" || mkey === "xymy_exile_zone" || mkey === "xymy_xumou_zone") continue;
         if (mnode && mnode.style && mnode.style.display === "none") continue;
         let label = (lib.translate && lib.translate[mkey]) || "";
         let detail = "";
@@ -515,6 +515,13 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
             `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">明置手牌（${openCards.length} 张）</div>` +
             `<div class="xymy-ins-card-desc">${openCards.map((c) => { const m = cardMeta(c); return `${esc(m.suitChar)}${esc(m.numStr)}【${esc(m.title)}】`; }).join("、")}</div></div>`;
         }
+      }
+      // 蓄谋牌展示（对所有角色均不可观看，仅显示数量）
+      const xumou = playerOrBtn.storage && Array.isArray(playerOrBtn.storage.xymy_xumou) ? playerOrBtn.storage.xymy_xumou : [];
+      if (xumou.length) {
+        extraSecHtml +=
+          `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">蓄谋牌（${xumou.length} 张）</div>` +
+          `<div class="xymy-ins-card-desc">共 ${xumou.length} 张扣置于判定区（不可移动、对所有角色不可观看，准备阶段按后进先出使用）</div></div>`;
       }
       // 除外区展示（本人看具体牌，他人仅看数量）
       const exiled = playerOrBtn.storage && Array.isArray(playerOrBtn.storage.xymy_exile) ? playerOrBtn.storage.xymy_exile : [];

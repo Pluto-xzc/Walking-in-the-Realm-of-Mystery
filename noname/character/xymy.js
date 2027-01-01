@@ -1,6 +1,8 @@
 import { lib, game, ui, get, ai, _status } from "noname";
 import { terraHymnSkills, terraHymnTranslate } from "./skills/terra_hymn.js";
 import { terraWinterCovenantJungleSkills, terraWinterCovenantJungleTranslate } from "./skills/terra_winter_covenant_jungle.js";
+import { terraNovaSkills, terraNovaTranslate } from "./skills/terra_nova.js";
+import { terraKjeragSkills, terraKjeragTranslate } from "./skills/terra_kjerag.js";
 
 const characters = {
   "xymy_c001": {
@@ -109,7 +111,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_diancibo",
+      "xymy_kuosandianliu"
     ],
     "img": "../images/character/布丁.webp"
   },
@@ -119,7 +122,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_xudianchi",
+      "xymy_diannengguozai"
     ],
     "img": "../images/character/松果.webp"
   },
@@ -129,7 +133,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhuyili",
+      "xymy_guaiyimofang"
     ],
     "img": "../images/character/卡夫卡.webp"
   },
@@ -139,7 +144,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_qianqian",
+      "xymy_dajiayiqishang"
     ],
     "img": "../images/character/豆苗.webp",
     "hujia": 1
@@ -150,17 +156,19 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_xianjingduijiao",
+      "xymy_weikaifeng"
     ],
     "img": "../images/character/罗宾.webp"
   },
   "xymy_c015": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhouxuan",
+      "xymy_biange"
     ],
     "img": "../images/character/凛御银灰.webp"
   },
@@ -170,7 +178,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_rengongjiangxue",
+      "xymy_shezhi"
     ],
     "img": "../images/character/极光.webp",
     "hujia": 1
@@ -181,7 +190,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_fengxue",
+      "xymy_ziranzhenshe"
     ],
     "img": "../images/character/初雪.webp",
     "hujia": 1
@@ -192,7 +202,8 @@ const characters = {
     "hp": 6,
     "maxHp": 6,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_wuzhe",
+      "xymy_chuanqi"
     ],
     "img": "../images/character/锏.webp"
   },
@@ -3306,7 +3317,7 @@ if (typeof lib !== "undefined") {
     characterSort: {
       xymy: characterSort,
     },
-    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills),
-    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate),
+    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills),
+    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate),
   };
 });
