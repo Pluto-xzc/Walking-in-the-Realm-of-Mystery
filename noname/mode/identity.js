@@ -933,7 +933,8 @@ const identity = {
           game.over(true);
         }
       } else if (me.identity == "nei") {
-        if (game.players.length == 1 + game.players.filter((i) => i.identity == "commoner").length && me.isAlive()) {
+        const realAlive = game.players.filter((i) => !i._xymyIsSummon);
+        if (realAlive.length == 1 + realAlive.filter((i) => i.identity == "commoner").length && me.isAlive()) {
           game.over(true);
         } else {
           game.over(false);
@@ -966,9 +967,10 @@ const identity = {
           return true;
         }
       }
+      const realAlive = game.players.filter((i) => !i._xymyIsSummon);
       if (game.zhu.isAlive()) {
         return player.identity === "zhu" || player.identity === "zhong" || player.identity === "mingzhong" || player.identity === "commoner" && player.isAlive();
-      } else if (game.players.length == 1 + game.players.filter((i) => i.identity === "commoner").length && game.players[0].identity === "nei" || game.players[0].identity === "commoner") {
+      } else if (realAlive.length == 1 + realAlive.filter((i) => i.identity === "commoner").length && realAlive[0]?.identity === "nei" || realAlive[0]?.identity === "commoner") {
         return player.isAlive();
       } else {
         return player.identity === "fan" || player.identity === "commoner" && player.isAlive();
@@ -3044,6 +3046,7 @@ const identity = {
        * @returns { void }
        */
       dieAfter(source) {
+        if (this._xymyIsSummon) return;
         if (!this.identityShown && !this.storage.pszhaoluan_pending) {
           game.broadcastAll(
             (player, identity2, identity22) => {

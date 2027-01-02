@@ -11841,6 +11841,10 @@ class Library {
         }
         var player = lib.playerOL[this.id];
         if (player) {
+          if (!lib.node.torespond[player.playerid] && !(lib.node.waitForResult?.[player.playerid]?.length)) {
+            const sub = game.players.find((p) => p._xymySummoner === player && (lib.node.torespond[p.playerid] || lib.node.waitForResult?.[p.playerid]?.length));
+            if (sub) player = sub;
+          }
           player.unwait(result);
         }
       },
@@ -11853,6 +11857,10 @@ class Library {
         }
         var player = lib.playerOL[this.id];
         if (player) {
+          if (!lib.node.torespond[player.playerid] && !(lib.node.waitForResult?.[player.playerid]?.length)) {
+            const sub = game.players.find((p) => p._xymySummoner === player && (lib.node.torespond[p.playerid] || lib.node.waitForResult?.[p.playerid]?.length));
+            if (sub) player = sub;
+          }
           player.tempUnwait(result);
         }
       },

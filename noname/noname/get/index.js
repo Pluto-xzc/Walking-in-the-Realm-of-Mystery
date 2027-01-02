@@ -4492,10 +4492,10 @@ ${str}`);
     return ui.selected.buttons.length + ui.selected.cards.length + ui.selected.targets.length == 0;
   }
   population(identity) {
-    return identity == void 0 ? game.players.length + game.dead.length : game.players.filter((current) => current.identity == identity).length;
+    return identity == void 0 ? game.players.length + game.dead.length : game.players.filter((current) => !current._xymyIsSummon && current.identity == identity).length;
   }
   totalPopulation(identity) {
-    return identity == void 0 ? game.players.length + game.dead.length : game.players.concat(game.dead).filter((current) => current.identity == identity).length;
+    return identity == void 0 ? game.players.length + game.dead.length : game.players.concat(game.dead).filter((current) => !current._xymyIsSummon && current.identity == identity).length;
   }
   /**
    * @param { Card | VCard } item
@@ -6278,7 +6278,9 @@ ${str}`);
       return 0;
     }
     from = from._trueMe || from;
+    to = to._trueMe || to;
     arguments[0] = from;
+    arguments[1] = to;
     var att = CacheContext.requireCacheContext().get.rawAttitude.apply(this, arguments);
     if (from.isMad()) {
       att = -att;

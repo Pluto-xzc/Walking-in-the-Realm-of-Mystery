@@ -224,6 +224,100 @@ body.xymy-in-game #xymy-toolbar {
 .player.dead {
   filter: grayscale(0.85) opacity(0.68);
 }
+.player.out {
+  filter: saturate(0.45) opacity(0.58);
+}
+
+/* ==========================================================================
+ * 3.5 动态扩展座次（9人 / 10人）：延续 long2 顶部单弧排布，绝不与底排自己或相邻座位重叠
+ * ========================================================================== */
+#window #arena[data-number="9"] > .player:not([data-position="0"]) {
+  transform: none !important;
+  width: 102px !important;
+  height: 170px !important;
+}
+#window #arena[data-number="9"] > .player:not([data-position="0"]) > .hp,
+#window #arena[data-number="9"] > .player:not([data-position="0"]) > .identity,
+#window #arena[data-number="9"] > .player:not([data-position="0"]) > .count,
+#window #arena[data-number="10"] > .player:not([data-position="0"]) > .hp,
+#window #arena[data-number="10"] > .player:not([data-position="0"]) > .identity,
+#window #arena[data-number="10"] > .player:not([data-position="0"]) > .count {
+  left: calc(100% + 4px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="1"] {
+  top: 44px !important;
+  left: calc(100% - 106px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="2"] {
+  top: 14px !important;
+  left: calc(600% / 7 - 91px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="3"] {
+  top: 0 !important;
+  left: calc(500% / 7 - 76px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="4"] {
+  top: 0 !important;
+  left: calc(400% / 7 - 61px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="5"] {
+  top: 0 !important;
+  left: calc(300% / 7 - 46px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="6"] {
+  top: 0 !important;
+  left: calc(200% / 7 - 31px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="7"] {
+  top: 14px !important;
+  left: calc(100% / 7 - 15px) !important;
+}
+#window #arena[data-number="9"] > .player[data-position="8"] {
+  top: 44px !important;
+  left: 0 !important;
+}
+
+#window #arena[data-number="10"] > .player:not([data-position="0"]) {
+  transform: none !important;
+  width: 92px !important;
+  height: 154px !important;
+}
+#window #arena[data-number="10"] > .player[data-position="1"] {
+  top: 44px !important;
+  left: calc(100% - 96px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="2"] {
+  top: 14px !important;
+  left: calc(700% / 8 - 84px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="3"] {
+  top: 0 !important;
+  left: calc(600% / 8 - 72px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="4"] {
+  top: 0 !important;
+  left: calc(500% / 8 - 60px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="5"] {
+  top: 0 !important;
+  left: calc(400% / 8 - 48px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="6"] {
+  top: 0 !important;
+  left: calc(300% / 8 - 36px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="7"] {
+  top: 0 !important;
+  left: calc(200% / 8 - 24px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="8"] {
+  top: 14px !important;
+  left: calc(100% / 8 - 12px) !important;
+}
+#window #arena[data-number="10"] > .player[data-position="9"] {
+  top: 44px !important;
+  left: 0 !important;
+}
 
 /* 铁索连环（横置状态）：仅武将立绘图片轻斜 -4.5° + 琥珀细框，名字/血条/身份/装备均保持端正 */
 .player.linked,

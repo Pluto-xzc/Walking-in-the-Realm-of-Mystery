@@ -123,6 +123,9 @@
 35. **`loseBefore` 无 `event.hs`**：`lose` 在内容执行中才填充 `event.hs` 并清除非 `eternal_` 的 `gaintag`（同时写入 `event.gaintag_map`）；在 `loseBefore` 快照手牌标记必须遍历 `event.cards` 并以 `get.position(c) === "h"` 过滤。
 36. **自定义事件派发必须用 `setContent("emptyEvent")`**：`game.createEvent(name, false)` 关闭了自动 `Before`/`After`，若配空函数 `async () => {}` 则完全不触发监听器；正确写法是 `ev.setContent("emptyEvent")`（`emptyEvent` 会直接 `await event.trigger(event.name)`），且事件名与监听器名称保持一致（如 `"xymyYinniAppear"`、`"xymyConcealAfter"`、`"xymyIgniteDiscardAfter"`）。
 37. **无视护甲用原生 `trigger.nohujia = true` & 禁止子技能嵌套 `group`**：`damage` 事件原生支持在 `damageBegin1` 设置 `trigger.nohujia = true` 无视目标护甲（切勿手动临时清零再恢复 `victim.hujia`）；另外 Noname 不会自动展开子技能内部的嵌套 `group`，所有子技能须直接平铺在父技能的 `group` 数组中。
+38. **动态召唤随从必须用 `game.addPlayerOL` / `game.removePlayerOL`**：严禁调用已废弃的 `game.addFellow` / `game.removePlayer`（不更新 `ui.arena.setNumber`、不顺移原角色 `dataset.position`、不广播联机客户端会导致重叠与客机错乱）；移除随从前必须先归还 `game.me` 操控权并 `delete osti.ws`（避免 `removePlayerOL` 把召唤者客户端移入旁观队列），且必须在 `arenaReady` 注册召唤武将保证客机渲染正常。
+39. **休整唤醒必须走原生 `player.rest({ type: "round", count: 1 })`**：处于 `.out`（休整/移出游戏）的角色不会触发未声明 `forceOut: true` 的 `phaseBegin` 触发器；使用原生 `rest({ type: "round", count: 1 })` 会由内置 `_rest_return`（带 `forceOut: true`）在下一个**额定回合**的 `phaseBefore` 自动调用 `restEnd()` 复活（且不会在他人回合或额外回合误醒）；离场时须同步清理 `_status._rest_return[playerid]`。
+40. **随从胜负隔离与 9～10 座布局**：随从角色标记 `_xymyIsSummon = true`、`_xymySummoner = summoner`、`_trueMe = summoner`、`identity = "xymy_summon"`；已在 `noname/noname/get/index.js`（`population` / `attitude`）、`noname/noname/library/index.js`（联机 `result`/`tempResult` 代理回传）、`mode/{identity,doudizhu,versus}.js`（胜负与 `dieAfter` 跳过）和 `xymy-theme.css`（`data-number="9"/"10"` 顶部单弧坐标）统一支持。
 
 ---
 

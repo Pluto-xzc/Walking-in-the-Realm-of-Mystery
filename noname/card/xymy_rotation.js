@@ -151,9 +151,216 @@ function registerOstiCharacter() {
       img: "../images/excards/奥斯提.webp",
       isUnseen: true,
     };
+  }
+  if (lib.translate) {
     lib.translate.xymy_osti = "奥斯提";
+    lib.translate.xymy_summon = "从";
+    lib.translate.xymy_summon2 = "随从";
   }
 }
+
+function getAllActiveOstis() {
+  return game.players.concat(game.dead).filter((p) => p && p._xymyIsSummon && !p.removed);
+}
+
+function getSummonerOstis(summoner, onlyActive = false) {
+  return getAllActiveOstis().filter((p) => {
+    if (p._xymySummoner !== summoner) return false;
+    if (onlyActive) return p.isIn() && !p.isRest();
+    return true;
+  });
+}
+
+function getLaishengEquips(player) {
+  if (!player || player.isDead() || player.removed) return [];
+  const out = [];
+  const seen = new Set();
+  if (typeof player.getVCards === "function") {
+    for (const v of player.getVCards("e")) {
+      if (v && v.name === "xymy_rot_laisheng") {
+        const entity = (Array.isArray(v.cards) && v.cards[0]) || v;
+        if (!seen.has(entity)) {
+          seen.add(entity);
+          out.push(entity);
+        }
+      }
+    }
+  }
+  if (typeof player.getCards === "function") {
+    for (const c of player.getCards("e")) {
+      if (c && c.name === "xymy_rot_laisheng" && !seen.has(c)) {
+        seen.add(c);
+        out.push(c);
+      }
+    }
+  }
+  return out;
+}
+
+function refreshOstiLabels(summoner) {
+  if (!summoner) return;
+  const list = getSummonerOstis(summoner, false);
+  const multi = list.length > 1;
+  list.forEach((osti, idx) => {
+    const label = multi ? `奥斯提${idx + 1}号` : "奥斯提";
+    game.broadcastAll((p, text) => {
+      p._xymyOstiLabel = text;
+      if (p.node && p.node.name) {
+        p.node.name.innerHTML = text;
+      }
+    }, osti, label);
+  });
+}
+
+function syncOstiControl(actor, summoner) {
+  if (!actor || !summoner || summoner.isDead() || summoner.removed) return;
+  // 1. 联机远端召唤者（客机控制自己的奥斯提与本体切换）
+  if (_status.connectMode && summoner.isOnline2 && summoner.isOnline2()) {
+    for (const o of getSummonerOstis(summoner, false)) {
+      o.ws = summoner.ws;
+      o.isAuto = summoner.isAuto;
+    }
+    if (summoner._xymyRemoteControlled !== actor) {
+      summoner._xymyRemoteControlled = actor;
+      summoner.send((target) => {
+        if (target && game.me !== target && typeof game.swapControl === "function") {
+          game.swapControl(target);
+        }
+      }, actor);
+    }
+    return;
+  }
+  // 2. 本地召唤者（单机或联机房主）
+  const isLocalMaster = summoner === game.me || (game.me && game.me._xymySummoner === summoner);
+  if (isLocalMaster && !_status.auto && game.me !== actor && typeof game.swapControl === "function") {
+    game.swapControl(actor);
+  }
+}
+
+async function dismissOsti(osti) {
+  if (!osti || osti.removed || osti._xymyDismissing) return;
+  osti._xymyDismissing = true;
+  const summoner = osti._xymySummoner;
+
+  // 先交回操控权并解绑 ws，防止 removePlayerOL 把召唤者客户端误塞入旁观队列或切掉房主视角
+  if (summoner) {
+    if (game.me === osti && summoner.isAlive() && !summoner.removed && typeof game.swapControl === "function") {
+      game.swapControl(summoner);
+    }
+    if (_status.connectMode && summoner.isOnline2 && summoner.isOnline2() && summoner._xymyRemoteControlled === osti) {
+      summoner._xymyRemoteControlled = summoner;
+      summoner.send((target) => {
+        if (target && game.me !== target && typeof game.swapControl === "function") {
+          game.swapControl(target);
+        }
+      }, summoner);
+    }
+  }
+  delete osti.ws;
+  if (lib.node && lib.node.torespondtimeout && lib.node.torespondtimeout[osti.playerid]) {
+    clearTimeout(lib.node.torespondtimeout[osti.playerid]);
+    delete lib.node.torespondtimeout[osti.playerid];
+  }
+  if (lib.node && lib.node.torespond) {
+    delete lib.node.torespond[osti.playerid];
+  }
+
+  // 清除休整记录与卡牌绑定
+  game.broadcastAll((id) => {
+    if (_status._rest_return) delete _status._rest_return[id];
+  }, osti.playerid);
+  if (osti._xymyLaishengCard && osti._xymyLaishengCard._xymyBoundOsti === osti) {
+    delete osti._xymyLaishengCard._xymyBoundOsti;
+  }
+  delete osti._xymyLaishengCard;
+
+  if (typeof game.removePlayerOL === "function") {
+    await game.removePlayerOL(osti, { animate: false });
+  } else {
+    game.removePlayer(osti);
+  }
+  game.log(osti, "离开了游戏");
+
+  if (summoner && !summoner.removed) {
+    const rem = getSummonerOstis(summoner, false);
+    if (rem.length === 0) {
+      summoner.removeSkill("xymy_osti_master_ctrl");
+    } else {
+      refreshOstiLabels(summoner);
+    }
+  }
+}
+
+async function cleanupOrphanOstis() {
+  const list = getAllActiveOstis();
+  for (const osti of list) {
+    if (!osti || osti.removed || osti._xymyDismissing) continue;
+    const summoner = osti._xymySummoner;
+    const equipped = getLaishengEquips(summoner);
+    const bound = osti._xymyLaishengCard;
+    const stillBound = bound ? equipped.includes(bound) : equipped.length > 0;
+    if (!summoner || summoner.isDead() || summoner.removed || !stillBound) {
+      await dismissOsti(osti);
+    }
+  }
+}
+
+async function ostiEnterRest(osti) {
+  if (!osti || osti.removed || osti._xymyDismissing || osti._xymyEnteringRest || osti.isRest()) return;
+  osti._xymyEnteringRest = true;
+  try {
+    const summoner = osti._xymySummoner;
+    if (summoner && summoner.isAlive() && !summoner.removed) {
+      syncOstiControl(summoner, summoner);
+    }
+    // Q2：全部弃置清零（弃置区域内所有牌、清空护甲、复原翻面与连环）
+    const allCards = osti.getCards("hej");
+    if (allCards.length) {
+      await osti.discard(allCards);
+    }
+    const exps = osti.getCards("x");
+    if (exps.length) {
+      await osti.loseToDiscardpile(exps);
+    }
+    if (osti.isTurnedOver && osti.isTurnedOver()) {
+      await osti.turnOver(false);
+    }
+    if (osti.isLinked && osti.isLinked()) {
+      await osti.link(false);
+    }
+    game.broadcastAll((p) => {
+      p.hujia = 0;
+      p.maxHp = 1;
+      p.hp = 1;
+      p.update();
+    }, osti);
+    game.log(osti, "触发法则技：弃置区域内所有牌并清空护甲，恢复所有体力，休整至下个额定回合开始前");
+    await osti.rest({ type: "round", count: 1 });
+  } finally {
+    osti._xymyEnteringRest = false;
+  }
+}
+
+const OSTY_CHOOSE_TRIGGERS = [
+  "chooseToUseBegin",
+  "chooseToRespondBegin",
+  "chooseToDiscardBegin",
+  "chooseToCompareBegin",
+  "chooseButtonBegin",
+  "chooseCardBegin",
+  "chooseTargetBegin",
+  "chooseCardTargetBegin",
+  "chooseControlBegin",
+  "chooseBoolBegin",
+  "choosePlayerCardBegin",
+  "discardPlayerCardBegin",
+  "gainPlayerCardBegin",
+  "chooseToMoveBegin",
+  "chooseToGiveBegin",
+  "chooseToGuanxingBegin",
+  "chooseButtonTargetBegin",
+  "chooseNumbersBegin",
+];
 
 const cards = {
   /* ========================================================================
@@ -705,7 +912,7 @@ const cards = {
   },
   xymy_rot_laisheng: {
     fullskin: true, type: "equip", subtype: "equip5", subtypes: ["equip2", "equip5"],
-    skills: ["xymy_rot_laisheng_summon", "xymy_rot_laisheng_armor", "xymy_rot_laisheng_leave"],
+    skills: ["xymy_rot_laisheng_summon", "xymy_rot_laisheng_armor"],
     ai: { basic: { equipValue: 8 } },
   },
   xymy_rot_meiyun: {
@@ -1780,119 +1987,258 @@ const skills = {
     },
   },
 
-  // ---- 来生 + 召唤奥斯提（完整法则技） ----
+  // ---- 来生 + 召唤奥斯提（完整法则技、单机+联机操控、原生休整、按实体牌唯一绑定） ----
   xymy_rot_laisheng_summon: {
     equipSkill: true,
     trigger: { player: "equipAfter" },
     forced: true,
-    filter(event) { return event.card?.name === "xymy_rot_laisheng"; },
+    filter(event) {
+      return event.card?.name === "xymy_rot_laisheng" || Boolean(event.cards && event.cards.some((c) => c.name === "xymy_rot_laisheng"));
+    },
     async content(event, trigger, player) {
       registerOstiCharacter();
-      if (player.storage.xymy_osti && player.storage.xymy_osti.isIn()) return;
+      await cleanupOrphanOstis();
+
+      const equipped = getLaishengEquips(player);
+      const triggerEntity = (trigger.cards && trigger.cards.find((c) => c.name === "xymy_rot_laisheng")) || (trigger.card?.cards && trigger.card.cards[0]) || trigger.card;
+      const bindCard = (triggerEntity && equipped.includes(triggerEntity)) ? triggerEntity : equipped.find((c) => !(c._xymyBoundOsti && !c._xymyBoundOsti.removed));
+
+      // 防止同一张【来生】或双栏事件重复召唤多个奥斯提
+      if (!bindCard) return;
+      if (bindCard._xymyBoundOsti && !bindCard._xymyBoundOsti.removed) return;
+      if (getSummonerOstis(player, false).length >= equipped.length) return;
+
       const side = await player.chooseControl("下家位置", "上家位置").set("prompt", "来生：选择召唤【奥斯提】的位置").set("ai", () => "下家位置").forResult();
-      try {
-        const pos = side.control === "上家位置" ? player.getPrevious() : player;
-        const fellow = game.addFellow(pos.dataset.position ? Number(pos.dataset.position) + 1 : 1, "xymy_osti");
-        if (fellow) {
-          fellow.identity = player.identity;
-          fellow.side = player.side;
-          fellow.storage.xymy_summoner = player;
-          player.storage.xymy_osti = fellow;
-          game.log(player, "召唤了", fellow);
+      const isNext = side?.control !== "上家位置";
+
+      const fellow = await game.addPlayerOL(player, "xymy_osti", null, isNext, { source: player, animate: false });
+      if (!fellow) return;
+
+      game.broadcastAll((f, s) => {
+        f._xymyIsSummon = true;
+        f._xymySummoner = s;
+        f._trueMe = s;
+        f.side = s.side;
+        f.identity = "xymy_summon";
+        f.identityShown = true;
+        f.setIdentity("xymy_summon");
+        if (f.node && f.node.identity && f.node.identity.firstChild) {
+          f.node.identity.firstChild.innerHTML = "从";
         }
-      } catch (e) {
-        // 回退：若当前模式不支持动态加座，则以护甲镜像代替
-        await player.changeHujia(2);
+        f.hp = 1;
+        f.maxHp = 1;
+        f.hujia = 0;
+        f.update();
+      }, fellow, player);
+
+      bindCard._xymyBoundOsti = fellow;
+      fellow._xymyLaishengCard = bindCard;
+      if (_status.connectMode && player.isOnline2 && player.isOnline2()) {
+        fellow.ws = player.ws;
+        fellow.isAuto = player.isAuto;
       }
+      if (!player.hasSkill("xymy_osti_master_ctrl", null, true, false)) {
+        player.addSkill("xymy_osti_master_ctrl");
+      }
+      refreshOstiLabels(player);
+      game.log(player, "于", isNext ? "下家" : "上家", "召唤了", fellow);
     },
   },
   xymy_rot_laisheng_armor: {
     equipSkill: true,
     enable: "phaseUse",
-    usable: 1,
     filterCard: true,
     selectCard: 2,
     position: "he",
     filter(event, player) {
-      return player.countCards("he") >= 2 && Boolean(player.storage.xymy_osti && player.storage.xymy_osti.isIn());
+      return player.countCards("he") >= 2 && getSummonerOstis(player, true).length > 0;
     },
-    prompt: "来生：弃置两张牌令“奥斯提”获得2点护甲",
+    check(card) {
+      if (card && card.name === "xymy_rot_laisheng") return -10;
+      return 5 - get.value(card);
+    },
+    prompt: "来生：弃置两张牌（含装备区）令“奥斯提”获得2点护甲（不限次数）",
     async content(event, trigger, player) {
-      const osti = player.storage.xymy_osti;
-      if (osti && osti.isIn()) await osti.changeHujia(2);
+      // 若弃置的牌包含【来生】，其离场钩子已在弃牌阶段先令对应奥斯提离场
+      await cleanupOrphanOstis();
+      const actives = getSummonerOstis(player, true);
+      if (!actives.length) return;
+      let target = actives[0];
+      if (actives.length > 1) {
+        const res = await player.chooseTarget(1, "来生：选择一名未休整的奥斯提获得2点护甲", (c, p, t) => actives.includes(t), true).set("ai", (t) => 5 - t.hujia).forResult();
+        if (res && res.bool && res.targets?.length) target = res.targets[0];
+      }
+      if (target && target.isIn() && !target.isRest() && !target.removed) {
+        await target.changeHujia(2);
+      }
+    },
+    ai: {
+      order: 4,
+      result: {
+        player(player) {
+          const actives = getSummonerOstis(player, true);
+          if (!actives.some((o) => o.hujia < 5)) return 0;
+          return player.countCards("h") >= 3 ? 1 : 0;
+        },
+      },
     },
   },
-  xymy_rot_laisheng_leave: {
-    trigger: { player: "loseAfter", global: ["equipAfter", "loseAsyncAfter"] },
+  _xymy_osti_lifecycle_guard: {
+    charlotte: true,
+    superCharlotte: true,
+    forceDie: true,
+    forceOut: true,
     forced: true,
+    silent: true,
+    priority: 180,
+    trigger: {
+      player: ["loseAfter", "equipAfter", "gainAfter", "dieAfter", "addJudgeAfter", "addToExpansionAfter"],
+      global: ["loseAsyncAfter"],
+    },
     filter(event, player) {
-      const evtl = event.getl ? event.getl(player) : null;
-      return Boolean(evtl && evtl.es && evtl.es.some((c) => c.name === "xymy_rot_laisheng"));
+      if (event.name === "loseAsync" && player !== game.players[0]) return false;
+      return getAllActiveOstis().length > 0;
+    },
+    async content() {
+      await cleanupOrphanOstis();
+    },
+  },
+  xymy_osti_master_ctrl: {
+    charlotte: true,
+    superCharlotte: true,
+    firstDo: true,
+    forced: true,
+    silent: true,
+    popup: false,
+    priority: 200,
+    forceDie: true,
+    trigger: { player: OSTY_CHOOSE_TRIGGERS },
+    filter(event, player) {
+      if (event.autochoose && event.autochoose()) return false;
+      if (lib.filter.wuxieSwap(event)) return false;
+      return getSummonerOstis(player, false).length > 0;
     },
     async content(event, trigger, player) {
-      const osti = player.storage.xymy_osti;
-      if (osti && osti.isIn()) {
-        game.removePlayer(osti);
-        game.log(osti, "离开了游戏");
-      }
-      delete player.storage.xymy_osti;
+      syncOstiControl(player, player);
     },
   },
   xymy_osti_rule: {
     charlotte: true,
     superCharlotte: true,
-    group: ["xymy_osti_maxhp", "xymy_osti_dying", "xymy_osti_wake", "xymy_osti_guard"],
+    group: [
+      "xymy_osti_maxhp",
+      "xymy_osti_maxhp_fix",
+      "xymy_osti_dying",
+      "xymy_osti_die",
+      "xymy_osti_guard",
+      "xymy_osti_control",
+      "xymy_osti_phase_end_ctrl",
+    ],
   },
   xymy_osti_maxhp: {
     charlotte: true,
     superCharlotte: true,
-    trigger: { player: "changeMaxHpBefore" },
+    trigger: { player: ["changeMaxHpBefore", "loseMaxHpBefore", "gainMaxHpBefore"] },
+    priority: 200,
     forced: true,
     async content(event, trigger, player) {
       trigger.cancel();
+      if (player.maxHp !== 1) {
+        player.maxHp = 1;
+        if (player.hp > 1) player.hp = 1;
+        player.update();
+      }
+    },
+  },
+  xymy_osti_maxhp_fix: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: ["changeMaxHpAfter", "changeHpAfter"] },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return player.maxHp !== 1 || player.hp > 1;
+    },
+    async content(event, trigger, player) {
       player.maxHp = 1;
+      if (player.hp > 1) player.hp = 1;
+      player.update();
     },
   },
   xymy_osti_dying: {
     charlotte: true,
     superCharlotte: true,
-    trigger: { player: "dyingBegin" },
-    priority: 100,
+    trigger: { player: "dyingBefore" },
+    priority: 200,
     forced: true,
     async content(event, trigger, player) {
       trigger.cancel();
-      player.hp = player.maxHp;
-      player.update();
-      player.storage.xymy_osti_rest = true;
-      player.addTempSkill("xymy_diaoli_state", { player: "phaseBegin" });
-      game.log(player, "触发法则技：恢复所有体力并进入休整至下个额定回合开始");
+      await ostiEnterRest(player);
     },
   },
-  xymy_osti_wake: {
+  xymy_osti_die: {
     charlotte: true,
     superCharlotte: true,
-    trigger: { player: "phaseBegin" },
+    trigger: { player: "dieBefore" },
+    priority: 200,
     forced: true,
     filter(event, player) {
-      return Boolean(player.storage.xymy_osti_rest);
+      return !player._xymyDismissing;
     },
     async content(event, trigger, player) {
-      player.storage.xymy_osti_rest = false;
-      player.removeSkill("xymy_diaoli_state");
+      trigger.cancel();
+      await ostiEnterRest(player);
     },
   },
   xymy_osti_guard: {
     charlotte: true,
     superCharlotte: true,
     trigger: { global: "damageBefore" },
+    priority: 200,
     forced: true,
     filter(event, player) {
-      const summoner = player.storage.xymy_summoner;
-      return Boolean(summoner && event.player === summoner && !player.storage.xymy_osti_rest && player.isIn());
+      const summoner = player._xymySummoner;
+      return Boolean(summoner && event.player === summoner && player.isIn() && !player.isRest() && !player.removed && !event._xymyOstiGuarded);
     },
     async content(event, trigger, player) {
+      trigger._xymyOstiGuarded = true;
       trigger.player = player;
-      game.log(player, "为召唤者代受了此次伤害");
+      game.log(player, "为", player._xymySummoner, "代受了此次伤害");
+    },
+  },
+  xymy_osti_control: {
+    charlotte: true,
+    superCharlotte: true,
+    firstDo: true,
+    forced: true,
+    silent: true,
+    popup: false,
+    priority: 200,
+    forceDie: true,
+    trigger: { player: OSTY_CHOOSE_TRIGGERS },
+    filter(event, player) {
+      if (event.autochoose && event.autochoose()) return false;
+      if (lib.filter.wuxieSwap(event)) return false;
+      const summoner = player._xymySummoner;
+      return Boolean(summoner && !summoner.removed && summoner.isAlive());
+    },
+    async content(event, trigger, player) {
+      syncOstiControl(player, player._xymySummoner);
+    },
+  },
+  xymy_osti_phase_end_ctrl: {
+    charlotte: true,
+    superCharlotte: true,
+    forced: true,
+    silent: true,
+    forceOut: true,
+    trigger: { player: ["phaseAfter", "rest"] },
+    filter(event, player) {
+      const summoner = player._xymySummoner;
+      return Boolean(summoner && !summoner.removed && summoner.isAlive());
+    },
+    async content(event, trigger, player) {
+      syncOstiControl(player._xymySummoner, player._xymySummoner);
     },
   },
 
@@ -2076,12 +2422,18 @@ const translate = {
   xymy_rotation: "轮换牌组",
   xymy_blessing: "星神赐福",
   xymy_osti: "奥斯提",
+  xymy_summon: "从",
+  xymy_summon2: "随从",
   xymy_osti_rule: "法则技",
   xymy_osti_maxhp: "法则技",
+  xymy_osti_maxhp_fix: "法则技",
   xymy_osti_dying: "法则技",
-  xymy_osti_wake: "法则技",
+  xymy_osti_die: "法则技",
   xymy_osti_guard: "法则技",
-  xymy_osti_rule_info: "你的体力上限始终为1；你的回合由召唤者操控；你没有濒死结算，死亡时改为恢复所有体力并休整至下个额定回合开始；你不于休整期间，召唤者受到的所有伤害由你代受。",
+  xymy_osti_control: "法则技",
+  xymy_osti_phase_end_ctrl: "法则技",
+  xymy_osti_master_ctrl: "奥斯提操控",
+  xymy_osti_rule_info: "法则技，你的体力上限始终为1；你的所有操作由召唤者操控；你没有濒死结算，死亡时改为弃置区域内所有牌、清空护甲并恢复所有体力，直到你的下个额定回合开始前休整；你不于休整期间，召唤者受到的所有伤害由你代受。",
 
   // 星神赐福
   xymy_rot_ix: "IX", xymy_rot_ix_info: "星神赐福。对一名角色使用或打出的一张牌使用。那张牌的效果无效。",
@@ -2233,8 +2585,7 @@ const translate = {
   xymy_rot_emo_unlimited: "恶魔之焰（无限制）",
   xymy_rot_laisheng_summon: "来生",
   xymy_rot_laisheng_armor: "来生（赐甲）",
-  xymy_rot_laisheng_armor_info: "出牌阶段限一次，弃置两张牌令“奥斯提”获得2点护甲。",
-  xymy_rot_laisheng_leave: "来生",
+  xymy_rot_laisheng_armor_info: "出牌阶段，弃置两张牌（含装备区）令未休整的“奥斯提”获得2点护甲。",
   xymy_rot_zhanhuozhujiu_put: "战火铸就",
   xymy_rot_zhanhuozhujiu_put_info: "出牌阶段，展示并将至少2张牌置于【战火铸就】上，若含伤害类牌则摸1张。",
   xymy_rot_zhanhuo_mark: "铸",
@@ -2245,6 +2596,12 @@ const translate = {
   xymy_rot_zhiliang_nextloss: "至亮之焰（额外失血）",
   xymy_rot_zhiliang_nextloss_info: "下次体力减少时额外失去1点体力。",
 };
+
+if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
+  lib.arenaReady.push(function () {
+    registerOstiCharacter();
+  });
+}
 
 const type = "card";
 const xymy_rotation = {

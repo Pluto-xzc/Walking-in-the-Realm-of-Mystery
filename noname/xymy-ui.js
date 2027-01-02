@@ -441,7 +441,12 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
     if (isPlayer) {
       if (playerOrBtn.isLinked && playerOrBtn.isLinked()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(217,119,6,0.14);color:#b45309;">横置</span>');
       if (playerOrBtn.isTurnedOver && playerOrBtn.isTurnedOver()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(124,58,237,0.14);color:#6d28d9;">翻面</span>');
-      if (playerOrBtn._xymyDiaoli) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(100,116,139,0.18);color:#334155;">调离</span>');
+      if (playerOrBtn.isRest && playerOrBtn.isRest()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(14,165,233,0.16);color:#0369a1;">休整中</span>');
+      else if (playerOrBtn._xymyDiaoli) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(100,116,139,0.18);color:#334155;">调离</span>');
+      if (playerOrBtn._xymySummoner) {
+        const sName = (get && get.translation(playerOrBtn._xymySummoner)) || "";
+        if (sName) statusPills.push(`<span class="xymy-ins-pill" style="background:rgba(124,58,237,0.14);color:#6d28d9;">召唤者：${esc(sName)}</span>`);
+      }
       if (playerOrBtn.isDead && playerOrBtn.isDead()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(217,48,37,0.14);color:#c81e1e;">已阵亡</span>');
     }
 

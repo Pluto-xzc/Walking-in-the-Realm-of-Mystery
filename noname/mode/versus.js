@@ -8200,7 +8200,7 @@ const versus = {
           } else if (_status.mode === "two") {
             let friend;
             for (const current of game.players) {
-              if (current.side === this.side) {
+              if (!current._xymyIsSummon && current.side === this.side) {
                 friend = current;
                 break;
               }
@@ -8287,6 +8287,7 @@ const versus = {
         }
       },
       dieAfter: function(source) {
+        if (this._xymyIsSummon) return;
         if (_status.connectMode) {
           if (_status.mode === "1v1" || _status.mode === "3v3") {
             game.broadcastAll((dead) => {
@@ -8314,7 +8315,7 @@ const versus = {
             if (_status.replacetwo) ;
             let friend;
             for (const current of game.players) {
-              if (current.side === this.side) {
+              if (!current._xymyIsSummon && current.side === this.side) {
                 friend = current;
                 break;
               }
@@ -8387,7 +8388,7 @@ const versus = {
           } else if (_status.mode === "two") {
             let friend;
             for (const current of game.players) {
-              if (current.side === this.side) {
+              if (!current._xymyIsSummon && current.side === this.side) {
                 friend = current;
                 break;
               }

@@ -376,7 +376,7 @@ const doudizhu = {
     checkResult() {
       const me = game.me._trueMe || game.me;
       if (game.zhu.isAlive()) {
-        if (_status.mode !== "online" && (_status.mode !== "binglin" || game.roundNumber < 3) && game.players.length > 1) {
+        if (_status.mode !== "online" && (_status.mode !== "binglin" || game.roundNumber < 3) && game.players.filter((i) => !i._xymyIsSummon).length > 1) {
           return;
         }
         game.over(me === game.zhu);
@@ -2190,6 +2190,7 @@ const doudizhu = {
        * @returns { void }
        */
       dieAfter(source) {
+        if (this._xymyIsSummon) return;
         if (_status.mode === "binglin" && source && this !== source && this.identity === source.identity && source.hasSkill("binglin_neihong")) {
           game.over(game.me === game.zhu);
           return;

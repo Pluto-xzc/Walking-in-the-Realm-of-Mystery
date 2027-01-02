@@ -10099,7 +10099,7 @@ ${error}`);
         }
       });
     }
-    player.actionHistory = new Array(players[0].actionHistory.length).fill({
+    player.actionHistory = Array.from({ length: players[0].actionHistory.length }, () => ({
       useCard: [],
       respond: [],
       skipped: [],
@@ -10109,7 +10109,7 @@ ${error}`);
       damage: [],
       custom: [],
       useSkill: []
-    });
+    }));
     for (let i = 0; i < players[0].actionHistory.length; i++) {
       ["isRound", "isSkipped"].forEach((key) => {
         if (players[0].actionHistory[i][key]) {
@@ -10117,11 +10117,11 @@ ${error}`);
         }
       });
     }
-    player.stat = new Array(players[0].stat.length).fill({
+    player.stat = Array.from({ length: players[0].stat.length }, () => ({
       card: {},
       skill: {},
       triggerSkill: {}
-    });
+    }));
     for (let i = 0; i < players[0].stat.length; i++) {
       ["isRound", "isSkipped"].forEach((key) => {
         if (players[0].stat[i][key]) {
