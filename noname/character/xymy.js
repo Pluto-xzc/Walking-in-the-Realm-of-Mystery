@@ -11,6 +11,8 @@ import { terraVictoriaLeithanienSkills, terraVictoriaLeithanienTranslate } from 
 import { terraVoyage1Skills, terraVoyage1Translate } from "./skills/terra_voyage_1.js";
 import { terraVoyage2Skills, terraVoyage2Translate } from "./skills/terra_voyage_2.js";
 import { terraKnightsSuiSkills, terraKnightsSuiTranslate } from "./skills/terra_knights_sui.js";
+import { dreamRoseliaMygoSkills, dreamRoseliaMygoTranslate } from "./skills/dream_roselia_mygo.js";
+import { dreamMujicaFairySkills, dreamMujicaFairyTranslate } from "./skills/dream_mujica_fairy.js";
 
 const characters = {
   "xymy_c001": {
@@ -1072,7 +1074,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_xizhiruwei",
+      "xymy_yanhongmeigui"
     ],
     "img": "../images/character/今井莉莎.webp"
   },
@@ -1093,7 +1096,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_cijiweige",
+      "xymy_xinqidian"
     ],
     "img": "../images/character/凑友希那.webp"
   },
@@ -1103,7 +1107,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_zhichitiancai",
+      "xymy_moliandingfeng"
     ],
     "img": "../images/character/冰川纱夜.webp"
   },
@@ -1113,7 +1118,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_mowangzhushi",
+      "xymy_suoqiushuaiqi"
     ],
     "img": "../images/character/宇川田亚子.webp"
   },
@@ -1123,7 +1129,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_dixinxing",
+      "xymy_canhenshi"
     ],
     "img": "../images/character/高松灯.webp",
     "hujia": 1
@@ -1136,7 +1143,9 @@ const characters = {
     "skills": [
       "xymy_pending_skill"
     ],
-    "img": "../images/character/三角初华.webp"
+    "img": "../images/character/三角初华.webp",
+    "isUnseen": true,
+    "isAiForbidden": true
   },
   "xymy_c102": {
     "sex": "female",
@@ -1147,8 +1156,7 @@ const characters = {
       "xymy_shuangxing",
       "xymy_aieshengsi"
     ],
-    "img": "../images/character/丰川祥子.webp",
-    "isZhugong": true
+    "img": "../images/character/丰川祥子.webp"
   },
   "xymy_c103": {
     "sex": "female",
@@ -1156,7 +1164,8 @@ const characters = {
     "hp": 3,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_feizhenshimara",
+      "xymy_feitongxinyanzhe"
     ],
     "img": "../images/character/若叶睦.webp"
   },
@@ -1166,7 +1175,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_shixinelousi",
+      "xymy_zhanjueqiurihua"
     ],
     "img": "../images/character/祐天寺若麦.webp"
   },
@@ -1176,7 +1186,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_wujuweisixian",
+      "xymy_dishisandaofangzhe"
     ],
     "img": "../images/character/八幡海铃.webp"
   },
@@ -1186,7 +1197,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_chuangshiji",
+      "xymy_yehehuashen"
     ],
     "img": "../images/character/薇欧拉.webp"
   },
@@ -2309,8 +2321,8 @@ const characters = {
 };
 
 const characterSort = {
-  xymy_ready: ["xymy_c001","xymy_c050","xymy_c083","xymy_c084","xymy_c088","xymy_c089","xymy_c090","xymy_c091","xymy_c092","xymy_c093","xymy_c094","xymy_c096","xymy_c102","xymy_c110","xymy_c113","xymy_c116","xymy_c156","xymy_c179","xymy_c180","xymy_c181","xymy_xiaozaochuanshiyi","xymy_c191","xymy_c209","xymy_c213"],
-  xymy_preview: ["xymy_c002","xymy_c003","xymy_c004","xymy_c005","xymy_c006","xymy_c007","xymy_c008","xymy_c009","xymy_c010","xymy_c011","xymy_c012","xymy_c013","xymy_c014","xymy_c015","xymy_c016","xymy_c017","xymy_c018","xymy_c019","xymy_c020","xymy_c021","xymy_c022","xymy_c023","xymy_c024","xymy_c025","xymy_c026","xymy_c027","xymy_c028","xymy_c029","xymy_c030","xymy_c032","xymy_c033","xymy_c034","xymy_c035","xymy_c036","xymy_c037","xymy_c038","xymy_c039","xymy_c040","xymy_c041","xymy_c042","xymy_c043","xymy_c044","xymy_c045","xymy_c046","xymy_c047","xymy_c048","xymy_c049","xymy_c051","xymy_c052","xymy_c053","xymy_c054","xymy_c055","xymy_c056","xymy_c057","xymy_c058","xymy_c059","xymy_c060","xymy_c061","xymy_c062","xymy_c063","xymy_c064","xymy_c065","xymy_c066","xymy_c067","xymy_c068","xymy_c069","xymy_c070","xymy_c071","xymy_c072","xymy_c073","xymy_c074","xymy_c075","xymy_c076","xymy_c077","xymy_c078","xymy_c079","xymy_c080","xymy_c081","xymy_c082","xymy_c085","xymy_c086","xymy_c087","xymy_c095","xymy_c097","xymy_c098","xymy_c099","xymy_c100","xymy_c101","xymy_c103","xymy_c104","xymy_c105","xymy_c106","xymy_c107","xymy_c108","xymy_c109","xymy_c111","xymy_c112","xymy_c114","xymy_c115","xymy_c117","xymy_c118","xymy_c119","xymy_c120","xymy_c121","xymy_c122","xymy_c123","xymy_c124","xymy_c125","xymy_c126","xymy_c127","xymy_c128","xymy_c129","xymy_c130","xymy_c131","xymy_c132","xymy_c133","xymy_c134","xymy_c135","xymy_c136","xymy_c137","xymy_c138","xymy_c139","xymy_c140","xymy_c141","xymy_c142","xymy_c143","xymy_c144","xymy_c145","xymy_c146","xymy_c147","xymy_c148","xymy_c149","xymy_c150","xymy_c151","xymy_c152","xymy_c153","xymy_c154","xymy_c155","xymy_c157","xymy_c158","xymy_c159","xymy_c160","xymy_c161","xymy_c162","xymy_c163","xymy_c164","xymy_c165","xymy_c166","xymy_c167","xymy_c168","xymy_c169","xymy_c170","xymy_c171","xymy_c172","xymy_c173","xymy_c174","xymy_c175","xymy_c176","xymy_c177","xymy_c178","xymy_c182","xymy_c183","xymy_c184","xymy_c185","xymy_c186","xymy_c187","xymy_c188","xymy_c189","xymy_c190","xymy_c192","xymy_c193","xymy_c194","xymy_c195","xymy_c196","xymy_c197","xymy_c198","xymy_c199","xymy_c200","xymy_c201","xymy_c202","xymy_c203","xymy_c204","xymy_c205","xymy_c206","xymy_c207","xymy_c208","xymy_c210","xymy_c211","xymy_c212"],
+  xymy_ready: ["xymy_c001","xymy_c050","xymy_c083","xymy_c084","xymy_c088","xymy_c089","xymy_c090","xymy_c091","xymy_c092","xymy_c093","xymy_c094","xymy_c095","xymy_c096","xymy_c097","xymy_c098","xymy_c099","xymy_c100","xymy_c102","xymy_c103","xymy_c104","xymy_c105","xymy_c106","xymy_c110","xymy_c113","xymy_c116","xymy_c156","xymy_c179","xymy_c180","xymy_c181","xymy_xiaozaochuanshiyi","xymy_c191","xymy_c209","xymy_c213"],
+  xymy_preview: ["xymy_c002","xymy_c003","xymy_c004","xymy_c005","xymy_c006","xymy_c007","xymy_c008","xymy_c009","xymy_c010","xymy_c011","xymy_c012","xymy_c013","xymy_c014","xymy_c015","xymy_c016","xymy_c017","xymy_c018","xymy_c019","xymy_c020","xymy_c021","xymy_c022","xymy_c023","xymy_c024","xymy_c025","xymy_c026","xymy_c027","xymy_c028","xymy_c029","xymy_c030","xymy_c032","xymy_c033","xymy_c034","xymy_c035","xymy_c036","xymy_c037","xymy_c038","xymy_c039","xymy_c040","xymy_c041","xymy_c042","xymy_c043","xymy_c044","xymy_c045","xymy_c046","xymy_c047","xymy_c048","xymy_c049","xymy_c051","xymy_c052","xymy_c053","xymy_c054","xymy_c055","xymy_c056","xymy_c057","xymy_c058","xymy_c059","xymy_c060","xymy_c061","xymy_c062","xymy_c063","xymy_c064","xymy_c065","xymy_c066","xymy_c067","xymy_c068","xymy_c069","xymy_c070","xymy_c071","xymy_c072","xymy_c073","xymy_c074","xymy_c075","xymy_c076","xymy_c077","xymy_c078","xymy_c079","xymy_c080","xymy_c081","xymy_c082","xymy_c085","xymy_c086","xymy_c087","xymy_c107","xymy_c108","xymy_c109","xymy_c111","xymy_c112","xymy_c114","xymy_c115","xymy_c117","xymy_c118","xymy_c119","xymy_c120","xymy_c121","xymy_c122","xymy_c123","xymy_c124","xymy_c125","xymy_c126","xymy_c127","xymy_c128","xymy_c129","xymy_c130","xymy_c131","xymy_c132","xymy_c133","xymy_c134","xymy_c135","xymy_c136","xymy_c137","xymy_c138","xymy_c139","xymy_c140","xymy_c141","xymy_c142","xymy_c143","xymy_c144","xymy_c145","xymy_c146","xymy_c147","xymy_c148","xymy_c149","xymy_c150","xymy_c151","xymy_c152","xymy_c153","xymy_c154","xymy_c155","xymy_c157","xymy_c158","xymy_c159","xymy_c160","xymy_c161","xymy_c162","xymy_c163","xymy_c164","xymy_c165","xymy_c166","xymy_c167","xymy_c168","xymy_c169","xymy_c170","xymy_c171","xymy_c172","xymy_c173","xymy_c174","xymy_c175","xymy_c176","xymy_c177","xymy_c178","xymy_c182","xymy_c183","xymy_c184","xymy_c185","xymy_c186","xymy_c187","xymy_c188","xymy_c189","xymy_c190","xymy_c192","xymy_c193","xymy_c194","xymy_c195","xymy_c196","xymy_c197","xymy_c198","xymy_c199","xymy_c200","xymy_c201","xymy_c202","xymy_c203","xymy_c204","xymy_c205","xymy_c206","xymy_c207","xymy_c208","xymy_c210","xymy_c211","xymy_c212"],
 };
 
 const skills = {
@@ -2540,45 +2552,6 @@ const skills = {
     },
     async content(event, trigger, player) {
       await player.useCard({ name: "wanjian", isCard: true }, game.filterPlayer(p => p !== player), false);
-    },
-  },
-  // 丰川祥子
-  xymy_shuangxing: {
-    enable: "phaseUse",
-    usable: 1,
-    async content(event, trigger, player) {
-      await player.draw(2);
-      await player.chooseToDiscard("h", true);
-    },
-    ai: { order: 8, result: { player: 1.5 } },
-  },
-  xymy_aieshengsi: {
-    trigger: { player: "phaseEnd" },
-    async cost(event, trigger, player) {
-      event.result = await player.chooseBool("发动【爱恶生死之惑】摸一张牌并回复1点体力（若满血则获得1点护甲）？").forResult();
-    },
-    async content(event, trigger, player) {
-      await player.draw();
-      if (player.isDamaged()) await player.recover();
-      else await player.changeHujia(1);
-    },
-  },
-  // 白金磷子
-  xymy_qienuoqinjian: {
-    trigger: { player: "damageEnd" },
-    async cost(event, trigger, player) {
-      event.result = await player.chooseBool("发动【怯懦的琴键】摸两张牌？").forResult();
-    },
-    async content(event, trigger, player) {
-      await player.draw(2);
-    },
-  },
-  xymy_qianxingjuexin: {
-    trigger: { player: "useCardAfter" },
-    usable: 2,
-    filter(event, player) { return player.isDamaged(); },
-    async content(event, trigger, player) {
-      await player.draw();
     },
   },
   // 娜塔莎
@@ -2953,14 +2926,6 @@ const translates = {
   "xymy_jinyinghezong_info": "出牌阶段限三次，你可弃置三张牌，然后摸等同于其中花色数的牌。",
   "xymy_heibailuanwu": "黑白乱舞",
   "xymy_heibailuanwu_info": "每回合限一次，当你一次弃置至少两张牌后，你可视为使用一张【万箭齐发】。",
-  "xymy_shuangxing": "双星伴生之人",
-  "xymy_shuangxing_info": "出牌阶段限一次，你可摸两张牌并弃置一张手牌。",
-  "xymy_aieshengsi": "爱恶生死之惑",
-  "xymy_aieshengsi_info": "结束阶段，你可摸一张牌并回复1点体力（若满体力则改为获得1点护甲）。",
-  "xymy_qienuoqinjian": "怯懦的琴键",
-  "xymy_qienuoqinjian_info": "当你受到伤害后，你可摸两张牌。",
-  "xymy_qianxingjuexin": "前行的决心",
-  "xymy_qianxingjuexin_info": "每回合限两次，若你已受伤，你使用牌结算后摸一张牌。",
   "xymy_aijiuhu": "爱，救护与抉择",
   "xymy_aijiuhu_info": "每回合限一次，一名角色回合开始时，你可令其摸一张牌并回复1点体力。",
   "xymy_rencibeimian": "仁慈的背面",
@@ -3206,7 +3171,7 @@ if (typeof lib !== "undefined") {
     characterSort: {
       xymy: characterSort,
     },
-    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills, terraAbyssSiracusaCrossoverSkills, terraIberiaSamiHigashiSkills, terraYanSkills, terraVictoriaLeithanienSkills, terraVoyage1Skills, terraVoyage2Skills, terraKnightsSuiSkills),
-    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate, terraAbyssSiracusaCrossoverTranslate, terraIberiaSamiHigashiTranslate, terraYanTranslate, terraVictoriaLeithanienTranslate, terraVoyage1Translate, terraVoyage2Translate, terraKnightsSuiTranslate),
+    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills, terraAbyssSiracusaCrossoverSkills, terraIberiaSamiHigashiSkills, terraYanSkills, terraVictoriaLeithanienSkills, terraVoyage1Skills, terraVoyage2Skills, terraKnightsSuiSkills, dreamRoseliaMygoSkills, dreamMujicaFairySkills),
+    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate, terraAbyssSiracusaCrossoverTranslate, terraIberiaSamiHigashiTranslate, terraYanTranslate, terraVictoriaLeithanienTranslate, terraVoyage1Translate, terraVoyage2Translate, terraKnightsSuiTranslate, dreamRoseliaMygoTranslate, dreamMujicaFairyTranslate),
   };
 });

@@ -661,6 +661,7 @@ export const terraAbyssSiracusaCrossoverSkills = {
       const ev = game.createEvent("xymyYinniAppear", false);
       ev.setContent("emptyEvent");
       ev.player = player;
+      ev.fromDamage = true;
       await ev;
     },
   },

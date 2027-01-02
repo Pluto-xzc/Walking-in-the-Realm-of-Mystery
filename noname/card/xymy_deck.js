@@ -2399,6 +2399,233 @@ const skills = {
       }
     },
   },
+
+  // ---------------- 共享机制：当前结算出现过的花色追踪 + 「同一结算」延迟濒死（白金磷子等） ----------------
+  _xymy_res_suit_use: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: ["useCard", "respond"] },
+    priority: 250,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      if (typeof lib.xymyNoteResolutionSuits === "function") {
+        lib.xymyNoteResolutionSuits(trigger.card, player, trigger);
+        if (Array.isArray(trigger.cards) && trigger.cards.length) {
+          lib.xymyNoteResolutionSuits(trigger.cards, player, trigger);
+        }
+      }
+    },
+  },
+  _xymy_res_suit_judge: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "judgeAfter" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      if (trigger.result?.card && typeof lib.xymyNoteResolutionSuits === "function") {
+        lib.xymyNoteResolutionSuits(trigger.result.card, player, trigger);
+      }
+    },
+  },
+  _xymy_res_suit_show: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "showCardsAfter" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      if (Array.isArray(trigger.cards) && trigger.cards.length && typeof lib.xymyNoteResolutionSuits === "function") {
+        lib.xymyNoteResolutionSuits(trigger.cards, player, trigger);
+      }
+    },
+  },
+  _xymy_res_suit_discard: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "loseAfter" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return event.type === "discard" && Array.isArray(event.cards) && event.cards.length > 0;
+    },
+    async content(event, trigger, player) {
+      if (typeof lib.xymyNoteResolutionSuits === "function") {
+        lib.xymyNoteResolutionSuits(trigger.cards, player, trigger);
+      }
+    },
+  },
+  _xymy_res_suit_pindian: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "chooseToCompareAfter" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      if (typeof lib.xymyNoteResolutionSuits === "function") {
+        if (trigger.result?.card1) lib.xymyNoteResolutionSuits(trigger.result.card1, player, trigger);
+        if (trigger.result?.card2) lib.xymyNoteResolutionSuits(trigger.result.card2, trigger.target, trigger);
+      }
+    },
+  },
+  _xymy_same_res_defer_dying: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "dyingBefore" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    filter() {
+      return (_status._xymySameResDepth || 0) > 0;
+    },
+    async content(event, trigger, player) {
+      _status._xymyDeferredDying = _status._xymyDeferredDying || [];
+      if (!_status._xymyDeferredDying.includes(player)) {
+        _status._xymyDeferredDying.push(player);
+      }
+      if (Array.isArray(_status.dying)) {
+        _status.dying.remove(player);
+        game.broadcast((list) => {
+          _status.dying = list;
+        }, _status.dying);
+      }
+      trigger.nodying = true;
+      trigger.cancel();
+    },
+  },
+
+  // ---------------- 共享机制：本回合临时技能失效 / 可见牌失效（八幡海铃等） ----------------
+  xymy_temp_skill_disable: {
+    charlotte: true,
+    mark: true,
+    marktext: "封",
+    intro: {
+      content(st, player) {
+        const list = (player.storage.xymy_temp_disabled_skills || []).filter(Boolean);
+        return list.length ? `本回合失效的技能：${list.map((s) => `【${get.translation(s)}】`).join("、")}` : "无临时失效技能";
+      },
+    },
+    init(player, skill) {
+      player.addSkillBlocker(skill);
+    },
+    onremove(player, skill) {
+      player.removeSkillBlocker(skill);
+      player.storage.xymy_temp_disabled_skills = [];
+    },
+    skillBlocker(skill, player) {
+      if (!skill || skill === "xymy_temp_skill_disable" || skill.startsWith("xymy_jingyinjia")) return false;
+      const info = lib.skill[skill];
+      if (!info || info.charlotte || info.superCharlotte) return false;
+      const list = player.storage.xymy_temp_disabled_skills || [];
+      if (list.includes(skill)) return true;
+      for (const main of list) {
+        const g = lib.skill[main]?.group;
+        if (Array.isArray(g) && g.includes(skill)) return true;
+        if (typeof g === "string" && g === skill) return true;
+      }
+      return false;
+    },
+  },
+  xymy_visible_card_disabled: {
+    charlotte: true,
+    mark: true,
+    marktext: "效",
+    intro: {
+      content(st, player) {
+        const js = (player.getCards("j") || []).filter((c) => c._xymyDisabledThisTurn);
+        const hs = (player.getCards("h") || []).filter((c) => c._xymyDisabledThisTurn);
+        const all = [...js, ...hs];
+        return all.length ? `本回合失效的可见牌：${all.map((c) => get.translation(c)).join("、")}` : "无";
+      },
+    },
+  },
+  _xymy_disabled_judge_skip: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "phaseJudge" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Boolean(event.card && event.card._xymyDisabledThisTurn);
+    },
+    async content(event, trigger, player) {
+      trigger.cancelled = true;
+      trigger.nojudge = true;
+      trigger.excluded = true;
+      if (trigger.card && player.isIn()) {
+        await player.addJudge(trigger.card);
+      }
+      game.log(player, "判定区的", trigger.card, "本回合已失效，跳过判定");
+    },
+  },
+  _xymy_disabled_rev_use: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "useCard2" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Array.isArray(event.cards) && event.cards.some((c) => c && c._xymyDisabledThisTurn);
+    },
+    async content(event, trigger, player) {
+      trigger.excluded.addArray(trigger.targets || []);
+      trigger.nowuxie = true;
+      trigger._xymyNullified = true;
+      game.log(player, "使用的", trigger.card, "本回合已失效，不产生效果");
+    },
+  },
+  _xymy_disabled_rev_wuxie: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "wuxieBefore" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Array.isArray(event.cards) && event.cards.some((c) => c && c._xymyDisabledThisTurn);
+    },
+    async content(event, trigger) {
+      trigger.cancel();
+    },
+  },
+  _xymy_disabled_cards_clear: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: "phaseAfter" },
+    priority: -50,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return Boolean(
+        (player.storage.xymy_temp_disabled_equips && player.storage.xymy_temp_disabled_equips.length) ||
+        (player.storage.xymy_disabled_judges && player.storage.xymy_disabled_judges.length) ||
+        (player.storage.xymy_disabled_revealed && player.storage.xymy_disabled_revealed.length) ||
+        player.hasSkill("xymy_visible_card_disabled", null, true, false)
+      );
+    },
+    async content(event, trigger, player) {
+      const tempEqs = (player.storage.xymy_temp_disabled_equips || []).splice(0);
+      for (const eq of tempEqs) {
+        lib.xymyRestoreEquip(player, eq);
+      }
+      for (const c of (player.storage.xymy_disabled_judges || []).splice(0)) {
+        if (c) delete c._xymyDisabledThisTurn;
+      }
+      for (const c of (player.storage.xymy_disabled_revealed || []).splice(0)) {
+        if (c) delete c._xymyDisabledThisTurn;
+      }
+      if (player.hasSkill("xymy_visible_card_disabled", null, true, false)) {
+        player.removeSkill("xymy_visible_card_disabled");
+      }
+    },
+  },
 };
 
 const translate = {
@@ -2480,6 +2707,10 @@ const translate = {
   xymy_attr: "通用",
   xymy_equip_disable_state: "装备失效",
   xymy_equip_disable_state_info: "部分装备当前失效，离开装备区或被恢复后解除。",
+  xymy_temp_skill_disable: "技能失效",
+  xymy_temp_skill_disable_info: "部分技能本回合暂时失效。",
+  xymy_visible_card_disabled: "可见牌失效",
+  xymy_visible_card_disabled_info: "部分判定区牌或明置手牌本回合暂时失效。",
   xymy_zhijizhibi: "知己知彼",
   xymy_zhijizhibi_info: "出牌阶段，对一名其他角色使用。你观看其手牌，然后你摸一张牌。",
   xymy_luojingxiashi: "落井下石",
@@ -2713,6 +2944,11 @@ if (typeof lib !== "undefined") {
     if (Array.isArray(player.storage.xymy_baishi_sealed)) {
       for (const sk of player.storage.xymy_baishi_sealed) out.add(sk);
     }
+    if (Array.isArray(player.storage.xymy_temp_disabled_skills)) {
+      for (const sk of player.storage.xymy_temp_disabled_skills) {
+        if (player.hasSkill(sk, null, true, false)) out.add(sk);
+      }
+    }
     return out;
   };
 
@@ -2729,6 +2965,15 @@ if (typeof lib !== "undefined") {
       player.storage.xymy_baishi_sealed.remove(sk);
       return true;
     }
+    if (Array.isArray(player.storage.xymy_temp_disabled_skills) && player.storage.xymy_temp_disabled_skills.includes(sk)) {
+      player.storage.xymy_temp_disabled_skills.remove(sk);
+      if (!player.storage.xymy_temp_disabled_skills.length) {
+        player.removeSkill("xymy_temp_skill_disable");
+      } else {
+        player.markSkill("xymy_temp_skill_disable");
+      }
+      return true;
+    }
     const blockers = (player.storage.skill_blocker || []).slice();
     for (const b of blockers) {
       if (b === "xymy_equip_disable_state") continue;
@@ -2741,13 +2986,242 @@ if (typeof lib !== "undefined") {
     return false;
   };
 
-  // 真正“标记”白名单（用户确认口径：年“鉴”、双月“月”、棘刺“毒”、深靛“柔光”、惊蛰“疑雷”、永恒的缘分锁链“指”；不含艾拉地雷及UI临时计数）
+  // 共享本回合令指定技能失效（派发 xymySkillDisabled 供八幡海铃【第十三的到访者】与若叶睦【非同心的演者】联动）
+  lib.xymyDisableSkillTemp = async function (player, skillName, expire = { global: "phaseAfter" }) {
+    if (!player || !player.isIn() || !skillName) return false;
+    player.storage.xymy_temp_disabled_skills = player.storage.xymy_temp_disabled_skills || [];
+    const already = player.storage.xymy_temp_disabled_skills.includes(skillName);
+    if (!already) player.storage.xymy_temp_disabled_skills.push(skillName);
+    if (!player.hasSkill("xymy_temp_skill_disable", null, true, false)) {
+      player.addTempSkill("xymy_temp_skill_disable", expire);
+    }
+    player.markSkill("xymy_temp_skill_disable");
+    const ev = game.createEvent("xymySkillDisabled", false);
+    ev.setContent("emptyEvent");
+    ev.player = player;
+    ev.skill = skillName;
+    await ev;
+    if (!already && typeof lib.xymyEmitStateChange === "function") {
+      await lib.xymyEmitStateChange({
+        type: "skillDisable",
+        player,
+        skill: skillName,
+        label: `【${get.translation(skillName)}】本回合失效`,
+        revert: async () => {
+          lib.xymyRestoreSkill(player, skillName);
+        },
+      });
+    }
+    return true;
+  };
+
+  // 共享本回合令指定可见牌（装备/判定/明置手牌）失效
+  lib.xymyDisableVisibleCardTemp = function (owner, card) {
+    if (!owner || !owner.isIn() || !card) return false;
+    const isEquip = owner.getVCards("e").includes(card) || owner.getCards("e").includes(card);
+    if (isEquip) {
+      lib.xymyDisableEquip(owner, card);
+      owner.storage.xymy_temp_disabled_equips = owner.storage.xymy_temp_disabled_equips || [];
+      owner.storage.xymy_temp_disabled_equips.add(card);
+      return true;
+    }
+    if (owner.getCards("j").includes(card)) {
+      card._xymyDisabledThisTurn = true;
+      owner.storage.xymy_disabled_judges = owner.storage.xymy_disabled_judges || [];
+      owner.storage.xymy_disabled_judges.add(card);
+      if (!owner.hasSkill("xymy_visible_card_disabled", null, true, false)) {
+        owner.addSkill("xymy_visible_card_disabled");
+      }
+      owner.markSkill("xymy_visible_card_disabled");
+      return true;
+    }
+    if (owner.getCards("h").includes(card) && card.hasGaintag && card.hasGaintag("xymy_mingzhi")) {
+      card._xymyDisabledThisTurn = true;
+      owner.storage.xymy_disabled_revealed = owner.storage.xymy_disabled_revealed || [];
+      owner.storage.xymy_disabled_revealed.add(card);
+      if (!owner.hasSkill("xymy_visible_card_disabled", null, true, false)) {
+        owner.addSkill("xymy_visible_card_disabled");
+      }
+      owner.markSkill("xymy_visible_card_disabled");
+      return true;
+    }
+    return false;
+  };
+  lib.xymyHasDisabledCard = function (player) {
+    if (!player || !player.isIn()) return false;
+    if (lib.xymyGetDisabledEquips(player).length > 0) return true;
+    if ((player.getCards("j") || []).some((c) => c && c._xymyDisabledThisTurn)) return true;
+    if ((player.getCards("h") || []).some((c) => c && c._xymyDisabledThisTurn)) return true;
+    return false;
+  };
+
+  // 共享“非出牌阶段/非当前行动者”安全校验能否使用牌（避开 player.canUse 内部不传 "forceEnable" 的坑）
+  lib.xymyCanUseForce = function (player, card, ignoreDistance = false) {
+    if (!player || !card) return false;
+    const info = get.info(card);
+    if (!info || info.enable === false) return false;
+    if (info.multicheck && !info.multicheck(card, player)) return false;
+    if (!lib.filter.cardEnabled(card, player, "forceEnable")) return false;
+    if (info.notarget) return true;
+    return game.hasPlayer((t) => {
+      if (!t.isIn()) return false;
+      if (!ignoreDistance && !lib.filter.targetInRange(card, player, t)) return false;
+      return Boolean(lib.filter.targetEnabled(card, player, t));
+    });
+  };
+
+  // 共享“视为未受伤”判定（佑天寺若麦“冠以假面”）
+  lib.xymyIsUninjured = function (player) {
+    if (!player || !player.isIn()) return false;
+    if (player.hasSkill("xymy_guanyijiamian")) return true;
+    return !player.isDamaged();
+  };
+
+  // 共享“状态改变”自定义事件派发（供若叶睦【非同心的演者】监听与回退）
+  lib.xymyEmitStateChange = async function (info) {
+    if (!info || _status._xymyRevertMute) return;
+    const ev = game.createEvent("xymyStateChange", false);
+    ev.setContent("emptyEvent");
+    ev.player = info.player;
+    ev.stateInfo = info;
+    await ev;
+  };
+
+  // 共享“全局韵律技注册表”（供今井莉莎【焰红的玫瑰】转韵与若叶睦【非同心的演者】联动）
+  lib.xymyYunlvRegistry = lib.xymyYunlvRegistry || {};
+  lib.xymyRegisterYunlv = function (skillId, spec) {
+    if (!skillId || !spec) return;
+    lib.xymyYunlvRegistry[skillId] = spec;
+  };
+  lib.xymyRegisterYunlv("xymy_yingxiongzange", {
+    label: "英雄赞歌",
+    getState(p) { return p.storage.xymy_yinyun_state ? 1 : 0; },
+    async toggle(p) {
+      p.storage.xymy_yinyun_state = p.storage.xymy_yinyun_state ? 0 : 1;
+      p.markSkill("xymy_yingxiongzange");
+    },
+  });
+  lib.xymyRegisterYunlv("xymy_shezhi", {
+    label: "盾用摄制模块",
+    getState(p) { return p.storage.xymy_aurora_rhythm ? 1 : 0; },
+    async toggle(p) {
+      const next = p.storage.xymy_aurora_rhythm ? 0 : 1;
+      p.storage.xymy_aurora_rhythm = next;
+      p.storage.xymy_aurora_opt1_disabled = next === 1;
+      p.storage.xymy_aurora_opt2_disabled = next === 0;
+      p.markSkill("xymy_shezhi");
+    },
+  });
+  lib.xymyGetAllYunlvOnField = function () {
+    const out = [];
+    for (const p of game.filterPlayer((cur) => cur.isIn())) {
+      for (const [skillId, spec] of Object.entries(lib.xymyYunlvRegistry || {})) {
+        if (p.hasSkill(skillId, null, true, false)) {
+          out.push({ owner: p, skill: skillId, label: spec.label || get.translation(skillId), state: spec.getState(p) });
+        }
+      }
+    }
+    return out;
+  };
+  lib.xymyTurnYunlv = async function (owner, skillId, opts = {}) {
+    const spec = lib.xymyYunlvRegistry && lib.xymyYunlvRegistry[skillId];
+    if (!spec || !owner || !owner.isIn()) return false;
+    const before = spec.getState(owner);
+    await spec.toggle(owner, opts);
+    const after = spec.getState(owner);
+    if (!opts.silentStateChange && before !== after) {
+      await lib.xymyEmitStateChange({
+        type: "yunlv",
+        player: owner,
+        skill: skillId,
+        label: `【${spec.label || get.translation(skillId)}】转韵`,
+        revert: async () => {
+          await spec.toggle(owner, { silentStateChange: true, isRevert: true });
+        },
+      });
+    }
+    return true;
+  };
+
+  // 共享“同一结算”块与“当前结算出现过的花色”追踪（白金磷子【怯懦的琴键】/【前行的决心】）
+  const XYMY_PHASE_STOP = new Set([
+    "phase", "phaseLoop", "phaseUse", "phaseDraw", "phaseJudge", "phaseDiscard",
+    "phaseBegin", "phaseEnd", "phaseBefore", "phaseAfter", "loop", "game",
+  ]);
+  const XYMY_IDLE_CHOOSE = new Set(["chooseToUse", "chooseToRespond", "chooseToDiscard"]);
+  lib.xymyGetResolutionRoot = function (evt) {
+    let cur = evt || _status.event;
+    let best = null;
+    let guard = 0;
+    while (cur && guard < 60) {
+      if (XYMY_PHASE_STOP.has(cur.name)) break;
+      if (cur.name !== "trigger") best = cur;
+      cur = typeof cur.getParent === "function" ? cur.getParent() : cur.parent;
+      guard++;
+    }
+    if (best && XYMY_IDLE_CHOOSE.has(best.name)) return null;
+    return best;
+  };
+  lib.xymyNoteResolutionSuits = function (cardOrCards, player, evt) {
+    const list = Array.isArray(cardOrCards) ? cardOrCards : (cardOrCards ? [cardOrCards] : []);
+    if (!list.length) return;
+    const suits = [];
+    for (const c of list) {
+      if (!c) continue;
+      const s = get.suit(c, player);
+      if (s && s !== "none") suits.push(s);
+    }
+    if (!suits.length) return;
+    const root = lib.xymyGetResolutionRoot(evt);
+    if (root) {
+      if (!root._xymyResSuits) root._xymyResSuits = new Set();
+      for (const s of suits) root._xymyResSuits.add(s);
+    }
+    if ((_status._xymySameResDepth || 0) > 0) {
+      if (!_status._xymySameResSuits) _status._xymySameResSuits = new Set();
+      for (const s of suits) _status._xymySameResSuits.add(s);
+    }
+  };
+  lib.xymyGetCurrentResSuits = function (evt) {
+    const out = new Set();
+    if ((_status._xymySameResDepth || 0) > 0 && _status._xymySameResSuits) {
+      for (const s of _status._xymySameResSuits) out.add(s);
+    }
+    const root = lib.xymyGetResolutionRoot(evt);
+    if (root && root._xymyResSuits) {
+      for (const s of root._xymyResSuits) out.add(s);
+    }
+    return out;
+  };
+  lib.xymyBeginSameResolution = function () {
+    _status._xymySameResDepth = (_status._xymySameResDepth || 0) + 1;
+    if (_status._xymySameResDepth === 1) {
+      _status._xymySameResSuits = new Set();
+      _status._xymyDeferredDying = [];
+    }
+  };
+  lib.xymyEndSameResolution = async function () {
+    if (!(_status._xymySameResDepth > 0)) return;
+    _status._xymySameResDepth -= 1;
+    if (_status._xymySameResDepth === 0) {
+      const queue = (_status._xymyDeferredDying || []).splice(0);
+      _status._xymySameResSuits = null;
+      for (const p of queue) {
+        if (p && p.isIn() && p.hp <= 0) {
+          await p.dying();
+        }
+      }
+    }
+  };
+
+  // 真正“标记”白名单（用户确认口径：年“鉴”、双月“月”、棘刺“毒”、深靛“柔光”、惊蛰“疑雷”、冰川纱夜“伞”、永恒的缘分锁链“指”；不含艾拉地雷及UI临时计数）
   lib.xymyTrueMarkKeys = new Set([
     "xymy_jian",
     "xymy_yue_mark",
     "xymy_du",
     "xymy_rouguang",
     "xymy_yilei",
+    "xymy_san",
     "xymy_rot_suolian_mark",
   ]);
 
