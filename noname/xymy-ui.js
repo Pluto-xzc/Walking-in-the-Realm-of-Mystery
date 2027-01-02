@@ -406,15 +406,20 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       const eqs = playerOrBtn.getCards("e") || [];
       if (eqs.length) {
         eqs.sort((a, b) => {
-          const sa = (lib.card[a.name] && lib.card[a.name].subtype) || "";
-          const sb = (lib.card[b.name] && lib.card[b.name].subtype) || "";
+          const sa = a._xymyVulcanSlot || (lib.card[a.name] && lib.card[a.name].subtype) || "";
+          const sb = b._xymyVulcanSlot || (lib.card[b.name] && lib.card[b.name].subtype) || "";
           return (EQUIP_ORDER.indexOf(sa) + 1 || 99) - (EQUIP_ORDER.indexOf(sb) + 1 || 99);
         });
         equipsHtml =
           `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">当前装备</div>` +
           eqs.map((c) => {
             const m = cardMeta(c);
-            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.typeLabel)} · ${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div><div class="xymy-ins-skill-body">${esc(m.desc)}</div></div>`;
+            let extraDesc = m.desc;
+            if (c.name === "xymy_xia" && c._xymyXia) {
+              const fmt = (arr) => (arr && arr.length) ? arr.map((x) => { const xm = cardMeta(x); return `${xm.suitChar}${xm.numStr}【${xm.title}】`; }).join("、") : "无";
+              extraDesc = `上侧（视为智囊牌）：${fmt(c._xymyXia.up)} ｜ 下侧：${fmt(c._xymyXia.down)}`;
+            }
+            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.typeLabel)} · ${esc(m.suitChar)}${esc(m.numStr)} ${esc(m.title)}</div><div class="xymy-ins-skill-body">${esc(extraDesc)}</div></div>`;
           }).join("") +
           `</div>`;
       }
@@ -450,7 +455,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       if (playerOrBtn.isDead && playerOrBtn.isDead()) statusPills.push('<span class="xymy-ins-pill" style="background:rgba(217,48,37,0.14);color:#c81e1e;">已阵亡</span>');
     }
 
-    // 判定区（延时锦囊）
+    // 判定区（延时锦囊 / 焰尾【闪】 / 望【瑕】）
     let judgesHtml = "";
     if (isPlayer && typeof playerOrBtn.getCards === "function") {
       const js = playerOrBtn.getCards("j") || [];
@@ -459,7 +464,12 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
           `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">判定区（${js.length} 张）</div>` +
           js.map((c) => {
             const m = cardMeta(c);
-            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.suitChar)}${esc(m.numStr)} 【${esc(m.title)}】</div><div class="xymy-ins-skill-body">${esc(m.desc)}</div></div>`;
+            let extraDesc = m.desc;
+            if (c.name === "xymy_xia" && c._xymyXia) {
+              const fmt = (arr) => (arr && arr.length) ? arr.map((x) => { const xm = cardMeta(x); return `${xm.suitChar}${xm.numStr}【${xm.title}】`; }).join("、") : "无";
+              extraDesc = `上侧（视为智囊牌）：${fmt(c._xymyXia.up)} ｜ 下侧：${fmt(c._xymyXia.down)}`;
+            }
+            return `<div class="xymy-ins-skill"><div class="xymy-ins-skill-name">${esc(m.suitChar)}${esc(m.numStr)} 【${esc(m.title)}】</div><div class="xymy-ins-skill-body">${esc(extraDesc)}</div></div>`;
           }).join("") +
           `</div>`;
       }
@@ -545,7 +555,7 @@ window.__XYMY_API__ = { lib, game, ui, get, _status };
       if (xumou.length) {
         extraSecHtml +=
           `<div class="xymy-ins-sec"><div class="xymy-ins-sec-title">蓄谋牌（${xumou.length} 张）</div>` +
-          `<div class="xymy-ins-card-desc">共 ${xumou.length} 张扣置于判定区（不可移动、对所有角色不可观看，准备阶段按后进先出使用）</div></div>`;
+          `<div class="xymy-ins-card-desc">共 ${xumou.length} 张扣置于判定区（不可移动、对所有角色不可观看，判定阶段按后进先出使用）</div></div>`;
       }
       // 除外区展示（本人看具体牌，他人仅看数量）
       const exiled = playerOrBtn.storage && Array.isArray(playerOrBtn.storage.xymy_exile) ? playerOrBtn.storage.xymy_exile : [];

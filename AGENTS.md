@@ -62,7 +62,10 @@
 - **直接恢复体力至 1**：如折桠【无我入春时】、送葬人【清理协议】中的「进入濒死时恢复体力至 1」，均跳过求桃直接回到 1 体力。
 - **跨回合连招与连续计数**：如燧石【直冲】的连续目标计数与【刺拳】的连招均支持跨回合延续。
 - **「任意张」默认至少 1 张**：技能写「任意张」且未明说「可以为 0」时，默认选择至少 1 张。
-- **蓄谋机制（`lib.xymyXumou`）**：已封装于 `xymy_deck.js`，扣置判定区 LIFO 栈，不可移动、对所有人（含持有者与罗宾）均不可观看，准备阶段按后进先出依次使用（同名限 1 次，不能用则弃剩余全部）。
+- **蓄谋机制（`lib.xymyXumou`）**：已封装于 `xymy_deck.js`，扣置判定区 LIFO 栈，不可移动、对所有人（含持有者与罗宾）均不可观看（仅玛恩纳【未照耀的荣光】弃牌时对其可见且可弃置），**判定阶段**（`phaseJudgeBegin`，`priority: -10`，晚于判定阶段开始时技能、早于常规延时锦囊判定）按后进先出依次使用（同名限 1 次，不能用则弃剩余全部）。
+- **真正“标记”口径（`lib.xymyTrueMarkKeys` / `lib.xymyHasTrueMark`）**：目前全部已实装武将与牌堆中，仅年“鉴”、双月“月”、棘刺“毒”、深靛“柔光”、惊蛰“疑雷”、永恒的缘分锁链“指”属于真正标记；艾拉地雷、止颂利刃计数、老鲤减伤、泥岩、杜卡雷、海蒂“信”、锦盒“礼”均不算标记。
+- **通用属性伤害（`xymy_attr`）**：无具体火/雷性质的通用属性伤害，已加入 `lib.nature` 与 `lib.linked`，可传导铁索连环并满足 `lib.xymyIsElementalDamage`，但不触发藤甲火焰伤害 +1。
+- **智囊牌与衍生牌【瑕】**：智囊牌（`lib.xymyIsZhinang`）默认包含【无中生有】、【过河拆桥】、【无懈可击】及位于【瑕】上侧的牌；【瑕】（`xymy_xia`）可置于判定区或 5 个装备栏之一（各至多 1 张，不参与判定），离场或宿主阵亡时销毁且上下侧牌入弃牌堆；判定区非延时牌（如焰尾【闪】、望【瑕】）均通过 `noEffect: true` 跳过判定阶段。
 - **重铸/熔铸他人牌归属**：无论由谁发起，「A 重铸 B 的牌」或「A 熔铸 B 的牌」摸牌均归**原持有者 B**（已封装 `lib.xymyRecastOther` / `lib.xymyRongzhuOther`）。
 - **每次伤害 vs 每点伤害**：未明确写「每受到 1 点伤害」时（如维什戴尔【余残念】），按**每次伤害事件**触发 1 次。
 - **点燃 / 分发 / 否极技**：点燃手牌（`xymy_dianran` 标记）使用无距离与次数限制，非使用/打出被弃置（含重铸/熔铸）按原持有者每累计 2 张受 1 点无来源火伤并派发 `xymyIgniteDiscardAfter`；分发（`lib.xymyDistributeCards`）尽量均分其余存活角色，余数自选不同角色各 1 张；否极技全部选项用尽后重置全部选项。
@@ -79,7 +82,8 @@
 - `lib.xymyCreateYingCard()` / `lib.xymyIsYing(card, player)` / `lib.xymyRealGouyu(player, num)`：衍生牌【影】与实勾玉共享实现。
 - `lib.xymyIsVirtualDamageCard(event)` / `lib.xymyGetSeatRing()` / `lib.xymyGetShortestPaths(from, to)` / `lib.xymyChooseShortestPath(actor, from, to, label, scoreFn)`：虚拟伤害牌判定与座次环最短路径共享实现。
 - `lib.xymyGetTargetCategory(card, useRaw)` / `lib.xymyGetPrintableCards(opts)` / `lib.xymyRecoverOverflow(player, num)` / `lib.xymyAdjustHp(player, targetHp)` / `lib.xymyAdjustHand(player, targetCount)` / `lib.xymyGetGainedCards(event, player)` / `lib.xymyIsPassiveDiscard(event)`：按目标数分类、可印牌池（排除闪闪/影/赐福）、溢出体力恢复（仅限明写溢出体力技能）、体力/手牌调整、兼容获牌读取与被动弃置判定。
-- `lib.xymyDisableEquip(player, eq)` / `lib.xymyRestoreEquip(player, eq)` / `lib.xymyGetDisabledEquips(player)` / `lib.xymyGetDisabledSkills(player)` / `lib.xymyRestoreSkill(player, sk)` / `lib.xymyHasCappedMark(player)` / `lib.xymyRemoveAllMarks(target, actor)`：单件装备失效恢复、失效技能统一查询恢复、上限标记判定与全标记移除联动回调（`xymyOnMarkRemoved`）。
+- `lib.xymyDisableEquip(player, eq)` / `lib.xymyRestoreEquip(player, eq)` / `lib.xymyGetDisabledEquips(player)` / `lib.xymyGetDisabledSkills(player)` / `lib.xymyRestoreSkill(player, sk)` / `lib.xymyTrueMarkKeys` / `lib.xymyHasTrueMark(player)` / `lib.xymyHasCappedMark(player)` / `lib.xymyRemoveAllMarks(target, actor)`：单件装备失效恢复、失效技能统一查询恢复、真标记白名单判定、上限标记判定与全标记移除联动回调（`xymyOnMarkRemoved`）。
+- `lib.xymyIsElementalDamage(event)` / `lib.xymyIsZhinang(card, player)` / `lib.xymyGetAllXias()` / `lib.xymyHasXia(player)` / `lib.xymyIsShiqi(target)` / `lib.xymyDestroyXia(xiaCard)`：属性伤害（含 `xymy_attr`）判定、智囊牌判定、望衍生牌【瑕】与“失气”状态共享工具。
 - `card._xymyVulcanSlot`（`noname/noname/get/index.js` 的 `get.subtype` 已支持）：支持将非装备牌临时置入指定装备栏位。
 
 ---
@@ -126,6 +130,10 @@
 38. **动态召唤随从必须用 `game.addPlayerOL` / `game.removePlayerOL`**：严禁调用已废弃的 `game.addFellow` / `game.removePlayer`（不更新 `ui.arena.setNumber`、不顺移原角色 `dataset.position`、不广播联机客户端会导致重叠与客机错乱）；移除随从前必须先归还 `game.me` 操控权并 `delete osti.ws`（避免 `removePlayerOL` 把召唤者客户端移入旁观队列），且必须在 `arenaReady` 注册召唤武将保证客机渲染正常。
 39. **休整唤醒必须走原生 `player.rest({ type: "round", count: 1 })`**：处于 `.out`（休整/移出游戏）的角色不会触发未声明 `forceOut: true` 的 `phaseBegin` 触发器；使用原生 `rest({ type: "round", count: 1 })` 会由内置 `_rest_return`（带 `forceOut: true`）在下一个**额定回合**的 `phaseBefore` 自动调用 `restEnd()` 复活（且不会在他人回合或额外回合误醒）；离场时须同步清理 `_status._rest_return[playerid]`。
 40. **随从胜负隔离与 9～10 座布局**：随从角色标记 `_xymyIsSummon = true`、`_xymySummoner = summoner`、`_trueMe = summoner`、`identity = "xymy_summon"`；已在 `noname/noname/get/index.js`（`population` / `attitude`）、`noname/noname/library/index.js`（联机 `result`/`tempResult` 代理回传）、`mode/{identity,doudizhu,versus}.js`（胜负与 `dieAfter` 跳过）和 `xymy-theme.css`（`data-number="9"/"10"` 顶部单弧坐标）统一支持。
+41. **`mod.attackRange` 仅接受 2 个参数**：引擎调用 `game.checkMod(player, range, "attackRange", player)`，签名必须为 `attackRange(player, num)`（严禁写成 `(from, to, num)`，否则 `num` 为 `undefined` 返回 `NaN`）。
+42. **禁止在触发器中 `await trigger.neutralize()`**：`neutralize()` 会在祖先事件 `trigger` 上派发 `eventNeutralized` 并等待其完成，在子触发器内直接 `await` 会造成 `game.loop()` 异步死锁；应效仿原版 `wuxie` 直接调用 `trigger.neutralize()`（不带 `await`）。
+43. **判定区非延时牌与 `chooseUseTarget` 参数对象**：要在判定区存放非延时牌（如焰尾【闪】、望【瑕】）并跳过判定阶段，须为对应卡牌设置 `noEffect: true`（否则 `addJudge` 直接弃置之）；另 `chooseUseTarget` 位置布尔参固定 `true -> forced`、`false -> addCount = false`，传参一律使用对象 `{ card, cards, forced, addCount }`。
+44. **禁止覆盖全局追踪 `Set` `_status.xymyTurnUsedNames`**：`xymy_deck.js` 的 `_xymy_turn_use_track` 已每回合维护 `_status.xymyTurnUsedNames` / `xymyTurnUsedSuits` / `xymyTurnUsedTypes` 三个 `Set`，直接读取复用即可，严禁以同名覆盖为非 `Set` 对象。
 
 ---
 
@@ -165,7 +173,7 @@
 
 ## 7. 武将实装进度总览（共 214 名）
 
-- **已实装（83 / 214；另有 1 名暂隐藏）**：
+- **已实装（93 / 214；另有 1 名暂隐藏；「再探泰拉」已全部收官！）**：
   - [x] **再探泰拉 · 赞歌圣咏**（4 人，`noname/character/skills/terra_hymn.js`）：`xymy_c001` 埃拉托、`xymy_c002` 帕拉斯、`xymy_c003` 火神、`xymy_c004` 断罪者
   - [x] **再探泰拉 · 凛冬无休 + 圣约铸城 + 密林悍将**（5 人，`noname/character/skills/terra_winter_covenant_jungle.js`）：`xymy_c005` 折桠、`xymy_c006` 莫斯提马、`xymy_c007` 送葬人、`xymy_c008` 燧石、`xymy_c009` 百炼嘉维尔
   - [x] **再探泰拉 · 新星科创**（5 人，`noname/character/skills/terra_nova.js`）：`xymy_c010` 布丁、`xymy_c011` 松果、`xymy_c012` 卡夫卡、`xymy_c013` 豆苗、`xymy_c014` 罗宾
@@ -176,6 +184,7 @@
   - [x] **再探泰拉 · 炎律灼灼**（9 人，`noname/character/skills/terra_yan.js`）：`xymy_c046` 左乐、`xymy_c047` 孑、`xymy_c048` 仇白、`xymy_c049` 惊蛰、`xymy_c050` 阿、`xymy_c051` 录武官、`xymy_c052` 老鲤、`xymy_c053` 林、`xymy_c054` 赤刃明霄陈
   - [x] **再探泰拉 · 无冕皇室 + 靡靡之音**（8 人，`noname/character/skills/terra_victoria_leithanien.js`）：`xymy_c055` 铅踝、`xymy_c056` 维娜·维多利亚、`xymy_c057` 死芒、`xymy_c058` 苇草、`xymy_c059` 戴菲恩、`xymy_c060` 海蒂、`xymy_c061` 折光、`xymy_c062` 止颂
   - [x] **再探泰拉 · 无休航行**（22 人，`noname/character/skills/terra_voyage_1.js` + `terra_voyage_2.js`）：`xymy_c063` 凯尔希、`xymy_c064` 伊芙利特、`xymy_c065` 妮芙、`xymy_c066` 逻各斯、`xymy_c067` 维什戴尔、`xymy_c068` 桃金娘、`xymy_c069` 九色鹿、`xymy_c070` 尤里卡、`xymy_c071` 阿斯卡纶、`xymy_c072` Mon3tr、`xymy_c073` 巫恋、`xymy_c074` 泥岩、`xymy_c075` 史尔特尔、`xymy_c076` 守林人、`xymy_c077` 魔王、`xymy_c078` 特克诺、`xymy_c079` 地灵、`xymy_c080` 卡达、`xymy_c081` 格雷伊、`xymy_c082` 电弧、`xymy_c083` 烛煌、`xymy_c084` 异客
+  - [x] **再探泰拉 · 骑士之志 + 十二惊惶**（10 人，再探泰拉收官，`noname/character/skills/terra_knights_sui.js`）：`xymy_c085` 玛恩纳、`xymy_c086` 焰尾、`xymy_c087` 耀骑士临光、`xymy_c088` 朔、`xymy_c089` 望、`xymy_c090` 令、`xymy_c091` 黍、`xymy_c092` 年、`xymy_c093` 夕、`xymy_c094` 余
 - **下一批待读图**：
-  - [ ] **再探泰拉 · 骑士之志 + 十二惊惶**（10 人，再探泰拉收官：`xymy_c085` 玛恩纳、`xymy_c086` 焰尾、`xymy_c087` 耀骑士临光、`xymy_c088` 朔、`xymy_c089` 望、`xymy_c090` 令、`xymy_c091` 黍、`xymy_c092` 年、`xymy_c093` 夕、`xymy_c094` 余）
-- **待实装**：其余 130 名武将（+1 名待改版结城理，按 `_sidebar.md` 顺序分批推进）。
+  - [ ] **梦想协奏（Roselia + MyGo!!!!! + Ave Mujica + Fairy Bouquet）**（12 人：`xymy_c095` 今井莉莎、`xymy_c096` 白金磷子、`xymy_c097` 凑友希那、`xymy_c098` 冰川纱夜、`xymy_c099` 宇川田亚子、`xymy_c100` 高松灯、`xymy_c101` 三角初华、`xymy_c102` 丰川祥子、`xymy_c103` 若叶睦、`xymy_c104` 佑天寺若麦、`xymy_c105` 八幡海铃、`xymy_c106` 薇欧拉）
+- **待实装**：其余 120 名武将（+1 名待改版结城理，按 `_sidebar.md` 顺序分批推进）。

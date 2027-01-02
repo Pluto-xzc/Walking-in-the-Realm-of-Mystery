@@ -224,6 +224,17 @@ const XYMY_DECK_LIST = [
 ];
 
 const cards = {
+  // ---------------- 衍生牌：瑕（望） ----------------
+  xymy_xia: {
+    fullskin: true,
+    image: "../images/excards/瑕.webp",
+    type: "delay",
+    noEffect: true,
+    enable: false,
+    notarget: true,
+    async content() {},
+  },
+
   // ---------------- 闪闪 ----------------
   xymy_shanshan: {
     fullskin: true,
@@ -1218,21 +1229,22 @@ const skills = {
     },
   },
 
-  // ---------------- 共享蓄谋机制（罗宾及后续武将通用） ----------------
+  // ---------------- 共享蓄谋机制（罗宾、玛恩纳等武将通用：判定阶段按后进先出依次使用） ----------------
   xymy_xumou_zone: {
     marktext: "谋",
     intro: {
       name: "蓄谋牌",
       content(st, p) {
         const list = p.storage.xymy_xumou || [];
-        return list.length ? `共 ${list.length} 张（扣置于判定区，不可观看、不可移动）` : "无";
+        return list.length ? `共 ${list.length} 张（扣置于判定区，不可观看、不可移动，判定阶段按后进先出使用）` : "无";
       },
     },
   },
   _xymy_xumou_prepare: {
     charlotte: true,
     superCharlotte: true,
-    trigger: { player: "phaseZhunbeiBegin" },
+    trigger: { player: "phaseJudgeBegin" },
+    priority: -10,
     forced: true,
     filter(event, player) {
       return Array.isArray(player.storage.xymy_xumou) && player.storage.xymy_xumou.length > 0;
@@ -1243,7 +1255,8 @@ const skills = {
       while (stack.length > 0 && player.isIn()) {
         const c = stack.pop();
         if (!c) continue;
-        if (usedNames.has(c.name) || !player.hasUseTarget(c)) {
+        const canUseNow = !usedNames.has(c.name) && lib.filter.cardEnabled(c, player, "forceEnable") && player.hasUseTarget(c);
+        if (!canUseNow) {
           // 同名限用1次或无法使用 → 弃置此牌及所有剩余蓄谋牌
           const toDisc = [c, ...stack.splice(0)];
           for (const dc of toDisc) {
@@ -1271,6 +1284,82 @@ const skills = {
         }
       }
       if (!stack.length) player.unmarkSkill("xymy_xumou_zone");
+    },
+  },
+
+  // ---------------- 全局衍生牌【瑕】离场/阵亡销毁及侧牌进弃牌堆 ----------------
+  _xymy_xia_lose: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "loseAfter" },
+    forced: true,
+    silent: true,
+    filter(event) {
+      if (event.type === "equip" || event.type === "addJudge") return false;
+      const cs = event.cards || [];
+      return cs.some((c) => c && c.name === "xymy_xia");
+    },
+    async content(event, trigger) {
+      const xias = (trigger.cards || []).filter((c) => c && c.name === "xymy_xia");
+      for (const c of xias) {
+        await lib.xymyDestroyXia(c);
+      }
+    },
+  },
+  _xymy_xia_gain: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "gainAfter" },
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return (event.cards || []).some((c) => c && c.name === "xymy_xia" && player.getCards("h").includes(c));
+    },
+    async content(event, trigger, player) {
+      const xias = (trigger.cards || []).filter((c) => c && c.name === "xymy_xia" && player.getCards("h").includes(c));
+      if (!xias.length) return;
+      await player.lose(xias, ui.special);
+      for (const c of xias) {
+        await lib.xymyDestroyXia(c);
+      }
+    },
+  },
+  _xymy_xia_die: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "dieAfter" },
+    forced: true,
+    silent: true,
+    forceDie: true,
+    filter(event, player) {
+      return lib.xymyHasXia(player);
+    },
+    async content(event, trigger, player) {
+      const seen = new Set();
+      const all = [...player.getVCards("e"), ...player.getCards("e"), ...player.getCards("j")];
+      for (const c of all) {
+        if (!c || c.name !== "xymy_xia") continue;
+        const raw = (c.cards && c.cards[0]) || c;
+        if (seen.has(raw)) continue;
+        seen.add(raw);
+        await lib.xymyDestroyXia(c);
+      }
+    },
+  },
+
+  // ---------------- 全局共享追踪：本回合真实体力值变化（供余【染尘烟】读取） ----------------
+  _xymy_track_turn_hp_change: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "changeHpAfter" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    async content(event, trigger, player) {
+      if (trigger.num !== 0 && player.hp !== trigger.originalHp) {
+        const key = `${_status.currentPhase?.playerid || "none"}_${_status.currentPhase?.phaseNumber ?? 0}`;
+        _status.xymyTurnHpChangedKey = key;
+      }
     },
   },
 
@@ -2386,6 +2475,9 @@ const translate = {
   xymy_ying: "影",
   xymy_ying_info: "衍生基本牌（始终为黑桃A）。不能使用或打出；离开区域进入弃牌堆时销毁。",
   xymy_ying_rule: "影",
+  xymy_xia: "瑕",
+  xymy_xia_info: "衍生牌（望）：可替换原区域的牌；判定区、装备区任意一栏各仅能存在1张【瑕】（不参与判定）；【瑕】上侧的牌视为智囊牌；每次有【瑕】一侧牌数增加且那张【瑕】下侧牌数大于上侧后，“望”弃置一张牌；离开区域或持有者阵亡时销毁，其上下侧牌置入弃牌堆。",
+  xymy_attr: "通用",
   xymy_equip_disable_state: "装备失效",
   xymy_equip_disable_state_info: "部分装备当前失效，离开装备区或被恢复后解除。",
   xymy_zhijizhibi: "知己知彼",
@@ -2476,7 +2568,7 @@ if (typeof lib !== "undefined") {
   const XYMY_TARGET_CAT_ALL = new Set(["wugu", "taoyuan", "xymy_diaobing", "xymy_rot_zhengshangji", "xymy_rot_weijuebaoshi"]);
   const XYMY_TARGET_CAT_ALL_OTHERS = new Set(["nanman", "wanjian", "xymy_luojingxiashi"]);
   const XYMY_TARGET_CAT_VARIABLE = new Set(["jiedao", "tiesuo", "xymy_huoshaolianying", "xymy_rot_hanchuangzhi", "xymy_rot_zhushenhuanghun"]);
-  const XYMY_TARGET_CAT_NONE = new Set(["wuxie", "xymy_jinchan", "shan", "xymy_shanshan", "xymy_ying", "xymy_rot_du", "xymy_rot_meiyun", "xymy_rot_yuxing"]);
+  const XYMY_TARGET_CAT_NONE = new Set(["wuxie", "xymy_jinchan", "shan", "xymy_shanshan", "xymy_ying", "xymy_xia", "xymy_rot_du", "xymy_rot_meiyun", "xymy_rot_yuxing"]);
   lib.xymyGetTargetCategory = function (card, useRaw = false) {
     if (!card) return "none";
     const name = useRaw ? (card.name || "") : (get.name(card) || card.name || "");
@@ -2490,7 +2582,7 @@ if (typeof lib !== "undefined") {
 
   // 获取本局牌堆中可印（视为使用/打出）的卡牌列表：默认排除【闪闪】、【影】、【金蝉脱壳】、星神赐福、诅咒牌
   const XYMY_UNPRINTABLE_NAMES = new Set([
-    "xymy_shanshan", "xymy_ying", "xymy_jinchan",
+    "xymy_shanshan", "xymy_ying", "xymy_xia", "xymy_jinchan",
     "xymy_rot_du", "xymy_rot_meiyun", "xymy_rot_yuxing",
   ]);
   lib.xymyGetPrintableCards = function (opts = {}) {
@@ -2649,61 +2741,159 @@ if (typeof lib !== "undefined") {
     return false;
   };
 
-  // 共享标记上限判定与移去所有标记（统一触发 onMarkRemoved 回调：毒、柔光等）
+  // 真正“标记”白名单（用户确认口径：年“鉴”、双月“月”、棘刺“毒”、深靛“柔光”、惊蛰“疑雷”、永恒的缘分锁链“指”；不含艾拉地雷及UI临时计数）
+  lib.xymyTrueMarkKeys = new Set([
+    "xymy_jian",
+    "xymy_yue_mark",
+    "xymy_du",
+    "xymy_rouguang",
+    "xymy_yilei",
+    "xymy_rot_suolian_mark",
+  ]);
+
+  lib.xymyHasTrueMark = function (player) {
+    if (!player) return false;
+    if ((player.storage?.xymy_zhi || 0) > 0) return true;
+    if ((player.storage?.xymy_yue || 0) > 0) return true;
+    for (const k of lib.xymyTrueMarkKeys) {
+      if (k === "xymy_yue_mark" || k === "xymy_rot_suolian_mark") continue;
+      if (player.countMark(k) > 0) return true;
+    }
+    return false;
+  };
+
+  // 共享标记上限判定与移去所有标记（统一触发 onMarkRemoved 回调：毒、柔光、月等）
   lib.xymyHasCappedMark = function (player) {
     if (!player) return false;
-    if ((player.storage.xymy_zhi || 0) >= 3) return true;
-    if (player.storage) {
-      for (const [k, v] of Object.entries(player.storage)) {
-        if (typeof v !== "number" || v <= 0) continue;
-        const cap = lib.skill[k]?.xymyMarkCap;
-        if (typeof cap === "number" && v >= cap) return true;
-      }
-    }
-    if (player.marks) {
-      for (const k of Object.keys(player.marks)) {
-        const cap = lib.skill[k]?.xymyMarkCap;
-        if (typeof cap === "number" && player.countMark(k) >= cap) return true;
-      }
+    if ((player.storage?.xymy_zhi || 0) >= 3) return true;
+    for (const k of lib.xymyTrueMarkKeys) {
+      if (k === "xymy_yue_mark" || k === "xymy_rot_suolian_mark") continue;
+      const cap = lib.skill[k]?.xymyMarkCap;
+      if (typeof cap === "number" && player.countMark(k) >= cap) return true;
     }
     return false;
   };
   lib.xymyCountAllMarks = function (player) {
     if (!player) return 0;
     let total = 0;
-    if ((player.storage.xymy_zhi || 0) > 0) total += player.storage.xymy_zhi;
-    if (player.marks) {
-      for (const k of Object.keys(player.marks)) {
-        if (k === "ghujia" || k === "xymy_exile_zone" || k === "xymy_xumou_zone") continue;
-        const cnt = player.countMark(k);
-        if (cnt > 0) total += cnt;
-      }
+    if ((player.storage?.xymy_zhi || 0) > 0) total += player.storage.xymy_zhi;
+    if ((player.storage?.xymy_yue || 0) > 0) total += player.storage.xymy_yue;
+    for (const k of lib.xymyTrueMarkKeys) {
+      if (k === "xymy_yue_mark" || k === "xymy_rot_suolian_mark") continue;
+      const cnt = player.countMark(k);
+      if (cnt > 0) total += cnt;
     }
     return total;
   };
   lib.xymyRemoveAllMarks = async function (target, actor) {
     if (!target || !target.isIn()) return 0;
     let totalRemoved = 0;
-    if ((target.storage.xymy_zhi || 0) > 0) {
+    if ((target.storage?.xymy_zhi || 0) > 0) {
       totalRemoved += target.storage.xymy_zhi;
       target.storage.xymy_zhi = 0;
       target.unmarkSkill("xymy_rot_suolian_mark");
     }
-    if (target.marks) {
-      for (const k of Object.keys(target.marks)) {
-        if (k === "ghujia" || k === "xymy_exile_zone" || k === "xymy_xumou_zone") continue;
-        const cnt = target.countMark(k);
-        if (cnt > 0) {
-          target.removeMark(k, cnt);
-          totalRemoved += cnt;
-          const hook = lib.skill[k]?.xymyOnMarkRemoved;
-          if (typeof hook === "function" && target.isIn()) {
-            await hook(target, cnt, actor);
-          }
+    if ((target.storage?.xymy_yue || 0) > 0) {
+      totalRemoved += target.storage.xymy_yue;
+      delete target.storage.xymy_yue;
+      target.removeSkill("xymy_yue_mark");
+      const yueCards = target.getCards("h", (c) => c.hasGaintag && c.hasGaintag("xymy_yue_revealed"));
+      for (const c of yueCards) {
+        if (c.removeGaintag) c.removeGaintag("xymy_yue_revealed");
+      }
+      if (yueCards.length) await lib.xymyConcealHand(target, yueCards);
+    }
+    for (const k of lib.xymyTrueMarkKeys) {
+      if (k === "xymy_yue_mark" || k === "xymy_rot_suolian_mark") continue;
+      const cnt = target.countMark(k);
+      if (cnt > 0) {
+        target.removeMark(k, cnt);
+        totalRemoved += cnt;
+        const hook = lib.skill[k]?.xymyOnMarkRemoved;
+        if (typeof hook === "function" && target.isIn()) {
+          await hook(target, cnt, actor);
         }
       }
     }
     return totalRemoved;
+  };
+
+  // 属性伤害统一判定（含火/雷/冰/神及余【化权清】的通用属性伤害 xymy_attr）
+  lib.xymyIsElementalDamage = function (event) {
+    if (!event) return false;
+    if (typeof event.hasNature === "function" && event.hasNature("linked")) return true;
+    const nat = String(event.nature || "");
+    if (!nat) return false;
+    return nat.split(lib.natureSeparator || "|").some((n) => (lib.linked || ["fire", "thunder", "kami", "ice", "xymy_attr"]).includes(n));
+  };
+
+  // 智囊牌统一判定（默认无中/过拆/无懈 + 位于【瑕】上侧或从【瑕】上侧使用的牌）
+  const XYMY_DEFAULT_ZHINANG = new Set(["wuzhong", "guohe", "wuxie"]);
+  lib.xymyIsZhinang = function (card, player) {
+    if (!card) return false;
+    if (card._xymyXiaSide === "up" || card._xymyFromXiaUp || card.storage?.xymyFromXiaUp) return true;
+    const name = get.name(card, player) || card.name;
+    return XYMY_DEFAULT_ZHINANG.has(name);
+  };
+
+  // 衍生牌【瑕】全局查询、失气判定与销毁
+  lib.xymyGetAllXias = function () {
+    const out = [];
+    const seenData = new Set();
+    for (const p of game.filterPlayer((x) => x.isIn())) {
+      const eVcards = p.getVCards("e") || [];
+      for (const vc of eVcards) {
+        if (!vc || vc.name !== "xymy_xia") continue;
+        const raw = (vc.cards && vc.cards[0]) || vc;
+        const data = vc._xymyXia || raw._xymyXia;
+        if (!data || seenData.has(data)) continue;
+        seenData.add(data);
+        out.push({ owner: p, card: raw, vcard: vc, slot: data.slot || vc._xymyVulcanSlot || "equip1", data });
+      }
+      const jCards = p.getCards("j") || [];
+      for (const jc of jCards) {
+        if (!jc || jc.name !== "xymy_xia") continue;
+        const data = jc._xymyXia;
+        if (!data || seenData.has(data)) continue;
+        seenData.add(data);
+        out.push({ owner: p, card: jc, vcard: jc, slot: "judge", data });
+      }
+    }
+    return out;
+  };
+  lib.xymyHasXia = function (player) {
+    if (!player || !player.isIn()) return false;
+    return (player.getVCards("e") || []).some((c) => c && c.name === "xymy_xia") ||
+      (player.getCards("j") || []).some((c) => c && c.name === "xymy_xia");
+  };
+  lib.xymyIsShiqi = function (target) {
+    if (!target || !target.isIn()) return false;
+    const prev = target.getPrevious();
+    const next = target.getNext();
+    if (!prev || !next || prev === target || next === target) return false;
+    return lib.xymyHasXia(prev) && lib.xymyHasXia(next);
+  };
+  lib.xymyDestroyXia = async function (xiaCard) {
+    if (!xiaCard) return;
+    const raw = (xiaCard.cards && xiaCard.cards[0]) || xiaCard;
+    const data = xiaCard._xymyXia || raw._xymyXia;
+    if (data && !data._destroyed) {
+      data._destroyed = true;
+      const toDisc = [...(data.up || []), ...(data.down || [])].filter((c) => get.itemtype(c) === "card");
+      data.up = [];
+      data.down = [];
+      for (const c of toDisc) {
+        delete c._xymyXiaRef;
+        delete c._xymyXiaSide;
+      }
+      if (toDisc.length) {
+        await game.cardsDiscard(toDisc);
+      }
+    }
+    delete raw._xymyVulcanSlot;
+    delete raw._xymyXia;
+    if (raw.delete) raw.delete();
+    if (raw.parentNode) raw.parentNode.removeChild(raw);
   };
 
   // 共享被动弃置判定（其他角色令该角色弃置牌）
@@ -2886,8 +3076,27 @@ if (typeof lib !== "undefined") {
     const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card");
     if (!list.length) return [];
     target.storage.xymy_xumou = target.storage.xymy_xumou || [];
-    const owner = get.owner(list[0]) || target;
-    await owner.lose(list, ui.special);
+    const byOwner = new Map();
+    const unowned = [];
+    for (const c of list) {
+      const own = get.owner(c);
+      if (own) {
+        if (!byOwner.has(own)) byOwner.set(own, []);
+        byOwner.get(own).push(c);
+      } else {
+        unowned.push(c);
+      }
+    }
+    for (const [own, arr] of byOwner.entries()) {
+      await own.lose(arr, ui.special);
+    }
+    if (unowned.length) {
+      if (typeof game.cardsGotoSpecial === "function") {
+        await game.cardsGotoSpecial(unowned);
+      } else {
+        for (const c of unowned) ui.special.appendChild(c);
+      }
+    }
     for (const c of list) {
       if (c.removeGaintag) c.removeGaintag("xymy_mingzhi");
       c._xymyFromXumou = true;
@@ -3100,8 +3309,19 @@ if (typeof lib !== "undefined") {
 if (typeof lib !== "undefined" && Array.isArray(lib.arenaReady)) {
   lib.arenaReady.push(function () {
     // 确保魔改牌、技能与译文始终覆盖 standard/extra 原版定义
+    if (lib.nature && typeof lib.nature.set === "function") {
+      lib.nature.set("xymy_attr", 5);
+    }
+    if (Array.isArray(lib.linked)) {
+      lib.linked.add("xymy_attr");
+    }
+    if (lib.natureAudio) {
+      if (lib.natureAudio.damage) lib.natureAudio.damage.xymy_attr = "normal";
+      if (lib.natureAudio.hujia_damage) lib.natureAudio.hujia_damage.xymy_attr = "normal";
+    }
     if (lib.card) {
       Object.assign(lib.card, cards);
+      if (lib.card.shan) lib.card.shan.noEffect = true;
       if (lib.card.qinggang) lib.card.qinggang.distance = { attackFrom: -2 };
       if (lib.card.hanbing) lib.card.hanbing.distance = { attackFrom: -2 };
       if (lib.card.zhangba) lib.card.zhangba.distance = { attackFrom: -2 };

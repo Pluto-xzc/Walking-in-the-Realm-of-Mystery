@@ -10,6 +10,7 @@ import { terraYanSkills, terraYanTranslate } from "./skills/terra_yan.js";
 import { terraVictoriaLeithanienSkills, terraVictoriaLeithanienTranslate } from "./skills/terra_victoria_leithanien.js";
 import { terraVoyage1Skills, terraVoyage1Translate } from "./skills/terra_voyage_1.js";
 import { terraVoyage2Skills, terraVoyage2Translate } from "./skills/terra_voyage_2.js";
+import { terraKnightsSuiSkills, terraKnightsSuiTranslate } from "./skills/terra_knights_sui.js";
 
 const characters = {
   "xymy_c001": {
@@ -954,12 +955,13 @@ const characters = {
     "img": "../images/character/异客.webp"
   },
   "xymy_c085": {
-    "sex": "female",
+    "sex": "male",
     "group": "xymy_g01",
     "hp": 5,
     "maxHp": 5,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_weikuanjie",
+      "xymy_weizhaoyao"
     ],
     "img": "../images/character/玛恩纳.webp"
   },
@@ -969,7 +971,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_qianfengjianshu",
+      "xymy_yanxin"
     ],
     "img": "../images/character/焰尾.webp"
   },
@@ -979,7 +982,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_pending_skill"
+      "xymy_yaoyanghanshou",
+      "xymy_zhuyeshuoguang"
     ],
     "img": "../images/character/耀骑士临光.webp"
   },
@@ -989,11 +993,10 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_wudao",
-      "xymy_pofeng"
+      "xymy_zhige",
+      "xymy_mouwu"
     ],
-    "img": "../images/character/朔.webp",
-    "isZhugong": true
+    "img": "../images/character/朔.webp"
   },
   "xymy_c089": {
     "sex": "male",
@@ -1001,8 +1004,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_qiju",
-      "xymy_luozi"
+      "xymy_kongyuchoumou",
+      "xymy_cejinwuyi"
     ],
     "img": "../images/character/望.webp"
   },
@@ -1012,8 +1015,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_shiyi",
-      "xymy_qingsi"
+      "xymy_seqiluandong",
+      "xymy_chengxingduzhuo"
     ],
     "img": "../images/character/令.webp",
     "hujia": 2
@@ -1024,8 +1027,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_gengyun",
-      "xymy_fengnian"
+      "xymy_jinxianji",
+      "xymy_luozhongsheng"
     ],
     "img": "../images/character/黍.webp"
   },
@@ -1035,8 +1038,8 @@ const characters = {
     "hp": 4,
     "maxHp": 4,
     "skills": [
-      "xymy_tiebi",
-      "xymy_ronglu"
+      "xymy_baiyebuxi",
+      "xymy_zhufayongchuan"
     ],
     "img": "../images/character/年.webp"
   },
@@ -1046,8 +1049,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_danqing",
-      "xymy_huajing"
+      "xymy_huajingjichong",
+      "xymy_huimingzide"
     ],
     "img": "../images/character/夕.webp"
   },
@@ -1057,8 +1060,8 @@ const characters = {
     "hp": 3,
     "maxHp": 3,
     "skills": [
-      "xymy_yanhuo",
-      "xymy_chuyi"
+      "xymy_ranchenyan",
+      "xymy_huaquanqing"
     ],
     "img": "../images/character/余.webp",
     "hujia": 1
@@ -2701,94 +2704,6 @@ const skills = {
     filter(event) { return get.color(event.card) === "red"; },
     async content(event, trigger, player) { await player.draw(); },
   },
-  xymy_wudao: {
-    mod: { cardUsable(card, player, num) { if (card.name === "sha") return num + 1; } },
-  },
-  xymy_pofeng: {
-    trigger: { source: "damageSource" },
-    usable: 1,
-    async content(event, trigger, player) { await player.draw(2); },
-  },
-  xymy_shiyi: {
-    trigger: { player: "phaseUseBegin" },
-    async content(event, trigger, player) { await player.draw(); },
-  },
-  xymy_qingsi: {
-    trigger: { player: "phaseDiscardBegin" },
-    async content(event, trigger, player) { await player.changeHujia(1); },
-  },
-  xymy_gengyun: {
-    trigger: { player: "phaseEnd" },
-    async cost(event, trigger, player) {
-      event.result = await player.chooseTarget("【耕耘】令一名已受伤的角色回复1点体力", (c, p, t) => t.isDamaged()).set("ai", t => get.attitude(player, t)).forResult();
-    },
-    async content(event, trigger, player) { await event.targets[0].recover(); },
-  },
-  xymy_fengnian: {
-    trigger: { global: "recoverEnd" },
-    usable: 1,
-    async content(event, trigger, player) { await player.draw(); },
-  },
-  xymy_tiebi: {
-    trigger: { player: "phaseBegin" },
-    forced: true,
-    filter(event, player) { return player.hujia < 2; },
-    async content(event, trigger, player) { await player.changeHujia(1); },
-  },
-  xymy_ronglu: {
-    trigger: { player: "damageEnd" },
-    filter(event, player) { return event.source && event.source.isIn() && event.source !== player; },
-    async cost(event, trigger, player) {
-      event.result = await player.chooseBool("发动【熔炉】令" + get.translation(trigger.source) + "弃置一张牌？").forResult();
-    },
-    async content(event, trigger, player) {
-      if (trigger.source.countCards("he")) await trigger.source.chooseToDiscard("he", true);
-    },
-  },
-  xymy_danqing: {
-    enable: "phaseUse",
-    usable: 1,
-    async content(event, trigger, player) {
-      const cards = get.cards(3);
-      await player.gain(cards, "gain2");
-      await player.chooseToDiscard("h", 2, true);
-    },
-    ai: { order: 8, result: { player: 1 } },
-  },
-  xymy_huajing: {
-    trigger: { player: "discardAfter" },
-    usable: 1,
-    filter(event) { return event.cards && event.cards.length >= 2; },
-    async content(event, trigger, player) { await player.draw(); },
-  },
-  xymy_yanhuo: {
-    trigger: { source: "damageBegin2" },
-    usable: 1,
-    filter(event) { return event.nature === "fire"; },
-    async content(event, trigger, player) { trigger.num += 1; },
-  },
-  xymy_chuyi: {
-    enable: "phaseUse",
-    usable: 1,
-    async content(event, trigger, player) {
-      const tgt = await player.chooseTarget("【厨艺】令一名角色摸一张牌", true).set("ai", t => get.attitude(player, t)).forResult();
-      if (tgt.bool && tgt.targets && tgt.targets.length) await tgt.targets[0].draw();
-    },
-    ai: { order: 8, result: { player: 1 } },
-  },
-  xymy_qiju: {
-    trigger: { player: "phaseZhunbeiBegin" },
-    async content(event, trigger, player) {
-      await player.viewCards("观星棋局", get.cards(3));
-      await player.draw();
-    },
-  },
-  xymy_luozi: {
-    trigger: { global: "phaseEnd" },
-    usable: 1,
-    filter(event, player) { return event.player !== player && player.countCards("h") < 3; },
-    async content(event, trigger, player) { await player.draw(); },
-  },
 };
 
 const translates = {
@@ -3070,34 +2985,6 @@ const translates = {
   "xymy_yinyun_info": "结束阶段，你可令一名角色摸一张牌。",
   "xymy_xianzou": "弦奏",
   "xymy_xianzou_info": "每回合限一次，你使用红色牌后摸一张牌。",
-  "xymy_wudao": "武道",
-  "xymy_wudao_info": "锁定技，你出牌阶段使用【杀】的次数上限+1。",
-  "xymy_pofeng": "破锋",
-  "xymy_pofeng_info": "每回合限一次，你造成伤害后摸两张牌。",
-  "xymy_shiyi": "诗意",
-  "xymy_shiyi_info": "出牌阶段开始时，你摸一张牌。",
-  "xymy_qingsi": "青丝",
-  "xymy_qingsi_info": "弃牌阶段开始时，你获得1点护甲。",
-  "xymy_gengyun": "耕耘",
-  "xymy_gengyun_info": "结束阶段，你可令一名已受伤的角色回复1点体力。",
-  "xymy_fengnian": "丰年",
-  "xymy_fengnian_info": "每回合限一次，有角色回复体力后，你摸一张牌。",
-  "xymy_tiebi": "铁壁",
-  "xymy_tiebi_info": "锁定技，回合开始时若你的护甲不足2，你获得1点护甲。",
-  "xymy_ronglu": "熔炉",
-  "xymy_ronglu_info": "当你受到其他角色造成的伤害后，你可令其弃置一张牌。",
-  "xymy_danqing": "丹青",
-  "xymy_danqing_info": "出牌阶段限一次，你摸三张牌，然后弃置两张手牌。",
-  "xymy_huajing": "画境",
-  "xymy_huajing_info": "每回合限一次，当你一次弃置至少两张牌后，你摸一张牌。",
-  "xymy_yanhuo": "烟火",
-  "xymy_yanhuo_info": "每回合限一次，你造成火焰伤害时，此伤害+1。",
-  "xymy_chuyi": "厨艺",
-  "xymy_chuyi_info": "出牌阶段限一次，你可令一名角色摸一张牌。",
-  "xymy_qiju": "棋局",
-  "xymy_qiju_info": "准备阶段，你观看牌堆顶三张牌并摸一张牌。",
-  "xymy_luozi": "落子",
-  "xymy_luozi_info": "其他角色回合结束时，若你的手牌数小于3，你摸一张牌。",
   "xymy_g01": "再探泰拉",
   "xymy_g012": "再探泰拉",
   "xymy_g02": "梦想协奏",
@@ -3319,7 +3206,7 @@ if (typeof lib !== "undefined") {
     characterSort: {
       xymy: characterSort,
     },
-    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills, terraAbyssSiracusaCrossoverSkills, terraIberiaSamiHigashiSkills, terraYanSkills, terraVictoriaLeithanienSkills, terraVoyage1Skills, terraVoyage2Skills),
-    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate, terraAbyssSiracusaCrossoverTranslate, terraIberiaSamiHigashiTranslate, terraYanTranslate, terraVictoriaLeithanienTranslate, terraVoyage1Translate, terraVoyage2Translate),
+    skill: Object.assign({}, skills, terraHymnSkills, terraWinterCovenantJungleSkills, terraNovaSkills, terraKjeragSkills, terraWarPrtsLoneSkills, terraAbyssSiracusaCrossoverSkills, terraIberiaSamiHigashiSkills, terraYanSkills, terraVictoriaLeithanienSkills, terraVoyage1Skills, terraVoyage2Skills, terraKnightsSuiSkills),
+    translate: Object.assign({}, translates, terraHymnTranslate, terraWinterCovenantJungleTranslate, terraNovaTranslate, terraKjeragTranslate, terraWarPrtsLoneTranslate, terraAbyssSiracusaCrossoverTranslate, terraIberiaSamiHigashiTranslate, terraYanTranslate, terraVictoriaLeithanienTranslate, terraVoyage1Translate, terraVoyage2Translate, terraKnightsSuiTranslate),
   };
 });
