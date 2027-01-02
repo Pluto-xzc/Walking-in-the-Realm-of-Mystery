@@ -1575,9 +1575,10 @@ const skills = {
     },
   },
   xymy_diaoli_state: {
+    charlotte: true,
     mark: true,
     marktext: "离",
-    intro: { content: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到本回合结束后调回。" },
+    intro: { content: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到被调回。" },
     init(player) {
       player.classList.add("out");
       player._xymyDiaoli = true;
@@ -1590,6 +1591,197 @@ const skills = {
       targetEnabled() { return false; },
       cardEnabled() { return false; },
       cardRespondable() { return false; },
+    },
+  },
+  _xymy_diaoli_auto_return: {
+    charlotte: true,
+    superCharlotte: true,
+    forceOut: true,
+    trigger: { global: "phaseAfter" },
+    priority: -20,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return Boolean(player._xymyDiaoli && player.storage._xymyDiaoliReturnAtPhaseAfter);
+    },
+    async content(event, trigger, player) {
+      delete player.storage._xymyDiaoliReturnAtPhaseAfter;
+      await lib.xymyDiaoliReturn(player);
+    },
+  },
+  // ---------------- 共享机制：牌堆顶明置（三角初华等：获得时保留明置） ----------------
+  _xymy_deck_revealed_gain: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "gainAfter" },
+    priority: 150,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return Array.isArray(event.cards) && event.cards.some((c) => c && c._xymyDeckRevealed && player.getCards("h").includes(c));
+    },
+    async content(event, trigger, player) {
+      const rev = trigger.cards.filter((c) => c && c._xymyDeckRevealed && player.getCards("h").includes(c));
+      for (const c of rev) delete c._xymyDeckRevealed;
+      if (rev.length) lib.xymyRevealHand(player, rev);
+    },
+  },
+  _xymy_deck_revealed_clear: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: ["cardsDiscardAfter", "judgeAfter"] },
+    priority: 150,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return player === game.players[0];
+    },
+    async content(event, trigger) {
+      const cs = Array.isArray(trigger.cards) ? trigger.cards.slice() : [];
+      if (trigger.result?.card) cs.push(trigger.result.card);
+      for (const c of cs) {
+        if (c && c._xymyDeckRevealed) delete c._xymyDeckRevealed;
+      }
+    },
+  },
+  // ---------------- 共享机制：命运回合调度器（所有额定回合结束后按座次依次执行） ----------------
+  _xymy_fate_turn_runner: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: "roundEnd" },
+    priority: 10,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return player === game.players[0] && game.hasPlayer((p) => p.isIn() && (p.storage._xymyFateTurns || 0) > 0);
+    },
+    async content() {
+      let guard = 0;
+      while (guard < 40) {
+        guard++;
+        const ring = lib.xymyGetSeatRing();
+        let ranAny = false;
+        for (const cur of ring) {
+          if (!cur.isIn()) continue;
+          if ((cur.storage._xymyFateTurns || 0) > 0) {
+            cur.storage._xymyFateTurns -= 1;
+            ranAny = true;
+            game.log(cur, "开始了额外的【命运回合】！");
+            const nextPhase = cur.phase();
+            nextPhase._xymyIsFateTurn = true;
+            nextPhase.skill = "xymy_fate_turn";
+            await nextPhase;
+            break; // 每执行完一个命运回合重检座次与剩余次数
+          }
+        }
+        if (!ranAny) break;
+      }
+    },
+  },
+  // ---------------- 共享机制：入幻 / 入魔 形态标记与魔形态每轮未造伤失血 ----------------
+  xymy_form_huan: {
+    charlotte: true,
+    mark: true,
+    marktext: "幻",
+    intro: { content: "处于「幻形态」：体力/上限与本态不共享，区域牌共享。" },
+  },
+  xymy_form_mo: {
+    charlotte: true,
+    mark: true,
+    marktext: "魔",
+    intro: { content: "处于「魔形态」：每轮结束后若本轮未造成伤害则流失1点体力；退魔时换回原形态并流失1点体力摸两张牌。" },
+  },
+  _xymy_mo_dmg_track: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { source: "damageSource" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return player.storage._xymyCurForm === "mo";
+    },
+    async content(event, trigger, player) {
+      player.storage._xymyMoDealtDmgRound = true;
+    },
+  },
+  _xymy_mo_round_reset: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: "roundStart" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return Boolean(player.storage._xymyMoDealtDmgRound);
+    },
+    async content(event, trigger, player) {
+      player.storage._xymyMoDealtDmgRound = false;
+    },
+  },
+  _xymy_mo_round_end: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { global: "roundEnd" },
+    priority: 0,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      return player.isIn() && player.storage._xymyCurForm === "mo" && !player.storage._xymyMoDealtDmgRound;
+    },
+    async content(event, trigger, player) {
+      game.log(player, "处于魔形态且本轮未造成伤害，流失1点体力");
+      await player.loseHp(1);
+    },
+  },
+  // ---------------- 共享机制：跳过之后的所有询问（T.md：牌不可响应/不可求桃 + 非锁定触发技封锁） ----------------
+  xymy_skip_all_prompts: {
+    charlotte: true,
+    mark: true,
+    marktext: "默",
+    intro: { content: "跳过之后的所有询问：不能响应牌、不能在他人濒死时使用牌、不能发动需要询问的触发类技能。" },
+    init(player, skill) {
+      player.addSkillBlocker(skill);
+    },
+    onremove(player, skill) {
+      player.removeSkillBlocker(skill);
+    },
+    skillBlocker(skill, player) {
+      if (!skill || skill === "xymy_skip_all_prompts" || skill.startsWith("xymy_jingyinjia")) return false;
+      const info = lib.skill[skill];
+      if (!info || info.charlotte || info.superCharlotte || info.forced || info.locked) return false;
+      return Boolean(info.trigger);
+    },
+    mod: {
+      cardRespondable() {
+        return false;
+      },
+      cardEnabled(card, player) {
+        const ev = _status.event;
+        if (!ev) return;
+        if (ev.name === "chooseToRespond") return false;
+        if (ev.name === "chooseToUse" && (ev.type === "wuxie" || ev.type === "dying" || ev.type === "respondShan" || ev.getParent("_save", true))) {
+          return false;
+        }
+      },
+    },
+  },
+  _xymy_skip_prompts_use: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "useCard2" },
+    priority: 200,
+    forced: true,
+    silent: true,
+    filter(event) {
+      return Array.isArray(event.targets) && event.targets.some((t) => t && t.hasSkill("xymy_skip_all_prompts", null, true, false));
+    },
+    async content(event, trigger) {
+      for (const t of trigger.targets || []) {
+        if (t && t.hasSkill("xymy_skip_all_prompts", null, true, false)) {
+          trigger.directHit.add(t);
+        }
+      }
     },
   },
   // ---------------- 全局规则：默认护甲上限为5（未特殊声明上限时生效） ----------------
@@ -2716,7 +2908,14 @@ const translate = {
   xymy_luojingxiashi: "落井下石",
   xymy_luojingxiashi_info: "出牌阶段，对所有其他已受伤的角色使用。你对目标角色各造成1点伤害。",
   xymy_diaoli_state: "调离",
-  xymy_diaoli_state_info: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到本回合结束后调回。",
+  xymy_diaoli_state_info: "已被调离：不参与距离结算、不能成为牌的目标、不能使用牌，直到被调回。",
+  xymy_form_huan: "幻形态",
+  xymy_form_huan_info: "处于幻形态，体力值与体力上限与原形态不共享，区域牌共享。",
+  xymy_form_mo: "魔形态",
+  xymy_form_mo_info: "处于魔形态，每轮结束未造成伤害则流失1点体力，退魔时换回原形态并失1体力摸2牌。",
+  xymy_skip_all_prompts: "跳过所有询问",
+  xymy_skip_all_prompts_info: "跳过之后的所有询问：不能响应牌、不能在他人濒死时使用牌、不能发动非锁定触发类技能。",
+  xymy_fate_turn: "命运回合",
   xymy_xieling_pending: "挟令",
   xymy_xieling_pending_info: "本回合结束时可获得额外阶段。",
   xymy_qinggang_noskill: "青钢剑封技",
@@ -3729,8 +3928,181 @@ if (typeof lib !== "undefined") {
 
   lib.xymyDiaoli = function (player, expire = { global: "phaseAfter" }) {
     if (!player || !player.isIn()) return;
-    player.addTempSkill("xymy_diaoli_state", expire);
+    if (expire === false || expire === null) {
+      delete player.storage._xymyDiaoliReturnAtPhaseAfter;
+      player.addSkill("xymy_diaoli_state");
+    } else if (expire && expire.global === "phaseAfter") {
+      player.storage._xymyDiaoliReturnAtPhaseAfter = true;
+      player.addSkill("xymy_diaoli_state");
+    } else {
+      player.addTempSkill("xymy_diaoli_state", expire);
+    }
     game.log(player, "被调离了当前牌局");
+  };
+
+  lib.xymyDiaoliReturn = async function (player) {
+    if (!player || !player.isAlive()) return false;
+    if (!player.hasSkill("xymy_diaoli_state", null, true, false) && !player._xymyDiaoli) return false;
+    delete player.storage._xymyDiaoliReturnAtPhaseAfter;
+    player.removeSkill("xymy_diaoli_state");
+    game.log(player, "调回当前牌局登场！");
+    const ev = game.createEvent("xymyDiaoliReturn", false);
+    ev.setContent("emptyEvent");
+    ev.player = player;
+    await ev;
+    return true;
+  };
+
+  // 共享“牌堆顶明置”工具（三角初华【隐语繁星】等）
+  lib.xymyRevealDeckTop = function (card) {
+    if (!card) return false;
+    card._xymyDeckRevealed = true;
+    return true;
+  };
+  lib.xymyIsDeckRevealed = function (card) {
+    return Boolean(card && card._xymyDeckRevealed);
+  };
+  lib.xymyGetDeckRevealedCards = function () {
+    const out = [];
+    if (ui.cardPile && ui.cardPile.childNodes) {
+      for (const c of ui.cardPile.childNodes) {
+        if (c && c._xymyDeckRevealed) out.push(c);
+      }
+    }
+    return out;
+  };
+
+  // 共享“命运回合”授予工具
+  lib.xymyGrantFateTurn = function (player, num = 1) {
+    if (!player || !player.isIn() || num <= 0) return;
+    player.storage._xymyFateTurns = (player.storage._xymyFateTurns || 0) + num;
+    game.log(player, `于本轮获得了 ${num} 个命运回合（当前共 ${player.storage._xymyFateTurns} 个）`);
+  };
+
+  // 共享“非装备伤害类牌名集合”（结城理魔态失败条件等）
+  lib.xymyGetNonEquipDamageNames = function () {
+    const names = new Set();
+    const scan = (row) => {
+      if (!row || !row[2]) return;
+      const name = row[2];
+      const info = lib.card && lib.card[name];
+      if (!info || info.type === "equip" || info.type === "xymy_blessing") return;
+      if (lib.xymyIsDamageClassCard({ name })) names.add(name);
+    };
+    for (const row of XYMY_DECK_LIST) scan(row);
+    if (Array.isArray(lib.card.list)) {
+      for (const row of lib.card.list) scan(row);
+    }
+    return names;
+  };
+
+  // 共享“入幻 / 入魔”形态切换系统（遵循 R.md：不共享体力上限，共享区域牌，退回原形态恢复离开前体力）
+  lib.xymyEnterForm = async function (player, formKey, specs) {
+    if (!player || !player.isIn() || !specs || !specs[formKey]) return false;
+    player.storage._xymyFormSpecs = specs;
+    player.storage._xymyFormSaved = player.storage._xymyFormSaved || {};
+    player.storage._xymyFormStack = player.storage._xymyFormStack || [];
+    const curKey = player.storage._xymyCurForm || "base";
+    if (curKey === formKey) return false;
+    // 保存当前形态的体力/上限/护甲
+    player.storage._xymyFormSaved[curKey] = {
+      hp: player.hp,
+      maxHp: player.maxHp,
+      hujia: player.hujia,
+    };
+    player.storage._xymyFormStack.push(curKey);
+    const oldSpec = specs[curKey] || { skills: [] };
+    const newSpec = specs[formKey];
+    player.storage._xymyCurForm = formKey;
+    if (formKey === "huan") {
+      player.addSkill("xymy_form_huan");
+      player.removeSkill("xymy_form_mo");
+    } else if (formKey === "mo") {
+      player.storage._xymyMoDealtDmgRound = false;
+      player.addSkill("xymy_form_mo");
+      player.removeSkill("xymy_form_huan");
+    }
+    // 替换技能
+    await player.changeSkills(newSpec.skills || [], oldSpec.skills || []);
+    // 恢复目标形态上次剩余体力，或按初始值设定
+    const saved = player.storage._xymyFormSaved[formKey];
+    if (saved) {
+      player.maxHp = saved.maxHp;
+      player.hp = saved.hp;
+      player.hujia = saved.hujia;
+    } else {
+      player.maxHp = newSpec.maxHp;
+      player.hp = newSpec.hp;
+      player.hujia = newSpec.hujia || 0;
+    }
+    if (newSpec.img && player.node && player.node.avatar && typeof player.node.avatar.setBackgroundImage === "function") {
+      player.node.avatar.setBackgroundImage(newSpec.img);
+    }
+    player.update();
+    game.log(player, `切换至「${formKey === "huan" ? "幻形态" : (formKey === "mo" ? "魔形态" : "本态")}」（体力 ${player.hp}/${player.maxHp}${player.hujia ? `，护甲 ${player.hujia}` : ""}）！`);
+    const ev = game.createEvent("xymyEnterFormAfter", false);
+    ev.setContent("emptyEvent");
+    ev.player = player;
+    ev.form = formKey;
+    ev.fromForm = curKey;
+    await ev;
+    return true;
+  };
+
+  lib.xymyExitForm = async function (player, formKey) {
+    if (!player || !player.isIn()) return false;
+    const specs = player.storage._xymyFormSpecs;
+    const curKey = player.storage._xymyCurForm || "base";
+    if (!specs || curKey !== formKey) return false;
+    player.storage._xymyFormSaved = player.storage._xymyFormSaved || {};
+    player.storage._xymyFormSaved[curKey] = {
+      hp: player.hp,
+      maxHp: player.maxHp,
+      hujia: player.hujia,
+    };
+    const stack = player.storage._xymyFormStack || [];
+    const prevKey = stack.pop() || "base";
+    const oldSpec = specs[curKey] || { skills: [] };
+    const newSpec = specs[prevKey] || specs.base;
+    player.storage._xymyCurForm = prevKey;
+    if (prevKey === "huan") {
+      player.addSkill("xymy_form_huan");
+      player.removeSkill("xymy_form_mo");
+    } else if (prevKey === "mo") {
+      player.addSkill("xymy_form_mo");
+      player.removeSkill("xymy_form_huan");
+    } else {
+      player.removeSkill("xymy_form_huan");
+      player.removeSkill("xymy_form_mo");
+    }
+    await player.changeSkills(newSpec.skills || [], oldSpec.skills || []);
+    const saved = player.storage._xymyFormSaved[prevKey];
+    if (saved) {
+      player.maxHp = saved.maxHp;
+      player.hp = saved.hp;
+      player.hujia = saved.hujia;
+    } else if (newSpec) {
+      player.maxHp = newSpec.maxHp;
+      player.hp = newSpec.hp;
+      player.hujia = newSpec.hujia || 0;
+    }
+    if (newSpec && newSpec.img && player.node && player.node.avatar && typeof player.node.avatar.setBackgroundImage === "function") {
+      player.node.avatar.setBackgroundImage(newSpec.img);
+    }
+    player.update();
+    game.log(player, `退出「${formKey === "huan" ? "幻形态" : "魔形态"}」，换回「${prevKey === "huan" ? "幻形态" : (prevKey === "mo" ? "魔形态" : "本态")}」（体力 ${player.hp}/${player.maxHp}）！`);
+    const ev = game.createEvent("xymyExitFormAfter", false);
+    ev.setContent("emptyEvent");
+    ev.player = player;
+    ev.exitedForm = formKey;
+    ev.newForm = prevKey;
+    await ev;
+    // 按 R.md：退魔后流失1点体力并摸两张牌
+    if (formKey === "mo" && player.isIn()) {
+      await player.loseHp(1);
+      if (player.isIn()) await player.draw(2);
+    }
+    return true;
   };
 
   lib.xymyIsPublicHandLeave = function (event, player, card) {
