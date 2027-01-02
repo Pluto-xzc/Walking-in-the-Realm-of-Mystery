@@ -91,6 +91,7 @@
 - `lib.xymyYunlvRegistry` / `lib.xymyRegisterYunlv` / `lib.xymyGetAllYunlvOnField()` / `lib.xymyTurnYunlv(owner, skillId)`：全局韵律技注册表与统一转韵（覆盖埃拉托、极光、今井莉莎、白金磷子、凑友希那、若叶睦、宵崎奏、三角初华等，并自动派发 `xymyStateChange` 供状态回退联动）。
 - `lib.xymyBeginSameResolution()` / `lib.xymyEndSameResolution()` / `lib.xymyNoteResolutionSuits()` / `lib.xymyGetCurrentResSuits()`：跨牌「同一结算」块（含延迟濒死队列）与当前结算出现过花色追踪（白金磷子【怯懦的琴键】/【前行的决心】）。
 - `lib.xymyEmitStateChange(info)` / `lib.xymyDisableSkillTemp(player, sk)` / `lib.xymyDisableVisibleCardTemp(owner, card)` / `lib.xymyHasDisabledCard(player)` / `lib.xymyIsUninjured(player)` / `lib.xymyCanUseForce(player, card, ignoreDistance)`：统一技能/武将状态变更派发、临时技能/可见牌（装备/判定/明置手牌）失效与清理、视为未受伤（冠以假面）及非出牌阶段安全用牌校验。
+- `lib.xymyLinkHandCards(player, cards)` / `lib.xymyUnlinkHandCards(player, cards)` / `lib.xymyIsLinkedCard(card)` / `lib.xymyGetPrevCentralZone()` / `lib.xymyAllBlessingNames` / `lib.xymyResetPlayerTurnUsed(target)` / `_status.xymyGameUsedNames` / `_status.xymyTurnSuitRuns`：手牌「横置牌」(`xymy_hengzhi`) 联动弃置/获得（`_xymy_hengzhi_cascade_discard` / `_xymy_hengzhi_cascade_gain`）、上回合中央区快照、全部 12 张星神赐福牌名表、重置本回合已用牌/技次数、本局已用牌名集合与本回合连续同花色用牌记录。
 - `card._xymyVulcanSlot`（`noname/noname/get/index.js` 的 `get.subtype` 已支持）：支持将非装备牌临时置入指定装备栏位。
 
 ---
@@ -148,6 +149,9 @@
 49. **`dyingBefore` 取消/延迟濒死须同步移出 `_status.dying`**：引擎 `dying` 步骤 0 在触发前或触发时可能将角色推入 `_status.dying`，若只调用 `trigger.cancel()` 而不执行 `_status.dying.remove(player)` 与 `trigger.nodying = true`，`player.isDying()` 会永久残留导致后续无法再进入濒死。
 50. **调离（`.out`）角色上的触发器与调回必须声明 `forceOut: true` 且校验 `isAlive()`**：`player.classList.add("out")` 会使 `player.isOut() === true`、`player.isIn() === false`，引擎触发器调度器会跳过未声明 `forceOut: true` 的技能；对调离中角色发起的交互弹窗（如 `chooseBool`）须附 `.set("includeOut", true)`，调回函数 `lib.xymyDiaoliReturn` 须校验 `player.isAlive()` 而非 `player.isIn()`。
 51. **拦截牌自身效果的摸牌须排除技能派生摸牌**：在 `drawBegin` 监听并追溯 `event.getParent("useCard", true)` 时，应同时检查 `!event.getParent()?.skill`（如伊洛玛丽【坚决的想法】），避免该牌结算过程中触发的其他技能摸牌被误当作牌面自身效果增减。
+52. **`addTempSkill(sk, { global: "phaseAfter" })` 会在该技能自身的 `phaseAfter` 触发前被移除**：凡需在回合结束后执行一次并自清理的延迟触发器（如黑塔【天才的计策】冰杀、波提欧【绝命对峙】重置、停云明置结束）须使用 `addSkill` 并在触发器 `content` 内自行 `removeSkill`。
+53. **限定技/昂扬技 `awakenSkill` 后不再展开其 `group`**：位于 `player.awakenedSkills` 中的技能不会再展开其 `group` 子技能；监听昂扬技重置条件的触发器（如驭空【天阙鸣弦】昂扬重置）必须写成全局 `_` 触发器（同坑 #47）。
+54. **`damage.filterStop()` 在 `damageBegin1..4` 期间一旦 `num <= 0` 即立刻终止并派发 `damageZero`**：`arrangeTrigger` 每步都会检查 `trigger.filterStop()`，一旦某技能将伤害减至 `≤ 0` 便会跳过后续 `damageBegin` 触发器直接 `finish()`（且不触发 `damageCancel`）；若技能须在减伤后仍可响应增伤救回（如知更鸟【倒悬的弦宫】），须在 `damageBegin1` 包装 `trigger.filterStop` 暂缓至 `damageBegin4` 末并兜底 `damageZero` / `damageCancel`，同时用 `priority: -999` 终结标记确保 `num <= 0` 绝不漏入 step 4。
 
 ---
 
@@ -187,7 +191,7 @@
 
 ## 7. 武将实装进度总览（共 214 名）
 
-- **已实装（118 / 214；0 名隐藏！「再探泰拉」「梦想协奏」「初行塔卫」「世界计划」「冠位指定」「空匣之庭」六大分组均已全部收官！）**：
+- **已实装（149 / 214；1 名暂隐：`xymy_c129` 黄泉 `3/3` 待补全“残梦”文字牌池；「再探泰拉」「梦想协奏」「初行塔卫」「世界计划」「冠位指定」「空匣之庭」全收官，「星际开拓」31/32 收官！）**：
   - [x] **再探泰拉 · 赞歌圣咏**（4 人，`noname/character/skills/terra_hymn.js`）：`xymy_c001` 埃拉托、`xymy_c002` 帕拉斯、`xymy_c003` 火神、`xymy_c004` 断罪者
   - [x] **再探泰拉 · 凛冬无休 + 圣约铸城 + 密林悍将**（5 人，`noname/character/skills/terra_winter_covenant_jungle.js`）：`xymy_c005` 折桠、`xymy_c006` 莫斯提马、`xymy_c007` 送葬人、`xymy_c008` 燧石、`xymy_c009` 百炼嘉维尔
   - [x] **再探泰拉 · 新星科创**（5 人，`noname/character/skills/terra_nova.js`）：`xymy_c010` 布丁、`xymy_c011` 松果、`xymy_c012` 卡夫卡、`xymy_c013` 豆苗、`xymy_c014` 罗宾
@@ -201,7 +205,10 @@
   - [x] **再探泰拉 · 骑士之志 + 十二惊惶**（10 人，再探泰拉收官，`noname/character/skills/terra_knights_sui.js`）：`xymy_c085` 玛恩纳、`xymy_c086` 焰尾、`xymy_c087` 耀骑士临光、`xymy_c088` 朔、`xymy_c089` 望、`xymy_c090` 令、`xymy_c091` 黍、`xymy_c092` 年、`xymy_c093` 夕、`xymy_c094` 余
   - [x] **梦想协奏（Roselia + MyGo!!!!! + Ave Mujica + Fairy Bouquet）**（12 人全员完成，`noname/character/skills/dream_roselia_mygo.js` + `dream_mujica_fairy.js` + `cross_fgo_p3_end.js`）：`xymy_c095` 今井莉莎、`xymy_c096` 白金磷子、`xymy_c097` 凑友希那、`xymy_c098` 冰川纱夜、`xymy_c099` 宇川田亚子、`xymy_c100` 高松灯、`xymy_c101` 三角初华（改版回归）、`xymy_c102` 丰川祥子、`xymy_c103` 若叶睦、`xymy_c104` 佑天寺若麦、`xymy_c105` 八幡海铃、`xymy_c106` 薇欧拉
   - [x] **初行塔卫 + 世界计划 + 冠位指定**（4 人全员完成，`noname/character/skills/cross_fgo_p3_end.js`）：`xymy_c107` 萤石、`xymy_c108` 宵崎奏、`xymy_c109` 久远寺有珠、`xymy_c110` 理查一世
+  - [x] **星际开拓 · 孤寒行星 + 宇宙之客 + 星核猎手**（12 人，`noname/character/skills/hsr_belobog_space_hunters.js`）：`xymy_c111` 佩拉、`xymy_c112` 杰帕德、`xymy_c113` 娜塔莎、`xymy_c114` 卢卡、`xymy_c115` 希儿、`xymy_c116` 桑博、`xymy_c117` 阮·梅、`xymy_c118` 黑塔、`xymy_c119` 大黑塔、`xymy_c120` 流萤、`xymy_c121` 刃、`xymy_c122` 银狼
+  - [x] **星际开拓 · 翁法罗斯 + 匹诺康尼 + 假面愚者 + 长行旅客 + 星际公司**（10 人实装 + 1 人暂隐，`noname/character/skills/hsr_penacony_travelers_ipc.js`）：`xymy_c123` 阿格莱雅、`xymy_c124` 星期日、`xymy_c125` 乱破、`xymy_c126` 知更鸟、`xymy_c127` 花火、`xymy_c128` 波提欧、`xymy_c130` 银枝、`xymy_c131` 真理医生、`xymy_c132` 翡翠、`xymy_c133` 砂金（`xymy_c129` 黄泉 `3/3` 暂隐待补“残梦”牌池）
+  - [x] **星际开拓 · 曜青仙舟 + 罗浮仙舟**（9 人，`noname/character/skills/hsr_xianzhou.js`）：`xymy_c134` 貊泽（已修正原错别字“貘泽”）、`xymy_c135` 飞霄、`xymy_c136` 素裳、`xymy_c137` 驭空、`xymy_c138` 寒鸦、`xymy_c139` 桂乃芬、`xymy_c140` 停云、`xymy_c141` 青雀、`xymy_c142` 藿藿
   - [x] **空匣之庭（格黑娜 + 阿里乌斯 + 千年 + 圣三一）**（8 人全员完成，`noname/character/skills/blue_archive.js`）：`xymy_c143` 枣伊吕波、`xymy_c144` 锭前纱织、`xymy_c145` 花冈柚子、`xymy_c146` 生盐诺亚、`xymy_c147` 伊洛玛丽、`xymy_c148` 柚鸟夏、`xymy_c149` 下江小春、`xymy_c150` 古关忧
 - **下一批待读图**：
-  - [ ] **星际开拓 · 孤寒行星 + 宇宙之客 + 星核猎手**（12 人：`xymy_c111` 佩拉、`xymy_c112` 杰帕德、`xymy_c113` 娜塔莎、`xymy_c114` 卢卡、`xymy_c115` 希儿、`xymy_c116` 桑博、`xymy_c117` 阮·梅、`xymy_c118` 黑塔、`xymy_c119` 大黑塔、`xymy_c120` 流萤、`xymy_c121` 刃、`xymy_c122` 银狼）
-- **待实装**：其余 96 名武将（按 `_sidebar.md` 顺序分批推进）。
+  - [ ] **东方轶闻 + 暗影诗篇 + 异邦旅人**（14 人：`xymy_c151` 芙兰朵露、`xymy_c152` 桃乐丝、`xymy_c153` 芭芭萝丝、`xymy_c154` 克里萨尔、`xymy_c155` 相枛津、`xymy_c156` 璐米欧儿、`xymy_c157` 法露特&米莉亚姆、`xymy_c158` 菲琳、`xymy_c159` 迪卢克、`xymy_c160` 烟绯、`xymy_c161` 钟离、`xymy_c162` 珊瑚宫心海、`xymy_c163` 枫原万叶、`xymy_c164` 克洛琳德）
+- **待实装**：其余 65 名武将（含暂隐 `xymy_c129` 黄泉，按 `_sidebar.md` 顺序分批推进）。

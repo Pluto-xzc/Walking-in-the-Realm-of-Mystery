@@ -224,7 +224,7 @@
     - [翡翠](gamedata/character/翡翠.md)
     - [砂金](gamedata/character/砂金.md)
   - **曜青仙舟**
-    - [貘泽](gamedata/character/貘泽.md)
+    - [貊泽](gamedata/character/貊泽.md)
     - [飞霄](gamedata/character/飞霄.md)
   - **罗浮仙舟**
     - [素裳](gamedata/character/素裳.md)

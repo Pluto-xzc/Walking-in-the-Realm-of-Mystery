@@ -652,6 +652,21 @@ const cards = {
         const d = ui.create.dialog("调兵遣将 · 亮出牌堆顶", cs, true);
         d.videoId = id;
       }, shown, dialog.videoId);
+      // 佩拉【数据采集】：展示时（换牌前）获得其中一张黑色牌
+      if (event.getParent().card?.storage?.xymyPelaDataCollect && player.isIn()) {
+        const blacks = shown.filter((c) => get.color(c) === "black");
+        if (blacks.length) {
+          let chosen = blacks[0];
+          if (blacks.length > 1) {
+            const pickB = await player.chooseButton(["数据采集：选择展示牌中的一张黑色牌获得", blacks], true)
+              .set("ai", (b) => get.value(b.link, player)).forResult();
+            if (pickB?.links?.[0]) chosen = pickB.links[0];
+          }
+          shown.remove(chosen);
+          await player.gain([chosen], "gain2");
+          game.log(player, "通过【数据采集】获得了展示牌中的黑色牌", chosen);
+        }
+      }
     },
     async content(event, trigger, player) {
       const target = event.target;
@@ -1483,11 +1498,26 @@ const skills = {
     forced: true,
     silent: true,
     async content() {
+      if (Array.isArray(_status.xymyCentralZone) && _status.xymyCentralZone.length) {
+        _status.xymyPrevCentralZone = _status.xymyCentralZone.filter((c) => c && get.itemtype(c) === "card" && get.position(c) === "d");
+      }
       _status.xymyCentralZone = [];
       _status.xymyTurnUsedSuits = new Set();
       _status.xymyTurnUsedTypes = new Set();
       _status.xymyTurnUsedNames = new Set();
+      _status.xymyTurnSuitRuns = [];
       _status.xymyTurnCardCount = 0;
+    },
+  },
+  _xymy_prev_central_snapshot: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "phaseAfter" },
+    priority: -180,
+    forced: true,
+    silent: true,
+    async content() {
+      _status.xymyPrevCentralZone = (_status.xymyCentralZone || []).filter((c) => c && get.itemtype(c) === "card" && get.position(c) === "d");
     },
   },
   _xymy_central_zone_add: {
@@ -1540,9 +1570,22 @@ const skills = {
       _status.xymyTurnUsedSuits = _status.xymyTurnUsedSuits || new Set();
       _status.xymyTurnUsedTypes = _status.xymyTurnUsedTypes || new Set();
       _status.xymyTurnUsedNames = _status.xymyTurnUsedNames || new Set();
+      _status.xymyGameUsedNames = _status.xymyGameUsedNames || new Set();
+      _status.xymyTurnSuitRuns = _status.xymyTurnSuitRuns || [];
       _status.xymyTurnCardCount = (_status.xymyTurnCardCount || 0) + 1;
       const s = get.suit(trigger.card, player);
-      if (s && s !== "none") _status.xymyTurnUsedSuits.add(s);
+      if (s && s !== "none") {
+        _status.xymyTurnUsedSuits.add(s);
+        const lastRun = _status.xymyTurnSuitRuns[_status.xymyTurnSuitRuns.length - 1];
+        if (lastRun && lastRun.suit === s) {
+          lastRun.count += 1;
+          lastRun.players.add(player);
+        } else {
+          _status.xymyTurnSuitRuns.push({ suit: s, count: 1, players: new Set([player]) });
+        }
+      } else {
+        _status.xymyTurnSuitRuns.push({ suit: "none", count: 0, players: new Set() });
+      }
       if (Array.isArray(trigger.cards)) {
         for (const c of trigger.cards) {
           const cs = get.suit(c, player);
@@ -1552,7 +1595,77 @@ const skills = {
       const pt = lib.xymyGetPrimaryType ? lib.xymyGetPrimaryType(trigger.card) : get.type(trigger.card);
       if (pt) _status.xymyTurnUsedTypes.add(pt);
       const nm = get.name(trigger.card, player);
-      if (nm) _status.xymyTurnUsedNames.add(nm);
+      if (nm) {
+        _status.xymyTurnUsedNames.add(nm);
+        _status.xymyGameUsedNames.add(nm);
+      }
+    },
+  },
+  // ---------------- 共享机制：横置牌（H.md：被弃置/被他角获得时一并弃置/获得手牌中其余横置牌） ----------------
+  _xymy_hengzhi_snapshot_lose: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "loseBefore" },
+    priority: 250,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (event._xymyHengzhiCascade) return false;
+      return Array.isArray(event.cards) && event.cards.some((c) => get.position(c) === "h" && c.hasGaintag && c.hasGaintag("xymy_hengzhi"));
+    },
+    async content(event, trigger, player) {
+      trigger._xymyHadHengzhi = true;
+      trigger._xymyHengzhiOwner = player;
+    },
+  },
+  _xymy_hengzhi_cascade_discard: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "loseAfter" },
+    priority: 180,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (!event._xymyHadHengzhi || event._xymyHengzhiCascade) return false;
+      const pname = event.getParent()?.name || "";
+      const isDisc = event.type === "discard" || pname === "discard" || pname === "chooseToDiscard" || pname === "discardPlayerCard";
+      if (!isDisc) return false;
+      return player.getCards("h").some((c) => c.hasGaintag && c.hasGaintag("xymy_hengzhi"));
+    },
+    async content(event, trigger, player) {
+      const rest = player.getCards("h").filter((c) => c.hasGaintag && c.hasGaintag("xymy_hengzhi"));
+      if (!rest.length) return;
+      for (const c of rest) c.removeGaintag("xymy_hengzhi");
+      const d = player.discard(rest);
+      d._xymyHengzhiCascade = true;
+      await d;
+      game.log(player, "其余横置手牌因联动一并被弃置：", rest);
+    },
+  },
+  _xymy_hengzhi_cascade_gain: {
+    charlotte: true,
+    superCharlotte: true,
+    trigger: { player: "gainAfter" },
+    priority: 180,
+    forced: true,
+    silent: true,
+    filter(event, player) {
+      if (event._xymyHengzhiCascade) return false;
+      const relLose = event.relatedLose;
+      if (!relLose || !relLose._xymyHadHengzhi) return false;
+      const owner = relLose._xymyHengzhiOwner;
+      if (!owner || owner === player || !owner.isIn()) return false;
+      return owner.getCards("h").some((c) => c.hasGaintag && c.hasGaintag("xymy_hengzhi"));
+    },
+    async content(event, trigger, player) {
+      const owner = trigger.relatedLose._xymyHengzhiOwner;
+      const rest = owner.getCards("h").filter((c) => c.hasGaintag && c.hasGaintag("xymy_hengzhi"));
+      if (!rest.length) return;
+      for (const c of rest) c.removeGaintag("xymy_hengzhi");
+      const g = player.gain(rest, owner, "giveAuto");
+      g._xymyHengzhiCascade = true;
+      await g;
+      game.log(player, "因横置牌联动一并获得了", owner, "其余横置手牌：", rest);
     },
   },
   _xymy_mingzhi_transfer: {
@@ -1562,7 +1675,7 @@ const skills = {
     filter(event, player) {
       if (event._xymyKeepStateSwap) return false;
       const evtl = event.getl ? event.getl(player) : null;
-      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.hasGaintag && (c.hasGaintag("xymy_mingzhi") || c.hasGaintag("xymy_dianran"))));
+      return Boolean(evtl && evtl.hs && evtl.hs.some((c) => c.hasGaintag && (c.hasGaintag("xymy_mingzhi") || c.hasGaintag("xymy_dianran") || c.hasGaintag("xymy_hengzhi"))));
     },
     async content(event, trigger, player) {
       const evtl = trigger.getl(player);
@@ -1570,6 +1683,7 @@ const skills = {
         if (get.owner(c) !== player) {
           if (c.hasGaintag && c.hasGaintag("xymy_mingzhi")) c.removeGaintag("xymy_mingzhi");
           if (c.hasGaintag && c.hasGaintag("xymy_dianran")) c.removeGaintag("xymy_dianran");
+          if (c.hasGaintag && c.hasGaintag("xymy_hengzhi")) c.removeGaintag("xymy_hengzhi");
         }
       }
     },
@@ -2916,6 +3030,7 @@ const translate = {
   xymy_skip_all_prompts: "跳过所有询问",
   xymy_skip_all_prompts_info: "跳过之后的所有询问：不能响应牌、不能在他人濒死时使用牌、不能发动非锁定触发类技能。",
   xymy_fate_turn: "命运回合",
+  xymy_hengzhi: "横置",
   xymy_xieling_pending: "挟令",
   xymy_xieling_pending_info: "本回合结束时可获得额外阶段。",
   xymy_qinggang_noskill: "青钢剑封技",
@@ -3833,12 +3948,68 @@ if (typeof lib !== "undefined") {
     return list;
   };
 
-  // 共享“中央区”查询（本回合进入弃牌堆且仍在弃牌堆中的牌）
+  // 共享“中央区”查询（本回合进入弃牌堆且仍在弃牌堆中的牌）及上回合中央区
   lib.xymyGetCentralZone = function () {
     const list = _status.xymyCentralZone || [];
     const alive = list.filter((c) => c && get.itemtype(c) === "card" && get.position(c) === "d");
     _status.xymyCentralZone = alive;
     return alive.slice();
+  };
+  lib.xymyGetPrevCentralZone = function () {
+    const list = _status.xymyPrevCentralZone || [];
+    const alive = list.filter((c) => c && get.itemtype(c) === "card" && get.position(c) === "d");
+    _status.xymyPrevCentralZone = alive;
+    return alive.slice();
+  };
+
+  // 共享“横置牌”工具（H.md）
+  lib.xymyIsLinkedCard = function (card) {
+    return Boolean(card && card.hasGaintag && card.hasGaintag("xymy_hengzhi"));
+  };
+  lib.xymyGetLinkedHandCards = function (player) {
+    if (!player || !player.isIn()) return [];
+    return player.getCards("h").filter((c) => lib.xymyIsLinkedCard(c));
+  };
+  lib.xymyLinkHandCards = function (player, cards) {
+    const list = (Array.isArray(cards) ? cards : [cards]).filter((c) => get.itemtype(c) === "card" && !lib.xymyIsLinkedCard(c));
+    for (const c of list) {
+      if (c.addGaintag) c.addGaintag("xymy_hengzhi");
+    }
+    if (list.length) game.log(player, "横置了", list.length, "张手牌");
+    return list;
+  };
+  lib.xymyUnlinkHandCards = function (player, cards) {
+    const src = cards ? (Array.isArray(cards) ? cards : [cards]) : player.getCards("h");
+    const list = [];
+    for (const c of src) {
+      if (c && lib.xymyIsLinkedCard(c)) {
+        c.removeGaintag("xymy_hengzhi");
+        list.push(c);
+      }
+    }
+    return list;
+  };
+
+  // 全部 12 张星神赐福牌名（供阮·梅总背水等跨轮换组调用）
+  lib.xymyAllBlessingNames = [
+    "xymy_rot_ix", "xymy_rot_aha", "xymy_rot_aoboluosi", "xymy_rot_boshizun",
+    "xymy_rot_fuli", "xymy_rot_kelipo", "xymy_rot_lan", "xymy_rot_misi",
+    "xymy_rot_nanuke", "xymy_rot_tayiziyuluosi", "xymy_rot_xipei", "xymy_rot_yaoshi",
+  ];
+
+  // 重置某角色“本回合使用牌”记录（大黑塔【庸人总自扰】等）
+  lib.xymyResetPlayerTurnUsed = function (target) {
+    if (!target || !target.isIn()) return;
+    if (target.actionHistory && target.actionHistory.length) {
+      const cur = target.actionHistory[target.actionHistory.length - 1];
+      if (cur && Array.isArray(cur.useCard)) cur.useCard.length = 0;
+    }
+    if (target.stat && target.stat.length) {
+      const curStat = target.stat[target.stat.length - 1];
+      if (curStat && curStat.card) curStat.card = {};
+    }
+    delete target.storage._xymyBigHertaFirstShown;
+    game.log(target, "视为本回合未使用过牌");
   };
 
   // 共享“分发”机制（F.md）：尽可能平均分给 actor 以外的所有其他存活角色；余数再任选不同其他角色各分 1 张
